@@ -170,6 +170,12 @@ Notes:
   translates and `franc` identifies the language.
 - Translation sits behind one module boundary, `JukeboxTranslate`. Nothing
   else in the app depends on it.
+- The exceptions among what ships are four pictures, not code: the Aero,
+  DORFic, Frosted glass and Night glass themes' backgrounds,
+  `assets/backdrops/aero.jpg`, `assets/backdrops/dorfic.jpg`,
+  `assets/backdrops/frost.jpg` and `assets/backdrops/night.jpg`, are Jason
+  Benjamin's and are in the app by his permission. That permission does not extend to anyone else: whoever
+  builds on Jukebox takes those files out, or asks him.
 
 ## Data and the services it comes from
 
@@ -186,11 +192,20 @@ Notes:
 | [Apple iTunes Search](https://performance-partners.apple.com/search-api), podcasts | Finding a podcast and its feed | Apple's API terms |
 | Podcast feeds | A show's episodes, and their chapters and transcripts where the feed gives them | Each podcast's own |
 | [Internet Archive](https://archive.org) and [LibriVox](https://librivox.org) | Finding and fetching books read aloud | LibriVox recordings are in the public domain; other items per item |
+| ["Orb Waves"](https://perfecthue.com/wallpapers/orb-waves) by Jason Benjamin, PerfectHue | Behind the Aero theme, in `assets/backdrops/aero.jpg` | Used with the maker's permission, given to the author of Jukebox; not under a free licence (see "Nothing proprietary") |
+| [A sunset over a field](https://wordpress.org/photos/photo/7716a27f58/) by [Md Mahmudul hasan](https://wordpress.org/photos/author/mahmudul47/), [WordPress Photo Directory](https://wordpress.org/photos/) | Behind the Sundown theme, its colours edited, in `assets/backdrops/sundown.jpg` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| ["DORFic 4K"](https://perfecthue.com/wallpapers/dorfic-4k) by Jason Benjamin, PerfectHue | Behind the DORFic theme, in `assets/backdrops/dorfic.jpg` | Used with the maker's permission, given to the author of Jukebox; not under a free licence (see "Nothing proprietary") |
+| ["Cobalt Tech Waves"](https://perfecthue.com/wallpapers/cobalt-tech-waves) by Jason Benjamin, PerfectHue | Behind the Frosted glass theme, in `assets/backdrops/frost.jpg` | Used with the maker's permission, given to the author of Jukebox; not under a free licence (see "Nothing proprietary") |
+| ["Deep Blue Mist"](https://perfecthue.com/wallpapers/deep-blue-mist) by Jason Benjamin, PerfectHue | Behind the Night glass theme, in `assets/backdrops/night.jpg` | Used with the maker's permission, given to the author of Jukebox; not under a free licence (see "Nothing proprietary") |
 
 Notes:
 
-- The genre vocabulary is the only one of these that ships inside the APK, and
-  it is CC0.
+- The genre vocabulary and the Aero, Sundown, DORFic, Frosted glass and
+  Night glass pictures are the only ones of these that ship inside the APK.
+  The vocabulary and Sundown's photograph are CC0; Aero's, DORFic's, Frosted
+  glass's and Night glass's pictures are used by permission. The photographs are
+  credited in the app as well, under Settings › Credits
+  (`src/lib/about/credits.ts`).
 - Everything else is requested over the network and cached on the device.
 - None of these services needs an account or an API key to read from.
   Submitting listens to ListenBrainz is optional and uses the user's own

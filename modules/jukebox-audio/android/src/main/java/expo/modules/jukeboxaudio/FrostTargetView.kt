@@ -5,7 +5,10 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RenderNode
 import android.os.Build
+import android.view.View
 import expo.modules.kotlin.AppContext
+import java.util.Collections
+import java.util.WeakHashMap
 import expo.modules.kotlin.views.ExpoView
 
 /**
@@ -20,6 +23,22 @@ import expo.modules.kotlin.views.ExpoView
 class FrostTargetView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   /** What was drawn last, or null where it is not kept. */
   val recorded: RenderNode? = if (Build.VERSION.SDK_INT >= 29) RenderNode("frost-target") else null
+
+  /*
+    The glass over it, told whenever it is drawn anew, so that each draws its
+    strip again then and only then. The glass once asked instead whether this
+    was about to be drawn, which it says it is whenever anything in it moves
+    at all, a record turning on the bar of what is playing among them, though
+    nothing of it is drawn again for that: four bars of glass were drawn
+    again at every frame of a song for a record turning (29 Nov). Told here,
+    from inside the drawing, the glass over it, drawn after it, is drawn again
+    in the same frame.
+  */
+  private val watching: MutableSet<View> = Collections.newSetFromMap(WeakHashMap())
+
+  fun watch(glass: View, on: Boolean) {
+    if (on) watching.add(glass) else watching.remove(glass)
+  }
 
   /*
     What is in it is drawn where it is, also where it reaches past its edges,
@@ -45,6 +64,7 @@ class FrostTargetView(context: Context, appContext: AppContext) : ExpoView(conte
     super.dispatchDraw(record)
     node.endRecording()
     canvas.drawRenderNode(node)
+    for (glass in watching.toList()) glass.invalidate()
   }
 
   /*

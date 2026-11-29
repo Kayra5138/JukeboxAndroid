@@ -18,16 +18,19 @@ import {
   type ThemeChoice,
   type ThemeId,
 } from './registry.ts';
-import { drawn, poolFrom, poolToSetting, withTheme } from './shuffle.ts';
+import { drawn, drawnPair, poolFrom, poolToSetting, withTheme, type Pools } from './shuffle.ts';
 import { readSystemPalette } from './systemPalette.ts';
-import type { Need, Palette, Theme, ThemeGroup } from './tokens.ts';
+import JukeboxAudio from '../../../modules/jukebox-audio/index.ts';
+import type { Colours, Need, Palette, Theme, ThemeGroup } from './tokens.ts';
+import { ROUNDNESS, scaleOf, type Roundness } from './measures.ts';
 import { readSetting, SETTINGS, writeSetting } from '../db/index';
 import { createStore } from '../ui/store.ts';
 
 export { withAlpha } from './colour.ts';
 export { DEFAULT_SEEDS, type CustomSeeds } from './custom.ts';
-export { outlined, outlinedClip, outlineWidth, ringed } from './edges.ts';
-export { backdropOf, effectsOf, laid, page, scene } from './effects.ts';
+export { outlined, outlinedClip, outlinedControl, outlineWidth, ringed } from './edges.ts';
+export { backdropOf, controlGo, effectsOf, laid, page, scene } from './effects.ts';
+import { withRoundness, withSquareCovers } from './rounded.ts';
 export { THEMES, type ThemeChoice, type ThemeId } from './registry.ts';
 export type { Palette, Theme, ThemeGroup } from './tokens.ts';
 
@@ -64,10 +67,23 @@ export function loadTheme(): void {
       choice, so that for the rest of this run it is a chosen theme like any
       other and nothing else has to know how it was come by.
     */
-    const pool = readSetting(SETTINGS.themeShuffle) === 'true' ? poolFrom(readSetting(SETTINGS.themeShufflePool)) : [];
-    const turn = drawn(pool, stored, Math.random);
-    currentThemeChoice.set(turn ?? stored);
-    if (turn && turn !== stored) writeSetting(SETTINGS.theme, turn);
+    const on = readSetting(SETTINGS.themeShuffle) === 'true';
+    if (on && stored === 'system') {
+      /*
+        Following the phone: a draw for each side from that side's own list,
+        written down as the pair, so that the phone turning dark later in the
+        run turns to the dark side's draw and not a new one.
+      */
+      const pools = poolsStored();
+      const pair = drawnPair(pools, systemThemes.get(), Math.random);
+      setPair(pair);
+      currentThemeChoice.set(stored);
+    } else {
+      const pool = on ? poolFrom(readSetting(SETTINGS.themeShufflePool)) : [];
+      const turn = drawn(pool, stored, Math.random);
+      currentThemeChoice.set(turn ?? stored);
+      if (turn && turn !== stored) writeSetting(SETTINGS.theme, turn);
+    }
   } catch {
     // Following the phone is the default, and a fine thing to fall back to.
   }
@@ -83,14 +99,64 @@ export function loadTheme(): void {
   } catch {
     // The default colours, which are a theme too.
   }
+  try {
+    const stored = readSetting(SETTINGS.roundness);
+    if (stored && (ROUNDNESS as readonly string[]).includes(stored)) roundness.set(stored as Roundness);
+    // The covers' own, or where there is none yet the corners', so that nothing changes until it is set.
+    const covers = readSetting(SETTINGS.coverRoundness);
+    coverRoundness.set(covers && (ROUNDNESS as readonly string[]).includes(covers) ? (covers as Roundness) : roundness.get());
+    tellWidget(coverRoundness.get());
+  } catch {
+    // The corners as they were before there was a choice.
+  }
   // Here and not later, so that an app set to the wallpaper's colours opens in them.
   readSystemPalette();
 }
+
+/**
+ * How round the corners are, chosen in Settings: a step of `ROUNDNESS`,
+ * drawn into every theme as its corners (`Colours.radius`), so that the one
+ * choice is every corner at once, as the theme is every colour.
+ */
+const roundness = createStore<Roundness>('normal');
+
+export function useRoundness(): Roundness {
+  return useSyncExternalStore(roundness.subscribe, roundness.get);
+}
+
+export function chooseRoundness(level: Roundness): void {
+  roundness.set(level);
+  writeSetting(SETTINGS.roundness, level);
+}
+
+/**
+ * How round the covers' corners are: a step of `ROUNDNESS` of their own,
+ * apart from the cards and buttons round them (28 Nov, Kayra), drawn into
+ * every theme as `Colours.radius.cover`.
+ */
+const coverRoundness = createStore<Roundness>('normal');
+
+export function useCoverRoundness(): Roundness {
+  return useSyncExternalStore(coverRoundness.subscribe, coverRoundness.get);
+}
+
+export function chooseCoverRoundness(level: Roundness): void {
+  coverRoundness.set(level);
+  writeSetting(SETTINGS.coverRoundness, level);
+  tellWidget(level);
+}
+
+/** The home screen widget rounds its cover as the app does (28 Nov, Kayra); a build from before it could be told is not. */
+function tellWidget(level: Roundness): void {
+  void JukeboxAudio.setWidgetCoverScaleAsync?.(scaleOf(level))?.catch(() => {});
+}
+
 
 /** Changes the theme, for good, and redraws everything. */
 export function chooseTheme(choice: ThemeChoice): void {
   currentThemeChoice.set(choice);
   writeSetting(SETTINGS.theme, choice);
+  // The bars float as they are set to beside it, whatever the theme (26 Nov, Kayra): choosing one no longer sets them.
 }
 
 /**
@@ -119,41 +185,107 @@ export function useCustomSeeds(): CustomSeeds {
   return around.custom ?? DEFAULT_SEEDS;
 }
 
-/** Whether the app opens in a theme drawn at random, and from which; held like the choice, for the screen that sets them. */
-const shuffle = createStore<{ on: boolean; pool: readonly ThemeId[] } | null>(null);
+/** The lists a draw is made from, as stored: see `Pools`. */
+function poolsStored(): Pools {
+  return {
+    any: poolFrom(readSetting(SETTINGS.themeShufflePool)),
+    light: poolFrom(readSetting(SETTINGS.themeShufflePoolLight)),
+    dark: poolFrom(readSetting(SETTINGS.themeShufflePoolDark)),
+  };
+}
 
-function shuffleNow(): { on: boolean; pool: readonly ThemeId[] } {
+/** The setting each list is kept under. */
+const POOL_SETTING = {
+  any: SETTINGS.themeShufflePool,
+  light: SETTINGS.themeShufflePoolLight,
+  dark: SETTINGS.themeShufflePoolDark,
+} as const;
+
+/** Whether the app opens in a theme drawn at random, and from which; held like the choice, for the shelves that set them. */
+const shuffle = createStore<{ on: boolean; pools: Pools } | null>(null);
+
+const NO_POOLS: Pools = { any: [], light: [], dark: [] };
+
+function shuffleNow(): { on: boolean; pools: Pools } {
   let held = shuffle.get();
   if (!held) {
     try {
-      held = {
-        on: readSetting(SETTINGS.themeShuffle) === 'true',
-        pool: poolFrom(readSetting(SETTINGS.themeShufflePool)),
-      };
+      held = { on: readSetting(SETTINGS.themeShuffle) === 'true', pools: poolsStored() };
     } catch {
-      held = { on: false, pool: [] };
+      held = { on: false, pools: NO_POOLS };
     }
     shuffle.set(held);
   }
   return held;
 }
 
-/** The draw's two settings, watched. Read from the database the first time anything asks. */
-export function useThemeShuffle(): { on: boolean; pool: readonly ThemeId[] } {
+/** The draw's settings, watched. Read from the database the first time anything asks. */
+export function useThemeShuffle(): { on: boolean; pools: Pools } {
   return useSyncExternalStore(shuffle.subscribe, shuffleNow);
 }
 
-/** Turns the draw on or off. The list is kept either way. */
+/** Turns the draw on or off. The lists are kept either way. */
 export function setThemeShuffle(on: boolean): void {
   shuffle.set({ ...shuffleNow(), on });
   writeSetting(SETTINGS.themeShuffle, on ? 'true' : 'false');
 }
 
-/** Puts a theme into the list the draw is made from, or takes it out. */
-export function setThemeShuffled(theme: ThemeId, on: boolean): void {
-  const pool = withTheme(shuffleNow().pool, theme, on);
-  shuffle.set({ ...shuffleNow(), pool });
-  writeSetting(SETTINGS.themeShufflePool, poolToSetting(pool));
+/**
+ * Puts [themes] into a list the draw is made from, or takes them out: the
+ * list for the theme chosen outright (`any`), or a side's where the theme
+ * follows the phone.
+ */
+export function setThemeShuffled(themes: readonly ThemeId[], on: boolean, side: keyof Pools): void {
+  const now = shuffleNow();
+  const pool = themes.reduce((list, theme) => withTheme(list, theme, on), now.pools[side]);
+  shuffle.set({ ...now, pools: { ...now.pools, [side]: pool } });
+  writeSetting(POOL_SETTING[side], poolToSetting(pool));
+}
+
+/**
+ * A draw now rather than at the next opening (28 Nov, Kayra: "change now"):
+ * for each side of the pair where the theme follows the phone, for the theme
+ * itself otherwise. Nothing where there is nothing to draw from.
+ */
+export function drawThemeNow(): void {
+  const { pools } = shuffleNow();
+  const choice = currentThemeChoice.get();
+  if (choice === 'system') {
+    setPair(drawnPair(pools, systemThemes.get(), Math.random));
+    return;
+  }
+  const turn = drawn(pools.any, choice, Math.random);
+  if (turn) chooseTheme(turn);
+}
+
+/** Both sides of the pair at once, kept and written down. */
+function setPair(pair: { light: ThemeId; dark: ThemeId }): void {
+  systemThemes.set(pair);
+  writeSetting(SETTINGS.themeLight, pair.light);
+  writeSetting(SETTINGS.themeDark, pair.dark);
+}
+
+/**
+ * Follows the phone's light and dark, or stops: following, the choice is the
+ * pair; stopping, it is the theme the phone has it on just now, so that
+ * nothing on the screen changes for it.
+ */
+export function followPhone(on: boolean): void {
+  if (on) {
+    chooseTheme('system');
+    return;
+  }
+  const now = resolveTheme('system', Appearance.getColorScheme(), themeSurroundings.get(), systemThemes.get());
+  chooseTheme(now.id as ThemeId);
+}
+
+/**
+ * Whether a side of the pair is the other way up: a dark theme for the
+ * phone's light mode, or a light one for its dark. Allowed; only said
+ * (28 Nov, Kayra: "nobody is stopping you").
+ */
+export function pairCrossed(pair: { light: ThemeId; dark: ThemeId }): boolean {
+  return themeOf(pair.light).base === 'dark' || themeOf(pair.dark).base === 'light';
 }
 
 /** The two themes following the phone goes between, watched. */
@@ -165,6 +297,23 @@ export function useSystemThemes(): { light: ThemeId; dark: ThemeId } {
 export function chooseSystemTheme(mode: 'light' | 'dark', theme: ThemeId): void {
   systemThemes.set({ ...systemThemes.get(), [mode]: theme });
   writeSetting(mode === 'light' ? SETTINGS.themeLight : SETTINGS.themeDark, theme);
+}
+
+/*
+  A theme shown and not chosen: the one a finger is held on in the shelves,
+  drawn as the whole app for as long as it is held (28 Nov, Kayra), and gone
+  when it is let go. Nothing is written down for it.
+*/
+const previewed = createStore<ThemeId | null>(null);
+
+/** Shows [theme] in place of the one chosen while it is held, or, with null, the one chosen again. */
+export function previewTheme(theme: ThemeId | null): void {
+  previewed.set(theme);
+}
+
+/** Whether a theme is shown just now without being chosen: for what must not be made afresh under the finger holding it. */
+export function usePreviewing(): boolean {
+  return useSyncExternalStore(previewed.subscribe, () => previewed.get() !== null);
 }
 
 /** What the theme in use has to have fetched for it, watched: for whoever does the fetching. */
@@ -206,7 +355,12 @@ const themeInUse = (() => {
   let held: Theme | null = null;
   const listeners = new Set<() => void>();
   let stop: (() => void) | null = null;
-  const work = () => resolveTheme(currentThemeChoice.get(), Appearance.getColorScheme(), themeSurroundings.get(), systemThemes.get());
+  const work = () =>
+    withRoundness(
+      resolveTheme(previewed.get() ?? currentThemeChoice.get(), Appearance.getColorScheme(), themeSurroundings.get(), systemThemes.get()),
+      roundness.get(),
+      coverRoundness.get()
+    );
   const again = () => {
     const next = work();
     if (next === held) return;
@@ -214,7 +368,14 @@ const themeInUse = (() => {
     for (const listener of [...listeners]) listener();
   };
   const watch = () => {
-    const off = [currentThemeChoice.subscribe(again), themeSurroundings.subscribe(again), systemThemes.subscribe(again)];
+    const off = [
+      currentThemeChoice.subscribe(again),
+      previewed.subscribe(again),
+      themeSurroundings.subscribe(again),
+      systemThemes.subscribe(again),
+      roundness.subscribe(again),
+      coverRoundness.subscribe(again),
+    ];
     const scheme = Appearance.addChangeListener(again);
     return () => {
       for (const one of off) one();
@@ -270,6 +431,7 @@ export type ThemeOffer = {
 export function useThemeOffers(): {
   chosen: ThemeChoice;
   groups: { group: ThemeGroup; offers: ThemeOffer[] }[];
+  system: ThemeOffer;
 } {
   const choice = useThemeChoice();
   const system = useColorScheme();
@@ -286,26 +448,21 @@ export function useThemeOffers(): {
         nameKey: theme.nameKey,
         samples: [resolveTheme(theme.id, system, around)],
       }));
-    if (group === 'basic') {
-      offers.unshift({
-        id: 'system',
-        nameKey: 'system',
-        // The pair it goes between, each as it is at this moment.
-        samples: [resolveTheme(pair.light, 'light', around), resolveTheme(pair.dark, 'dark', around)],
-      });
-    }
     return { group, offers };
   }).filter((entry) => entry.offers.length > 0);
 
   return {
     chosen: choice === 'system' || offered.some((theme) => theme.id === choice) ? choice : 'system',
     groups,
+    // Following the phone, as a tile of its own for the first start, which offers it among a few: the pair it goes between, each as it is now.
+    system: { id: 'system', nameKey: 'system', samples: [resolveTheme(pair.light, 'light', around), resolveTheme(pair.dark, 'dark', around)] },
   };
 }
 
-/** The colours alone, which is nearly always what is wanted: `const c = useColours()`. */
-export function useColours(): Palette {
-  return useTheme().colours;
+/** The colours alone, with the corners, which is nearly always what is wanted: `const c = useColours()`. */
+export function useColours(): Colours {
+  // Every theme handed out is one with its corners: the one in use, and a scope's.
+  return useTheme().colours as Colours;
 }
 
 /**
@@ -329,13 +486,18 @@ export function ThemeScope({
   statusBar?: boolean;
   children: ReactNode;
 }) {
-  const held = themeOf(theme);
+  const held = withRoundness(themeOf(theme), useRoundness(), useCoverRoundness());
   return (
     <Scoped.Provider value={held}>
       {statusBar ? <StatusBar style={held.base === 'dark' ? 'light' : 'dark'} /> : null}
       {children}
     </Scoped.Provider>
   );
+}
+
+/** Everything inside it drawn in the theme around it, with square covers: see `withSquareCovers`. */
+export function SquareCovers({ children }: { children: ReactNode }) {
+  return <Scoped.Provider value={withSquareCovers(useTheme())}>{children}</Scoped.Provider>;
 }
 
 /**
@@ -384,8 +546,8 @@ export function hintKey(c: Palette, hint: string): string {
  * component drawing in one theme is handed the very same sheet, and a style
  * from it is as steady a thing to pass to a memoised row as it ever was.
  */
-export function makeStyles<T>(build: (c: Palette) => T): () => T {
-  const built = new WeakMap<Palette, T>();
+export function makeStyles<T>(build: (c: Colours) => T): () => T {
+  const built = new WeakMap<Colours, T>();
   return function useStyles(): T {
     const colours = useColours();
     let styles = built.get(colours);

@@ -5,6 +5,7 @@ import {
   createPlaylist,
   playlist,
   playlists,
+  setListOrigin,
   setPlaylistTracks,
 } from '../../db/playlists.ts';
 import { libraryRoot, scanEverything } from '../../media/library.ts';
@@ -257,6 +258,8 @@ export function bringIn(prepared: Extract<Prepared, { kind: 'ready' }>, as: { na
   } else {
     name = as.name;
     listId = createPlaylist(as.name, now);
+    // Brought in from another player or service: what the Lists tab's chip of those finds.
+    setListOrigin(listId, 'import');
     addToPlaylist(listId, ids, now);
   }
   return {
@@ -318,12 +321,14 @@ export async function exportList(
  */
 export async function exportAllLists(
   style: PathStyle,
-  untitled: string
+  untitled: string,
+  /** Only these lists, by id, where some were chosen rather than all. */
+  only?: readonly number[]
 ): Promise<{ written: number; failed: string[]; folder: string; left: number } | null> {
   const native = listsNative;
   if (!native) return null;
   const library = await wholeLibrary();
-  const all = playlists();
+  const all = only ? playlists().filter((list) => only.includes(list.id)) : playlists();
   const names = fileNamesFor(all.map((list) => list.name), untitled);
   const texts: string[] = [];
   let left = 0;

@@ -10,7 +10,6 @@ import { HistorySheet } from '../../../components/HistorySheet';
 import { ListenBrainzSettings } from '../../../components/ListenBrainzSettings';
 import { Pressable } from '../../../components/Pressable';
 import { SettingsPage, useRows, Chevron } from '../../../components/settings/rows';
-import { UpdateCheckSetting } from '../../../components/support/UpdateRows';
 import {
   applyBackup,
   BackupError,
@@ -28,7 +27,8 @@ import { haptic } from '../../../lib/ui/haptics';
 /**
  * What the app holds about the music besides the music: taking all of it out
  * in one file, bringing such a file in, and sending what is played to an
- * account somewhere else.
+ * account somewhere else. Whether the app looks for a newer version of
+ * itself is on About (`UpdateChecks`).
  *
  * The rows are the ones that were on the Settings tab, as they were.
  */
@@ -238,11 +238,6 @@ export default function DataSettingsScreen() {
       ) : null}
       {/* The same backup, made by itself into a folder chosen once: see `backup/auto.ts`. */}
       <AutoBackupSettings />
-      {/*
-        Whether the app may ask GitHub about a newer version of itself: what
-        the app sends about itself, kept with the rest of what it sends.
-      */}
-      <UpdateCheckSetting />
       {/*
         Last, and under a heading that says what it is: its own name, with
         the word Experimental before it, now that there is no group of that

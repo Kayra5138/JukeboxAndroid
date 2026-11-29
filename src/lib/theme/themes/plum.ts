@@ -15,7 +15,7 @@ import type { Theme } from '../tokens.ts';
 export const plum: Theme = {
   id: 'plum',
   nameKey: 'plum',
-  group: 'dark',
+  group: 'flatDark',
   base: 'dark',
   colours: {
     bg: '#1a1220',

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LEADING, RADIUS, SPACE, TYPE } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE } from '../../lib/theme/measures';
 import { ProgressBar } from '../ProgressBar';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -186,7 +186,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   card: {
     // Dense in a theme of glass, as the tips are: see `TipCard`.
     backgroundColor: glassOf(c) > 0 ? barWashOf(c) : c.surface,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     padding: SPACE.m,
     gap: SPACE.s,
     ...outlined(c),
@@ -196,10 +196,10 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   small: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.hint },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: SPACE.s, marginTop: SPACE.xs },
 
-  progress: { gap: SPACE.xs, paddingVertical: SPACE.xxs, borderRadius: RADIUS.cover },
+  progress: { gap: SPACE.xs, paddingVertical: SPACE.xxs, borderRadius: c.radius.check },
   progressText: { color: c.textMuted, fontSize: TYPE.hint },
 
-  copies: { paddingVertical: SPACE.xxs, borderRadius: RADIUS.cover },
+  copies: { paddingVertical: SPACE.xxs, borderRadius: c.radius.check },
   copiesText: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.hint },
   copiesLink: { color: c.accent, fontWeight: '600' },
 }));

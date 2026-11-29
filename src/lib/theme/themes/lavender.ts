@@ -14,7 +14,7 @@ import type { Theme } from '../tokens.ts';
 export const lavender: Theme = {
   id: 'lavender',
   nameKey: 'lavender',
-  group: 'light',
+  group: 'flatLight',
   base: 'light',
   colours: {
     bg: '#f4f1fa',

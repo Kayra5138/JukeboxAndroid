@@ -14,7 +14,6 @@ const ofSongs = (count: number) => counted(count, 'песни', 'песен', '�
 
 export const discover: Strings['discover'] = {
   panel: {
-    heading: 'Что послушать дальше',
     refresh: 'Обновить',
     /** On the knob's track, in the line of status while there is a list: a new one comes by sliding the knob along, not by a touch that could be a slip. */
     slideToRefresh: 'Сдвиньте, чтобы обновить',

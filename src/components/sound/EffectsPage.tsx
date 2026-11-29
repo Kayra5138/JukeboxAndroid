@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { LEADING, RADIUS, SPACE, TYPE } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE } from '../../lib/theme/measures';
 import { Note } from '../Note';
 import { SectionLabel } from '../settings/rows';
 import { Busy } from '../Busy';
@@ -294,11 +294,11 @@ export function EffectsPage() {
 const useStyles = makeStyles((c) => StyleSheet.create({
   waiting: { flex: 1, ...scene(c), alignItems: 'center', justifyContent: 'center' },
 
-  card: { backgroundColor: c.surface, borderRadius: RADIUS.card, padding: SPACE.l, gap: SPACE.xs, ...outlined(c) },
+  card: { backgroundColor: c.surface, borderRadius: c.radius.card, padding: SPACE.l, gap: SPACE.xs, ...outlined(c) },
 
   presets: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.s },
   preset: {
-    borderRadius: RADIUS.pill,
+    borderRadius: c.radius.pill,
     paddingHorizontal: SPACE.l,
     paddingVertical: SPACE.s,
     backgroundColor: c.surface,

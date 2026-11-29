@@ -59,24 +59,31 @@ export function tabBarOver(measured: number, fontScale: number, insetBottom: num
  * one of the tabs, with the tab bar along its foot, [tabBar] how tall that
  * is, and [player] how tall the bar of what is playing is along the foot of
  * this screen — nought where nothing is playing or it has none.
+ *
+ * [topLaid] and [footLaid] are whether the bars at either end are laid over
+ * the screen at all: in a theme of glass, or wherever they float, in any
+ * theme (28 Nov, Kayra: floating bars in a theme not of glass, with what
+ * scrolled stopping short of them rather than going on under them).
  */
 export function overOf({
-  glass,
+  topLaid,
+  footLaid,
   landscape,
   top,
   tabs,
   tabBar,
   player,
 }: {
-  glass: boolean;
+  topLaid: boolean;
+  footLaid: boolean;
   landscape: boolean;
   top: number;
   tabs: boolean;
   tabBar: number;
   player: number;
 }): Over {
-  if (!glass) return CLEAR;
-  const bottom = landscape ? 0 : (tabs ? tabBar : 0) + player;
+  if (!topLaid) top = 0;
+  const bottom = !footLaid || landscape ? 0 : (tabs ? tabBar : 0) + player;
   if (top <= 0 && bottom <= 0) return CLEAR;
   return { top: Math.max(0, top), bottom: Math.max(0, bottom) };
 }
@@ -85,19 +92,20 @@ export function overOf({
  * Where the bar of what is playing stands along the foot of a screen, laid
  * over it: on the tab bar, where there is one, and otherwise at the foot.
  * Null where it is not laid over anything and keeps its place in the page:
- * any theme not of glass, and sideways, where it is a panel.
+ * the bars along the foot neither glass nor floating ([footLaid]), and
+ * sideways, where it is a panel.
  */
 export function dockOf({
-  glass,
+  footLaid,
   landscape,
   tabs,
   tabBar,
 }: {
-  glass: boolean;
+  footLaid: boolean;
   landscape: boolean;
   tabs: boolean;
   tabBar: number;
 }): number | null {
-  if (!glass || landscape) return null;
+  if (!footLaid || landscape) return null;
   return tabs ? tabBar : 0;
 }

@@ -80,7 +80,7 @@ export function coverColour(stops: readonly string[] | null | undefined): string
 }
 
 /** A cover as it was read: the stops, and where it is known the colour they were made from. */
-export type CoverReading = { stops: readonly string[]; main?: string | null };
+export type CoverReading = { stops: readonly string[]; main?: string | null; hues?: readonly (readonly number[])[] };
 
 /**
  * The stops of a cover that has a colour, and nothing for one that has not.

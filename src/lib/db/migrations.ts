@@ -680,6 +680,27 @@ const LIST_USED = `
 `;
 
 /**
+ * Lists pinned to the head of the Lists tab, when each was pinned, or null:
+ * see `playlists.ts`. Favorites starts pinned, first of all.
+ */
+const LIST_PINNED = `
+  ALTER TABLE playlists ADD COLUMN pinned_at INTEGER;
+  UPDATE playlists SET pinned_at = 0 WHERE kind = 'favorites';
+`;
+
+/**
+ * Where a list came from, `import` for a playlist file or another service's,
+ * `youtube` for a playlist downloaded, null for one made here; and its place
+ * in an order of somebody's own on the Lists tab, null until one is made.
+ * A migration of its own, after the pinning: a phone that had that one
+ * already would never have been given these.
+ */
+const LIST_ORIGIN_AND_PLACE = `
+  ALTER TABLE playlists ADD COLUMN origin TEXT;
+  ALTER TABLE playlists ADD COLUMN position INTEGER;
+`;
+
+/**
  * Podcasts somebody follows, and the episodes their feeds have been seen to
  * hold: see `lib/podcasts`. What became of an episode — fetched, under way —
  * is the download queue's to say, by the episode's job; these say what there
@@ -860,6 +881,8 @@ export const MIGRATIONS: string[] = [
   SET_ASIDE,
   LANDINGS_NOT_SKIPS,
   LIST_MEMBERS_BY_TRACK,
+  LIST_PINNED,
+  LIST_ORIGIN_AND_PLACE,
 ];
 
 /**

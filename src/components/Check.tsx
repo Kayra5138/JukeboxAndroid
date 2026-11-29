@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { TickIcon } from './Icons';
 import { Pressable } from './Pressable';
 import { makeStyles, useColours } from '../lib/theme/index';
-import { CHECK, RADIUS, TOUCH } from '../lib/theme/measures';
+import { CHECK, TOUCH } from '../lib/theme/measures';
 
 /**
  * A tick box, or a round choice of one among several: the one the app has.
@@ -62,7 +62,7 @@ const SLOP = (TOUCH.normal - CHECK) / 2;
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
     mark: { width: CHECK, height: CHECK, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: c.textMuted },
-    box: { borderRadius: RADIUS.check },
+    box: { borderRadius: c.radius.check },
     boxOn: { backgroundColor: c.accent, borderColor: c.accent },
     radio: { borderRadius: CHECK / 2 },
     radioOn: { borderColor: c.accent },

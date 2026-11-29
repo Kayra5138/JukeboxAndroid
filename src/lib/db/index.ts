@@ -205,6 +205,8 @@ export const SETTINGS = {
    */
   libraryArtistSort: 'library:sort:artists',
   libraryFolderSort: 'library:sort:folders',
+  /** The order of the lists people made on the Lists tab: `lists/order.ts`. */
+  listsOrder: 'lists:order',
   /** The tapes' order: `tapes/sort.ts`. */
   libraryTapeSort: 'library:sort:tapes',
   /** Which of the tapes view's parts are shown: `tapes/sort.ts`. */
@@ -238,8 +240,19 @@ export const SETTINGS = {
   reduceMotion: 'ui:reduceMotion',
   /** `'false'` when rows of tracks leave out the three dots that open their menu; anything else shows them. */
   moreButton: 'ui:moreButton',
+  /** `'false'` where the cross at the end of each row of the queue, or of a list, is not wanted: see `ui/removeButton.ts`. */
+  removeButtonQueue: 'ui:removeButton:queue',
+  removeButtonLists: 'ui:removeButton:lists',
   /** `'true'` where the tabs at the foot show their names under their icons; anything else, icons alone. See `ui/tabLabels.ts`. */
   tabLabels: 'ui:tabLabels',
+  /** `'false'` where the tabs at the foot are a strip; anything else, a capsule clear of the edges. See `ui/tabFloating.ts`. */
+  tabFloating: 'ui:tabFloating',
+  /** `'false'` where the bar along the top of a tab's page runs across the top; anything else, a card clear of the edges. See `ui/topFloating.ts`. */
+  topFloating: 'ui:topFloating',
+  /** `'true'` where the floating top bar is one pane; anything else, two, its tabs apart from the rest. See `ui/topFloating.ts`. */
+  topMerged: 'ui:topMerged',
+  /** `'true'` where the floating tabs and the bar of what is playing are one pane; anything else, a pane each. See `ui/tabFloating.ts`. */
+  bottomMerged: 'ui:bottomMerged',
   /** The lists something was last put in from the list picker, most recent first, as a JSON list of ids: the picker's order. */
   listsRecent: 'lists:recent',
   /** Whether Favorites is shown among the lists. Shown unless 'false'; the heart fills it either way. */
@@ -290,6 +303,8 @@ export const SETTINGS = {
    * it is useful: the queue has a screen of its own for whoever goes looking.
    */
   downloadsButton: 'ui:downloadsButton',
+  /** Where that button was put, held and dragged: the side of the screen and how far above its place at the foot, `'right:0'`; see `ui/downloadsButton.ts`. */
+  downloadsButtonPlace: 'ui:downloadsButtonPlace',
   /** Whether the bar to take hold of beside a long list is always there, there while it moves, or never: see `ui/scrollBar.ts`. */
   scrollBar: 'ui:scrollBar',
   /** The order of the tabs along the bar, and of the library's views along its switch: see `ui/order.ts`. */
@@ -416,6 +431,10 @@ export const SETTINGS = {
    * a theme that is no longer there, it is `'system'`.
    */
   theme: 'ui:theme',
+  /** How round the app's corners are, one of `ROUNDNESS`: see `theme/measures.ts`. */
+  roundness: 'ui:roundness',
+  /** How round the covers' corners are, a step of `ROUNDNESS` of their own (28 Nov); unset, the same as `roundness`. */
+  coverRoundness: 'ui:coverRoundness',
   /**
    * The colours of the theme somebody made for themselves, as
    * `theme/custom.ts` writes them: the page, the accent and perhaps a card.
@@ -434,6 +453,11 @@ export const SETTINGS = {
   themeShuffle: 'ui:theme:shuffle',
   /** The ids of the themes that draw is made from, with commas between. Kept while the draw is off. */
   themeShufflePool: 'ui:theme:shufflePool',
+  /** The same for each side while the theme follows the phone: drawn for the light side and the dark from their own (28 Nov). */
+  themeShufflePoolLight: 'ui:theme:shufflePool:light',
+  themeShufflePoolDark: 'ui:theme:shufflePool:dark',
+  /** `'false'` where the shelves of themes in Look & feel are folded to the one chosen; shown otherwise. */
+  themeShelvesShown: 'ui:theme:shelvesShown',
   /**
    * The language lyrics are translated into, as the translator's tag for it.
    * Absent, English; see `lyrics/target.ts`.

@@ -5,7 +5,7 @@ import { oneOrMany } from '../write.ts';
 export const lists = {
   /** Naming a list, wherever one is made. */
   /** The list the heart fills: its name as it is made, and why it has no Delete. See `playlists/favorites.ts`. */
-  favorites: { name: "Favorites", kept: "Favorites cannot be deleted. It can be renamed, emptied, or hidden in Settings → Player." },
+  favorites: { name: "Favorites", kept: "Favorites cannot be deleted. It can be renamed, emptied, or hidden in Settings → Lists." },
   naming: {
     heading: 'Name the list',
     placeholder: 'List name',
@@ -21,14 +21,42 @@ export const lists = {
     followingTag: (count: number, tag: string) =>
       `${format.number(count)} ${oneOrMany(count, 'track', 'tracks')} · follows ${tag}`,
     fromListening: 'From your listening',
-    discover: 'Discover',
-    discoverHint: 'Music you do not have, from what you play',
     /** Under the title of the tab: how many lists there are. */
     count: (count: number) => `${format.number(count)} ${oneOrMany(count, 'list', 'lists')}`,
     /** The button of three dots beside the title, and the sheet it opens. */
     more: 'More',
     files: 'Playlist files',
     yours: 'Your lists',
+    /** Over the lists pinned to the head of the tab. */
+    pinned: 'Pinned',
+    /** Over the plus on the bar at the top of the tab, as the order's name is over the order. */
+    newShort: 'New',
+    /** Where the lists made from listening would be, before there is listening enough for any. */
+    heardEmpty: 'Lists made from your listening come as you listen.',
+    /** What a screen reader calls the hold on a list's row, which opens its menu. */
+    listMenu: 'List options',
+    /** The box the round search button opens over the lists, and what it says when nothing matches. */
+    search: 'Search lists',
+    noMatch: 'No list by that name',
+    /** Said when a list is to be made of the queue and there is nothing in it. */
+    queueEmpty: 'Nothing is in the queue',
+    /** The plus at the top of the tab: every way a list is made. */
+    new: {
+      heading: 'New list',
+      list: { label: 'Empty list', detail: 'Songs you add by hand' },
+      smart: { label: 'Smart list', detail: 'Fills itself from rules' },
+      tag: { label: 'From a tag', detail: 'Everything with one tag' },
+      queue: { label: 'From the queue', detail: 'What is playing now, kept as a list' },
+      importFiles: { label: 'Import playlists…', detail: 'From other players and services' },
+    },
+    /** Over the bar along the foot while lists are ticked. */
+    chosen: (count: number) => `${format.number(count)} chosen`,
+    /** What the button over the lists says they are in, short; read out whole; and what pressing it does. */
+    order: {
+      short: { played: 'Played', name: 'A–Z', made: 'New', songs: 'Songs', length: 'Length', manual: 'Own' },
+      spoken: { played: 'Sorted by when last played', name: 'Sorted by name', made: 'Sorted by when made', songs: 'Sorted by how many songs', length: 'Sorted by how long it plays', manual: 'In your own order' },
+      hint: 'Changes the order of your lists',
+    },
     /** At the foot of the lists when not all of them fit: [count] is how many there are. */
     showAll: (count: number) => `Show all ${format.number(count)}`,
     showFewer: 'Show fewer',
@@ -50,11 +78,38 @@ export const lists = {
   },
 
   /** The lists nobody made, by the ids in `db/autoLists.ts`. */
+  /** What can be done to a list from the tab, held or by its dots. */
+  menu: {
+    select: { label: 'Select', hint: 'Then tick others to merge, write out or delete together' },
+    copy: { label: 'Make a copy', hint: 'A new list with the same songs, or the same rules' },
+    copyName: (name: string) => `${name} (copy)`,
+    merge: 'Merge',
+    mergeHeading: 'Name the merged list',
+    merged: (count: number, name: string) => `${format.number(count)} lists merged into ${name}`,
+    deleteMany: (count: number) => `Delete ${format.number(count)} lists?`,
+    deleted: (count: number) => `${format.number(count)} lists deleted`,
+  },
+
   auto: {
     mostPlayed: { name: 'Most played', hint: 'What you keep coming back to' },
+    recentlyPlayed: { name: 'Recently played', hint: 'What you have heard last' },
     recentlyFound: { name: 'New this month', hint: 'First heard since the start of the month' },
+    neverPlayed: { name: 'Never played', hint: 'In your library, not heard yet' },
     forgotten: { name: 'Forgotten', hint: 'Played a lot once, and not for half a year' },
     skipped: { name: 'Skipped most', hint: 'What you keep pressing next on' },
+    thisHour: { name: 'Around this hour', hint: 'What you play at this time of day' },
+    morning: { name: 'Mornings', hint: 'What you play in the morning' },
+    evening: { name: 'Evenings', hint: 'What you play in the evening' },
+    night: { name: 'Nights', hint: 'What you play late at night' },
+    weekend: { name: 'Weekends', hint: 'What you play on Saturdays and Sundays' },
+    recentlyAdded: { name: 'Recently added', hint: 'The newest in your library' },
+    downloaded: { name: 'Downloaded', hint: 'What came in from YouTube and Discover' },
+    lastYearThisMonth: { name: 'A year ago', hint: 'What you played this month last year' },
+    thisYear: { name: 'This year', hint: 'Your most played since January' },
+    notLately: { name: 'Not lately', hint: 'Played often until a month or so ago' },
+    neverSkipped: { name: 'Never skipped', hint: 'Heard to the end every time' },
+    heardOnce: { name: 'Heard once', hint: 'Played once and not again' },
+    lovedRarely: { name: 'Loved, rarely played', hint: 'In Favorites, hardly ever put on' },
   },
 
   /** `PlaylistPicker`: putting tracks into a list. */
@@ -105,6 +160,9 @@ export const lists = {
 
     addTracks: 'Add tracks',
     cover: 'Cover',
+    /** Pinning the list to the head of the Lists tab, and taking it off there. */
+    pin: 'Pin',
+    unpin: 'Unpin',
     deleteList: 'Delete list',
 
     albums: 'Albums',

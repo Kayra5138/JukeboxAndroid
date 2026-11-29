@@ -8,7 +8,7 @@ import { MediaRow, RowControl } from '../MediaRow';
 import { Image } from '../Picture';
 import { useT } from '../../lib/i18n/index';
 import { makeStyles, useColours } from '../../lib/theme/index';
-import { ICON, LEADING, RADIUS, ROW_COVER, SPACE, TYPE } from '../../lib/theme/measures';
+import { ICON, LEADING, ROW_COVER, SPACE, TYPE } from '../../lib/theme/measures';
 import { durationLabel, isActive, type DownloadJob, type YouTubeResult } from '../../lib/youtube/types';
 import { Chevron } from '../settings/rows';
 
@@ -147,7 +147,7 @@ export function Searching({ onCancel }: { onCancel: () => void }) {
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
     // The size of a row's cover, the picture cropped to it.
-    thumbnail: { width: ROW_COVER, height: ROW_COVER, borderRadius: RADIUS.cover },
+    thumbnail: { width: ROW_COVER, height: ROW_COVER, borderRadius: c.radius.cover },
     thumbnailEmpty: { backgroundColor: c.surfaceRaised },
     muted: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.small },
     actions: { flexDirection: 'row', alignItems: 'center' },

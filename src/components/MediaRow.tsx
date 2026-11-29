@@ -14,8 +14,9 @@ import { Check } from './Check';
 import { MoreButton } from './MoreButton';
 import { Pressable } from './Pressable';
 import { useT } from '../lib/i18n/index';
-import { makeStyles, usePressed } from '../lib/theme/index';
-import { DISABLED, PAGE, RADIUS, SPACE, TOUCH, TYPE } from '../lib/theme/measures';
+import { PlayingMark } from './PlayingMark';
+import { makeStyles, useColours, usePressed } from '../lib/theme/index';
+import { DISABLED, ICON_SMALL, PAGE, SPACE, TOUCH, TYPE, lineFor } from '../lib/theme/measures';
 import { haptic } from '../lib/ui/haptics';
 
 /*
@@ -214,7 +215,8 @@ export function MediaRow({
   const choosing = choosingNow ?? boxed;
   const hold = onLongPress
     ? (event: GestureResponderEvent) => {
-        if (menu) haptic('holds', 'hold');
+        // Every hold that takes is felt, a menu's or not (28 Nov).
+        haptic('holds', 'hold');
         onLongPress(event);
       }
     : undefined;
@@ -226,6 +228,7 @@ export function MediaRow({
   */
   const named = off ? [] : [...(onLongPress && (menu || holdLabel != null) && !choosing ? [{ name: 'longpress', label: holdLabel ?? t.library.trackMenu, run: () => onLongPress() }] : []), ...actions];
   const dots = onLongPress != null && menu && !choosing && !off;
+  const c = useColours();
   const style = [styles.row, { height }, shared && styles.shared, selected && styles.selected, off && styles.off, extra];
   const inside = (
     <>
@@ -234,8 +237,10 @@ export function MediaRow({
       {boxed ? <Check on={check === true} mixed={check === 'mixed'} /> : null}
       {lead}
       <View style={styles.words}>
-        {titleMark ? (
+        {titleMark || playing ? (
           <View style={styles.titleLine}>
+            {/* The one playing says so by its name, its bars moving while it plays (24 Nov, Kayra). */}
+            {playing ? <PlayingMark size={PLAYING_MARK} color={c.accent} /> : null}
             {titleMark}
             <Text style={[styles.title, styles.titleShrink, dim && styles.dim, playing && styles.playing]} numberOfLines={1}>
               {title}
@@ -316,26 +321,29 @@ export function MediaRow({
   );
 }
 
+/** The playing mark beside a name, a little smaller than an icon so that it sits in the line of writing. */
+const PLAYING_MARK = ICON_SMALL - SPACE.xxs;
+
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m, paddingHorizontal: ROW_SIDE },
     shared: { flex: 1, minWidth: 0 },
-    share: { position: 'absolute', left: 0, top: SPACE.xxs, bottom: SPACE.xxs, backgroundColor: c.accentSoft, borderRadius: RADIUS.control },
+    share: { position: 'absolute', left: 0, top: SPACE.xxs, bottom: SPACE.xxs, backgroundColor: c.accentSoft, borderRadius: c.radius.control },
     selected: { backgroundColor: c.accentSoft },
     off: { opacity: DISABLED },
     words: { flex: 1, minWidth: 0, gap: SPACE.xxs },
-    title: { color: c.text, fontSize: TYPE.body },
+    title: { color: c.text, fontSize: TYPE.body, lineHeight: lineFor(TYPE.body) },
     titleLine: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
     titleShrink: { flexShrink: 1 },
     // Heavier as well as coloured: not everybody is shown a colour.
     playing: { color: c.accent, fontWeight: '600' },
     dim: { color: c.textMuted },
-    subtitle: { color: c.textMuted, fontSize: TYPE.hint },
+    subtitle: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: lineFor(TYPE.hint) },
     meta: { alignItems: 'flex-end', gap: SPACE.xxs },
     // The marks at its end each in a box of the same width, side by side, so that they stand evenly apart in every row.
     end: { flexDirection: 'row', alignItems: 'center' },
     control: { width: TOUCH.row, height: TOUCH.small, alignItems: 'center', justifyContent: 'center' },
-    metaText: { color: c.textMuted, fontSize: TYPE.hint, fontVariant: ['tabular-nums'] },
+    metaText: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: lineFor(TYPE.hint), fontVariant: ['tabular-nums'] },
     metaOn: { color: c.accent },
   })
 );

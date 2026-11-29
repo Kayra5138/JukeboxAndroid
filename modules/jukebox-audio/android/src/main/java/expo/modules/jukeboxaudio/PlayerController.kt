@@ -32,6 +32,16 @@ private const val EXTRA_FOLDER = "jukebox.folder"
  */
 private const val MAX_PENDING_COMMANDS = 32
 
+/**
+ * How a long queue is given to the player in two goes (see
+ * [PlayerController.setQueue]): this many songs after the one it starts at
+ * straight away, the rest this long after, and only where the rest is at
+ * least this many, which is where giving it at once is felt.
+ */
+private const val HEAD_AFTER = 24
+private const val TAIL_AFTER_MS = 2_500L
+private const val TAIL_AT_LEAST = 100
+
 /** Attempts at building the controller before the session is given up on. */
 private const val MAX_CONNECT_ATTEMPTS = 4
 
@@ -333,6 +343,7 @@ class PlayerController(
   }
 
   fun next() = withPlayer { player ->
+    flushTail(player)
     player.seekToNextMediaItem()
     // Seeking first, so that the retry lands on the track the user asked for
     // rather than immediately failing again on the one that broke.
@@ -344,6 +355,7 @@ class PlayerController(
    * convention through seekToPrevious().
    */
   fun previous() = withPlayer { player ->
+    flushTail(player)
     // A tape's previous, pressed in the app, is the part before; a press from anywhere else is a jump back (see [Tapes.jump]).
     if (Tapes.isTape(context, player.currentMediaItem)) player.seekToPreviousMediaItem() else player.seekToPrevious()
     player.prepareIfIdle()
@@ -352,10 +364,44 @@ class PlayerController(
   fun setQueue(tracks: List<Map<String, Any?>>, startIndex: Int, autoPlay: Boolean) {
     // Made here, on the caller's thread, and not on the main one: each may read the downloads' record for its cover, and a queue can be the whole library.
     val items = tracks.map(::toMediaItem)
-    setItems(items, startIndex, autoPlay)
+    /*
+      A long queue in two goes: up to a little past the song it starts at at
+      once, and the rest a moment later (29 Nov, Kayra). Every change to the
+      queue is the whole of it packed up on the main thread for each that
+      follows the player, the app, the notification and the phone's own
+      session, some fifteen milliseconds for a library of seven hundred:
+      Shuffle all pressed while a list was flung had the list jolt. The music
+      starts as soon either way, and what comes after its first songs is in
+      place long before it is needed. Cut after the start and never before
+      it, so that a place in the queue is the same place on both sides.
+    */
+    val head = startIndex.coerceAtLeast(0) + HEAD_AFTER
+    if (items.size < head + TAIL_AT_LEAST) setItems(items, startIndex, autoPlay, emptyList())
+    else setItems(items.subList(0, head), startIndex, autoPlay, items.subList(head, items.size))
   }
 
-  private fun setItems(items: List<MediaItem>, startIndex: Int, autoPlay: Boolean) = withPlayer { player ->
+  /** The rest of a long queue, given to the player a moment after its start: see [setQueue]. */
+  private var tail: List<MediaItem> = emptyList()
+  private val giveTail = Runnable { withPlayer(::flushTail) }
+
+  /**
+   * The rest of the queue given to the player now, where some is still to
+   * come: before anything that reads the queue or changes it, so that what is
+   * added at its end goes after all of it and a place in it is where the app
+   * has it.
+   */
+  private fun flushTail(player: MediaController) {
+    if (tail.isEmpty()) return
+    val rest = tail
+    tail = emptyList()
+    mainHandler.removeCallbacks(giveTail)
+    player.addMediaItems(rest)
+  }
+
+  private fun setItems(items: List<MediaItem>, startIndex: Int, autoPlay: Boolean, later: List<MediaItem>) = withPlayer { player ->
+    // Whatever was still to come of the last queue is not part of this one.
+    tail = emptyList()
+    mainHandler.removeCallbacks(giveTail)
     if (items.isEmpty()) {
       player.clearMediaItems()
       return@withPlayer
@@ -365,6 +411,10 @@ class PlayerController(
     player.setMediaItems(items, startIndex.coerceIn(0, items.size - 1), 0L)
     player.prepare()
     player.playWhenReady = autoPlay
+    if (later.isNotEmpty()) {
+      tail = later
+      mainHandler.postDelayed(giveTail, TAIL_AFTER_MS)
+    }
   }
 
   /**
@@ -377,21 +427,25 @@ class PlayerController(
   fun insert(track: Map<String, Any?>, index: Int) {
     val item = toMediaItem(track)
     withPlayer { player ->
+      flushTail(player)
       val at = if (index < 0) player.mediaItemCount else index.coerceIn(0, player.mediaItemCount)
       player.addMediaItem(at, item)
     }
   }
 
   fun move(from: Int, to: Int) = withPlayer { player ->
+    flushTail(player)
     val count = player.mediaItemCount
     if (from in 0 until count && to in 0 until count) player.moveMediaItem(from, to)
   }
 
   fun removeAt(index: Int) = withPlayer { player ->
+    flushTail(player)
     if (index in 0 until player.mediaItemCount) player.removeMediaItem(index)
   }
 
   fun skipToIndex(index: Int) = withPlayer { player ->
+    flushTail(player)
     if (index in 0 until player.mediaItemCount) player.seekTo(index, 0L)
   }
 
@@ -475,6 +529,7 @@ class PlayerController(
       onResult(emptyList())
       return@onMain
     }
+    flushTail(player)
     onResult((0 until player.mediaItemCount).map { fromMediaItem(player.getMediaItemAt(it)) })
   }
 
@@ -504,6 +559,7 @@ class PlayerController(
       onResult(mapOf("items" to emptyList<Map<String, Any?>>(), "index" to -1))
       return@onMain
     }
+    flushTail(player)
 
     /*
       The index comes back with the list, rather than the caller assuming the

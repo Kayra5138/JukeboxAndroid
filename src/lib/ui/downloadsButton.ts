@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { readSetting, SETTINGS, writeSetting } from '../db/index';
+import { AT_FOOT, placeOf, placeText, type ButtonPlace } from './buttonPlace';
 import { createStore } from './store';
 
 /**
@@ -59,4 +60,30 @@ export function useDownloadsLookedAt(): number {
 
 export function downloadsLookedAt(): void {
   looked.set(Date.now());
+}
+
+const placed = createStore<ButtonPlace>(AT_FOOT);
+let placeRead = false;
+
+function placeNow(): ButtonPlace {
+  if (!placeRead) {
+    placeRead = true;
+    try {
+      placed.set(placeOf(readSetting(SETTINGS.downloadsButtonPlace)));
+    } catch {
+      // Where it always was.
+    }
+  }
+  return placed.get();
+}
+
+export function useDownloadsButtonPlace(): ButtonPlace {
+  return useSyncExternalStore(placed.subscribe, placeNow);
+}
+
+export function setDownloadsButtonPlace(place: ButtonPlace): void {
+  placeRead = true;
+  const kept = placeOf(placeText(place));
+  placed.set(kept);
+  writeSetting(SETTINGS.downloadsButtonPlace, placeText(kept));
 }

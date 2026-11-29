@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
-import { Dialog } from '../Dialog';
+import { CardScroll, Dialog } from '../Dialog';
 import { TimedRow } from '../TimedRow';
 import { LEADING, SPACE, TYPE } from '../../lib/theme/measures';
 import { TextPrompt } from '../TextPrompt';
@@ -51,8 +51,8 @@ export function MarksSheet({
         title={said.heading}
         body={marks.length === 0 ? said.none : undefined}
         edge
+        crossed
         answers={[
-          { label: t.common.close, kind: 'quiet', onPress: onClose },
           {
             label: said.all,
             onPress: () => {
@@ -61,7 +61,7 @@ export function MarksSheet({
             },
           },
         ]}>
-        <ScrollView style={styles.list}>
+        <CardScroll>
           {marks.map((mark) => (
             <TimedRow
               key={mark.id}
@@ -78,12 +78,12 @@ export function MarksSheet({
               onHold={() => setEditing(mark)}
               removeLabel={said.remove(durationLabel(mark.positionSec))}
               onRemove={() => {
-                haptic('choices', 'toggleOff');
+                haptic('results', 'toggleOff');
                 removeMark(mark.id);
               }}
             />
           ))}
-        </ScrollView>
+        </CardScroll>
         {marks.length > 0 ? <Text style={styles.note}>{said.howTo}</Text> : null}
       </Dialog>
       <TextPrompt
@@ -104,6 +104,5 @@ export function MarksSheet({
 
 const useStyles = makeStyles((c) => StyleSheet.create({
   // As tall as its marks, up to what the card allows, and scrolled past that.
-  list: { flexGrow: 0 },
   note: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.hint, paddingHorizontal: SPACE.l },
 }));

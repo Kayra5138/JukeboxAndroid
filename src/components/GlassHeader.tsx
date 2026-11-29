@@ -1,14 +1,17 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { SPACE, RADIUS } from '../lib/theme/measures';
+import { CONTROL, PAGE, SPACE, ROUND, lineFor } from '../lib/theme/measures';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackIcon } from './Icons';
 import { Pressable } from './Pressable';
 import { useT } from '../lib/i18n/index';
-import { makeStyles, outlineWidth, usePressed } from '../lib/theme/index';
+import { makeStyles, outlineWidth, useColours, usePressed } from '../lib/theme/index';
 import { HEADER_BAR } from '../lib/ui/bars';
-import { Frost, useFrosted, useSceneTarget } from './Frosted';
-import { barGlass } from './UnderBars';
+import { BarGlass, ControlLens, lensHalo, LensScope, useLensed, useSceneTarget } from './Frosted';
+import { controlFace } from './ControlBar';
+import { TopFade } from './UnderBars';
+import { useTopFloats } from '../lib/ui/floatingBars';
+import { useLandscape } from '../lib/ui/layout';
 
 /**
  * The bar at the top of a pushed screen, in a theme of glass: the way back
@@ -52,10 +55,48 @@ export function GlassHeader({
   const clock = top ?? insets.top;
   // What scrolls under it, out of focus behind it: only where it is laid over a list. See `Frosted`.
   const target = useSceneTarget();
-  const frosted = useFrosted(over ? target : null);
+  // All the bars or none, or as set apart: see `useFloats`.
+  const floating = useTopFloats();
+  const landscape = useLandscape();
+  // The name, written straight over what scrolls up under it, glows on the page's colour where the glass bends.
+  const lensed = useLensed(over && floating ? target : null);
+  const c = useColours();
+  const halo = lensed ? lensHalo(c) : null;
+  if (floating) {
+    /*
+      As the top of a tab's page floats (`TopBar`): no bar, the way back a
+      bead of glass of its own and the name beside it, over the top of the
+      screen fading out (`TopFade`). The same height, so that nothing under
+      it moves when the setting does.
+    */
+    return (
+      <View style={[styles.floatBar, over && styles.over, { paddingTop: clock, height: HEADER_BAR + clock }]}>
+        {over ? <TopFade /> : null}
+        {onBack ? (
+          <Pressable
+            android_ripple={pressed}
+            accessibilityRole="button"
+            accessibilityLabel={t.common.back}
+            hitSlop={4}
+            style={styles.backBead}
+            onPress={onBack}>
+            {/* A lens over what scrolls under it, where the theme's glass bends: see `ControlLens`. */}
+            <LensScope target={over ? target : null}>
+              <ControlLens radius={ROUND} />
+            </LensScope>
+            <BackIcon size={22} />
+          </Pressable>
+        ) : null}
+        <Text accessibilityRole="header" style={[styles.title, !onBack && styles.titleAlone, halo]} numberOfLines={1}>
+          {title}
+        </Text>
+      </View>
+    );
+  }
   return (
-    <View style={[styles.bar, over && styles.over, frosted && styles.clear, { paddingTop: clock, height: HEADER_BAR + clock }]}>
-      {frosted && target ? <Frost target={target} edge="bottom" /> : null}
+    <View style={[styles.bar, over && styles.over, { paddingTop: clock, height: HEADER_BAR + clock }]}>
+      {/* Its back, every bar's (`BarGlass`): the page's own top where bars are not glass, and sideways a frame as the rail is (`useTopLaidOver`). */}
+      <BarGlass over={!landscape} target={over ? target : null} edge="bottom" plain={landscape ? 'frame' : 'page'} />
       {onBack ? (
         <Pressable
           android_ripple={{ ...pressed, borderless: true, radius: 22 }}
@@ -79,7 +120,6 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SPACE.xs,
-    ...barGlass(c),
     borderBottomWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
     borderBottomColor: c.border,
   },
@@ -89,9 +129,11 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     the way back and the name, as it always has.
   */
   over: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1 },
-  /** Its fill left to `Frost`, which draws it over the blur. */
-  clear: { backgroundColor: 'transparent' },
-  back: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: RADIUS.pill },
-  title: { flex: 1, minWidth: 0, color: c.text, fontSize: 20, fontWeight: '500', marginLeft: SPACE.l, marginRight: SPACE.l },
+  // Floating: the bar's room and no bar, its sides as a page's.
+  floatBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAGE.side },
+  // The way back as a control of the bar over a tab's page is, round.
+  backBead: { ...controlFace(c), width: CONTROL.height, borderRadius: ROUND, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  back: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: ROUND },
+  title: { flex: 1, minWidth: 0, color: c.text, fontSize: 20, lineHeight: lineFor(20), fontWeight: '500', marginLeft: SPACE.l, marginRight: SPACE.l },
   titleAlone: { marginLeft: SPACE.l },
 }));

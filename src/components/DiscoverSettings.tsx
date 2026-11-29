@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { LEADING, RADIUS, SPACE, TYPE, TOUCH } from '../lib/theme/measures';
+import { LEADING, SPACE, TYPE, TOUCH } from '../lib/theme/measures';
 import { Note } from './Note';
+import { CardScroll, Dialog } from './Dialog';
 import { StyleSheet, View } from 'react-native';
 import { Text } from './settings/Find';
 import { Switch } from './Switch';
 
-import { Pressable } from './Pressable';
 import { Segmented } from './Segmented';
 import { useDiscoverSettings } from './discover/hooks';
 import { useDiscoverActions } from '../lib/discover/DiscoverProvider';
@@ -22,10 +22,10 @@ import {
 } from '../lib/discover/policy';
 import { blockedSongs } from '../lib/discover/store';
 import { useT } from '../lib/i18n/index';
-import { makeStyles, outlinedClip, usePressed } from '../lib/theme/index';
+import { makeStyles, outlinedClip } from '../lib/theme/index';
 import { NumberStepper } from './NumberStepper';
 import { Button } from './Button';
-import { Chevron } from './settings/rows';
+import { FoldRow } from './settings/rows';
 
 /** What can be chosen, as the engine reads it: see `settingsFrom`, which takes nothing else. */
 
@@ -44,15 +44,16 @@ type BlockedArtist = ReturnType<typeof blockedArtists>[number];
  * songs to lean to, and who and what has been turned away.
  *
  * One card, by itself on a screen of its own, where the screen's title is
- * the heading: the gear over the list opens it, and so does a row in
- * Settings. It can still be drawn under a heading among other cards, as it
+ * the heading, opened by a row in Settings; its rows alone in a card over the
+ * list where the gear over the list opens it ([bare]: the floating card is
+ * the card). It can still be drawn under a heading among other cards, as it
  * was when it stood in Settings itself.
  *
  * Every choice takes at once and nothing here waits for it. Only the task
  * that runs with no screen has to be told, and that is the one thing on the
  * card that can fail.
  */
-export function DiscoverSettings({ standalone = false }: { standalone?: boolean }) {
+export function DiscoverSettings({ standalone = false, bare = false }: { standalone?: boolean; bare?: boolean }) {
   const settings = useDiscoverSettings();
   const { configure, allowAgain } = useDiscoverActions();
   const t = useT();
@@ -76,9 +77,9 @@ export function DiscoverSettings({ standalone = false }: { standalone?: boolean 
   };
 
   return (
-    <View style={standalone ? undefined : styles.section}>
-      {standalone ? null : <Text style={styles.heading}>{t.format.upper(said.heading)}</Text>}
-      <View style={styles.card}>
+    <View style={standalone || bare ? undefined : styles.section}>
+      {standalone || bare ? null : <Text style={styles.heading}>{t.format.upper(said.heading)}</Text>}
+      <View style={bare ? undefined : styles.card}>
         <View style={styles.row}>
           <Text style={styles.title}>{said.count}</Text>
           <NumberStepper
@@ -260,7 +261,7 @@ export function Choices<Value extends string | number>({
   );
 }
 
-/** A row that opens onto a list of its own: closed it is one line, which is what it is most days. */
+/** A row that opens onto a list of its own: closed it is one line, which is what it is most days (`FoldRow`). */
 function Folded({
   title,
   note,
@@ -278,27 +279,10 @@ function Folded({
   children: React.ReactNode;
 }) {
   const styles = useStyles();
-  const pressed = usePressed();
   return (
-    <>
-      <Pressable
-        android_ripple={pressed}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        style={styles.row}
-        onPress={onToggle}>
-        <View style={styles.line}>
-          <Text style={styles.title}>{title}</Text>
-          <Chevron turned={open ? 'down' : null} />
-        </View>
-        {note ? <Text style={styles.muted}>{note}</Text> : null}
-      </Pressable>
-      {open ? (
-        <View style={styles.list}>
-          {empty ? <Text style={styles.muted}>{empty}</Text> : children}
-        </View>
-      ) : null}
-    </>
+    <FoldRow title={title} hint={note} open={open} onToggle={onToggle}>
+      <View style={styles.list}>{empty ? <Text style={styles.muted}>{empty}</Text> : children}</View>
+    </FoldRow>
   );
 }
 
@@ -325,7 +309,7 @@ const useStyles = makeStyles((c) => {
       marginBottom: SPACE.s,
       marginLeft: SPACE.xs,
     },
-    card: { backgroundColor: c.surface, borderRadius: RADIUS.card, overflow: 'hidden', ...outlinedClip(c) },
+    card: { backgroundColor: c.surface, borderRadius: c.radius.card, overflow: 'hidden', ...outlinedClip(c) },
     row,
     rowOff: { ...row, opacity: 0.45 },
     rule: { height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: SPACE.l },
@@ -341,3 +325,25 @@ const useStyles = makeStyles((c) => {
     error: { marginTop: SPACE.s, marginLeft: SPACE.xs },
   });
 });
+
+/**
+ * Discover's settings in a card over the list, opened by the gear on the bar
+ * over it (24 Nov, Kayra): every choice is seen taking while the list is
+ * still behind it. Long, so its rows scroll in the card, which is only as
+ * tall as the app's cards are.
+ */
+export function DiscoverSettingsCard({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const t = useT();
+  return (
+    <Dialog
+      visible={visible}
+      onClose={onClose}
+      title={t.discover.settings.title}
+      edge
+      crossed>
+      <CardScroll>
+        <DiscoverSettings bare />
+      </CardScroll>
+    </Dialog>
+  );
+}

@@ -7,7 +7,6 @@ export const settings: Strings['settings'] = {
   lastBuiltUnknown: 'Letzter Build: nach Installation der neuen APK verfügbar',
 
   sections: {
-    look: 'Aussehen & Gefühl',
     sound: 'Klang',
     player: 'Player',
     miniPlayer: 'Mini-Player',
@@ -17,25 +16,43 @@ export const settings: Strings['settings'] = {
     data: 'Deine Daten',
     views: 'Bibliotheksansichten',
     experimental: 'Experimentell',
+    credits: 'Danksagungen',
+    layout: 'Bildschirmaufbau',
+    rows: 'Listen und Zeilen',
+    motion: 'Bewegung und Vibration',
+    queue: 'Was als Nächstes läuft',
+    lists: 'Listen',
+    storage: 'Speicher',
+    about: 'Über',
+  },
+  /** The headings the categories stand under on the tab: Language stands alone over them, Library is the category's own name. */
+  groups: { look: 'Aussehen', listening: 'Hören', other: 'Weiteres' },
+  /** A row that stands for a setting whose own place is another page, to a screen reader: what it opens. */
+  elsewhere: (where: string) => `Öffnet ${where}, wo das eingestellt wird.`,
+  /** The heading over the library's tools for putting it in order, under its settings. */
+  tidy: 'Aufräumen',
+  /** On the Player page, the way to a tape's own jump buttons, which are set with the tapes. */
+  tapeJumps: 'Sprünge einer Kassette',
+  /** About: which build this is. */
+  version: 'Version',
+  /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
+  credits: {
+    note: 'Von anderen gemacht und in der App enthalten, jeweils mit Quelle. Eine Zeile öffnet ihre Seite.',
+    uses: { aero: 'Hintergrund von Aero', sundown: 'Hintergrund von Sundown', dorfic: 'Hintergrund von DORFic', frost: 'Hintergrund von Milchglas', night: 'Hintergrund von Nachtglas' },
+    /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
+    licences: { CC0: 'CC0', permission: 'Mit Erlaubnis' },
+    edited: 'hier bearbeitet',
   },
   categories: {
-    look: 'Design, Bewegung, Vibration und welche Ansichten die Bibliothek bietet.',
-    sound: 'Equalizer und Effekte, Lautstärkeangleichung, Überblenden sowie Tempo und Tonhöhe.',
-    player: 'Wie weit die Sprungtasten springen, was nach dem Ende der Warteschlange läuft und in welche Sprache Songtexte übersetzt werden.',
-    miniPlayer: 'Was die Leiste des laufenden Titels zeigt, ihre Tasten, ihr Aussehen und ihre Bedienung.',
-    tapes: 'Intelligentes Zurückspulen, wie weit die Sprungtasten einer Kassette springen, und Podcasts nur über WLAN laden.',
-    library: 'Der Ordner mit deiner Musik, Tags und Cover sowie Dateien, die derselbe Song sein könnten.',
     waiting: (count) => `${format.number(count)} offen`,
-    downloads: 'Die Download-Warteschlange und ihr schwebender Button, Entdecken und Updates für den YouTube-Downloader.',
-    data: 'Alles sichern oder ein Backup einspielen, Update-Suche und ListenBrainz (experimentell).',
   },
 
   /** Finding a setting by a word it is shown with, on any page however far in: the field over Settings and its page. */
-  /** Settings → Look & feel: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
+  /** Settings → Lists and rows: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
   scrollBar: { title: 'Scrollleiste', note: 'Die Leiste neben einer langen Liste, an der du sie greifen und weit springen kannst.', always: 'Immer', moving: 'Beim Scrollen', never: 'Nie' },
   /** Settings → Library: whether a list's page says what else might belong in it. */
   listSuggestions: { title: 'Vorschläge unter einer Liste', note: 'Unter den Titeln einer Liste weitere aus der Mediathek, die hineinpassen könnten, nach den Tags, auf die sich die Liste stützt.' },
-  /** Settings → Look & feel: whether a song taken out can be had back for a moment after. */
+  /** Settings → Lists and rows: whether a song taken out can be had back for a moment after. */
   undoOffers: { title: 'Rückgängig nach dem Entfernen', note: 'Ein paar Sekunden lang, nachdem ein Titel aus einer Liste genommen, im Player losgelassen oder in Entdecken abgelehnt wurde, eine Taste, um ihn zurückzuholen.' },
   search: {
     open: 'Einstellungen durchsuchen',
@@ -56,11 +73,40 @@ export const settings: Strings['settings'] = {
       dark: 'Im dunklen Modus',
       note: 'Die beiden Designs, zwischen denen System wechselt – so wie das Gerät.',
     },
+    corners: {
+      title: 'Ecken',
+      note: 'Wie rund Karten, Knöpfe und Leisten sind. Cover haben unten eine eigene Einstellung; runde Knöpfe und Bilder bleiben rund.',
+      steps: { sharp: 'Eckig', slight: 'Leicht', normal: 'Normal', round: 'Rund', rounder: 'Sehr rund', roundest: 'Noch runder', fullest: 'Am rundesten' },
+    },
+    /** The covers' own corners, a step of the same seven, apart from everything else's (28 Nov). */
+    coverCorners: {
+      title: 'Cover-Ecken',
+      note: 'Wie rund Albumcover und andere Bilder des Gespielten sind, getrennt von Karten und Knöpfen.',
+    },
+    /** The shelves of themes on the page of the theme, folded to the one in use or shown whole. */
+    shelves: { hide: 'Nur das verwendete Design zeigen', show: 'Alle Designs zeigen' },
+    /** Following the phone's light and dark: a switch under the shelves, and which side a tapped theme is for. */
+    follow: {
+      title: 'Hell und Dunkel des Telefons folgen',
+      note: 'Wähle eine Seite und tippe dann auf ein Design dafür.',
+      side: { light: 'Für Hell', dark: 'Für Dunkel' },
+      /** Under the switch where a side is the other way up: said, not stopped (28 Nov, Kayra). */
+      crossed: 'Ein dunkles Design am Tag oder ein helles in der Nacht: niemand hält dich auf, wir sagen es nur.',
+      /** What a screen reader says of a theme on a side. */
+      used: { light: 'Im hellen Modus', dark: 'Im dunklen Modus' },
+    },
+    /** The pencil on the Custom theme's tile, to a screen reader. */
+    edit: 'Eigenes Design bearbeiten',
+    /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'Jedes Mal ein anderes Design',
-      on: 'An',
-      toggle: 'Bei jedem Start der App zufällig eines wählen',
-      note: 'Hake die Designs an, aus denen gewählt wird. Das gewählte bleibt bis zum nächsten Start der App, und du kannst es zwischendurch trotzdem von Hand ändern.',
+      note: 'Bei jedem Öffnen der App ein zufälliges Design aus den angehakten.',
+      tick: 'Designs ankreuzen',
+      done: 'Fertig',
+      all: 'Alle',
+      none: 'Keine',
+      now: 'Jetzt wechseln',
+      split: (light: number, dark: number) => `${light} hell · ${dark} dunkel`,
       empty: 'Hake mindestens ein Design an, damit das etwas bewirkt.',
     },
   },
@@ -146,7 +192,7 @@ export const settings: Strings['settings'] = {
   },
   discover: { note: 'Wie lang die Liste ist, wie oft sie neu erstellt wird und was abgelehnt wurde.' },
   /** What stands where the cover is in the player: Settings → Player. See `ui/coverLook.ts`. */
-  /** Settings → Look & feel, under the theme: the row that opens how the player looks. */
+  /** Settings → Player: the row that opens how the player looks. */
   playerLook: { title: 'Player-Aussehen', open: 'Was anstelle des Covers steht und was sich zur Musik bewegt.' },
   coverLook: {
     songs: 'Songs',
@@ -187,13 +233,13 @@ export const settings: Strings['settings'] = {
   scriptNames: { title: 'Namen in anderen Schriften', latin: 'Lateinisch', original: 'Original', note: 'Wenn eine Suche den Namen eines Titels in lateinischer Schrift und in seiner eigenen (Japanisch, Chinesisch, Koreanisch) gefunden hat, welchen die Bibliothek zeigt. Früher gesuchte Titel füllen sich bei der nächsten Suche.' },
   haptics: {
     title: "Vibration",
-    open: "Wie viel die App unter dem Finger vibriert und wie stark.",
     mode: "Vibrieren",
-    modes: { off: "Aus", essential: "Wesentlich", all: "Alles", custom: "Eigene" },
+    modes: { off: "Aus", essential: "Wesentlich", balanced: "Ausgewogen", all: "Alles", custom: "Eigene" },
     modeNotes: {
       off: "Die App vibriert gar nicht.",
       essential: "Nur wo es am meisten sagt: ein langes Drücken, ob etwas geklappt hat, und das Spiel.",
-      all: "Halten und Ziehen, Schalter und Auswahl, Stufen eines Reglers, Ergebnisse, die Tasten des Players und das Spiel.",
+      balanced: "So kommt die App: Halten, Schalter und Auswahl, Ergebnisse, die Tasten des Players und das Spiel; nicht die Stufen eines Reglers und nicht das Öffnen von Menüs.",
+      all: "Alles: Halten und Ziehen, Schalter und Auswahl, Stufen eines Reglers, Ergebnisse, die Tasten des Players, das Öffnen von Menüs und Karten und das Spiel.",
       custom: "Wähle unten, welche Momente vibrieren.",
     },
     strength: "Stärke",
@@ -207,6 +253,7 @@ export const settings: Strings['settings'] = {
       notches: { title: "Stufen und Schritte", note: "Normales Tempo, 0 dB, die Mitte eines Reglers, die Säulen eines Diagramms." },
       results: { title: "Ergebnisse", note: "Etwas hat geklappt oder nicht: gefunden, geschrieben, hinzugefügt, importiert." },
       player: { title: "Player-Tasten", note: "Wiedergabe, Überspringen, Wiederholen, das Herz, Tippen auf eine Liedzeile." },
+      menus: { title: "Menüs und Karten", note: "Ein Menü oder eine Karte öffnet sich. Nur unter Alles." },
       fun: { title: "Spiel und Spaß", note: "Die Tasten von Piano Tiles und mehr." },
     },
     phone: "Ist das Berührungsfeedback in den Einstellungen des Telefons aus, vibriert auch die App nicht.",
@@ -215,6 +262,11 @@ export const settings: Strings['settings'] = {
     title: 'Drei Punkte in jeder Zeile',
     note:
       'Sie stehen am Ende jeder Titel- und Albumzeile und öffnen dasselbe Menü wie langes Drücken. Gedrückthalten funktioniert auch ohne sie.',
+  },
+  removeButton: {
+    queue: 'Kreuz in jeder Zeile der Warteschlange',
+    lists: 'Kreuz in jeder Zeile einer Liste',
+    note: 'Nimmt einen Titel mit einem Tippen heraus. Ohne es die Zeile nach links wischen oder ihr Menü nutzen.',
   },
   miniPlayer: {
     shows: 'Was sie zeigt',
@@ -257,8 +309,12 @@ export const settings: Strings['settings'] = {
     },
     handling: 'Bedienung',
     swipe: {
-      title: 'Wischen für einen anderen Titel',
-      note: 'Seitlich gezogen geht sie zum vorigen oder nächsten Titel. Aus öffnet sie nur den Player.',
+      title: 'Wischen',
+      none: 'Nichts',
+      track: 'Anderer Titel',
+      seek: 'Im Titel spulen',
+      volume: 'Lautstärke',
+      note: 'Seitlich gezogen: der vorige oder nächste Titel; an die Stelle im Titel, an der der Finger auf der Leiste ist, links der Anfang, rechts das Ende; oder lauter und leiser.',
     },
     hold: {
       title: 'Gedrückt halten öffnet',
@@ -294,6 +350,22 @@ export const settings: Strings['settings'] = {
     aside: 'Bibliothek und Einstellungen sind immer da.',
     names: 'Namen unter den Symbolen',
     namesNote: 'Aus zeigt die Leiste nur ihre Symbole und ist etwas niedriger. Im Querformat immer.',
+    /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
+    floatingBars: 'Schwebende Leisten',
+    floatingBarsNote: 'Obere Leiste, Tableiste und Mini-Player stehen auf Glasflächen frei von den Rändern, statt über die ganze Breite zu laufen.',
+    floatingApart: 'Jede Leiste einzeln',
+    floatingApartNote: 'Obere Leiste, Tableiste und Mini-Player je mit eigenem Schalter, dazu wie sie verbunden sind. Quer schweben alle zusammen: Schwebt eine, schweben alle.',
+    floating: 'Schwebende Tableiste',
+    floatingNote: 'Eine Kapsel mit Abstand zu den Rändern statt einer Leiste über die ganze Breite. Mit schwebendem Mini-Player bilden beide eine Glasfläche.',
+    topFloating: 'Schwebende obere Leiste',
+    topFloatingNote: 'Die Bedienelemente oben in jedem Tab stehen auf einer Glasfläche mit Abstand zu den Rändern statt auf einer Leiste über die ganze Breite.',
+    miniFloating: 'Schwebender Mini-Player',
+    miniFloatingNote: 'Abgerundet und mit Abstand zu den Rändern statt über die ganze Breite.',
+    miniLocked: 'Schwebt, solange die Tableiste schwebt: beide sind eine Fläche.',
+        topMerged: 'Eine obere Fläche',
+    topMergedNote: 'Die Tabs und die Suche mit allem darunter auf einer Glasfläche. Aus: die Tabs auf einer eigenen Fläche. Nur solange die obere Leiste schwebt.',
+    bottomMerged: 'Eine untere Fläche',
+    bottomMergedNote: 'Tableiste und Mini-Player auf einer Glasfläche. Aus: jede eine eigene Kapsel. Nur solange die Tableiste schwebt.',
   },
 
   views: {
@@ -355,10 +427,6 @@ export const settings: Strings['settings'] = {
     refused: (reason) => `${reason} Auf diesem Gerät wurde nichts geändert.`,
   },
 
-  playback: {
-    title: 'Wiedergabe',
-    note: (speed) => `Tempo und Tonhöhe · ${speed}×`,
-  },
   equalizer: { note: 'Bänder, Bass, Surround und Lautheit' },
   effects: { note: 'Breite, Crossfeed, Rotation und Pegel' },
   /** The tape settings, apart from the music's: see `app/settings-tapes.tsx`. */

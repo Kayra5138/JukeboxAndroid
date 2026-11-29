@@ -77,18 +77,24 @@ export default function TabPages({ segment }: { segment: string }) {
       {/* Drawn on the page under all the tabs, which is behind it: nothing of its own behind it. */}
       <Stack.Screen name={ROOTS[segment] ?? 'index'} options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
       {/* The pages the Settings tab is a menu of, in its order. */}
-      <Stack.Screen name="settings-look" options={{ title: t.settings.sections.look, ...placed }} />
-      <Stack.Screen name="settings-haptics" options={{ title: t.settings.haptics.title, ...placed }} />
+      <Stack.Screen name="settings-language" options={{ title: t.settings.language.title, ...placed }} />
+      <Stack.Screen name="settings-look" options={{ title: t.settings.theme.title, ...placed }} />
+      <Stack.Screen name="settings-layout" options={{ title: t.settings.sections.layout, ...placed }} />
+      <Stack.Screen name="settings-rows" options={{ title: t.settings.sections.rows, ...placed }} />
+      <Stack.Screen name="settings-haptics" options={{ title: t.settings.sections.motion, ...placed }} />
       <Stack.Screen name="settings-sound" options={{ title: t.settings.sections.sound, ...placed }} />
-      {/* Speed, pitch and the sleep timer: the player's sheet of them, as a page (`playback`). */}
-      <Stack.Screen name="playback" options={{ title: t.settings.playback.title, ...placed }} />
       <Stack.Screen name="settings-player" options={{ title: t.settings.sections.player, ...placed }} />
       <Stack.Screen name="settings-miniplayer" options={{ title: t.settings.sections.miniPlayer, ...placed }} />
+      <Stack.Screen name="settings-queue" options={{ title: t.settings.sections.queue, ...placed }} />
       <Stack.Screen name="settings-tapes" options={{ title: t.settings.sections.tapes, ...placed }} />
       <Stack.Screen name="settings-library" options={{ title: t.settings.sections.library, ...placed }} />
+      <Stack.Screen name="settings-lists" options={{ title: t.settings.sections.lists, ...placed }} />
+      <Stack.Screen name="settings-storage" options={{ title: t.settings.sections.storage, ...placed }} />
       <Stack.Screen name="settings-downloads" options={{ title: t.settings.sections.downloads, ...placed }} />
       <Stack.Screen name="settings-data" options={{ title: t.settings.sections.data, ...placed }} />
-      {/* From the foot of the Settings tab, above the first start. */}
+      <Stack.Screen name="settings-about" options={{ title: t.settings.sections.about, ...placed }} />
+      <Stack.Screen name="settings-credits" options={{ title: t.settings.sections.credits, ...placed }} />
+      {/* From About, above the first start. */}
       <Stack.Screen name="report" options={{ title: t.support.report.title, ...placed }} />
       <Stack.Screen name="metadata" options={{ title: t.nav.tags, ...placed }} />
       <Stack.Screen name="folders" options={{ title: t.nav.libraryFolder, ...placed }} />

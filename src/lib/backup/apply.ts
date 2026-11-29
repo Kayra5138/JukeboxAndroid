@@ -462,6 +462,14 @@ export function mergeTables(here: Tables, there: Tables): Tables {
         const here = (mine.used_at as number | null) ?? (mine.updated_at as number | null) ?? 0;
         mine.used_at = Math.max(here, row.used_at as number);
       }
+      // Pinned where either had it pinned, from the earlier of the two times.
+      if (row.pinned_at != null) {
+        const here = mine.pinned_at as number | null | undefined;
+        mine.pinned_at = here == null ? row.pinned_at : Math.min(here, row.pinned_at as number);
+      }
+      // Where it came from, where only the backup knows; its place in an order of somebody's own, where this phone has none.
+      if (mine.origin == null) mine.origin = row.origin ?? null;
+      if (mine.position == null) mine.position = row.position ?? null;
       // A cover somebody chose here is not replaced by one chosen elsewhere.
       if (mine.cover_uri == null && mine.cover_track_id == null) {
         mine.cover_uri = row.cover_uri ?? null;

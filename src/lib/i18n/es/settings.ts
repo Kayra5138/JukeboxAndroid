@@ -7,7 +7,6 @@ export const settings: Strings['settings'] = {
   lastBuiltUnknown: 'Última compilación: disponible tras instalar el nuevo APK',
 
   sections: {
-    look: 'Aspecto y tacto',
     sound: 'Sonido',
     player: 'Reproductor',
     miniPlayer: 'Minirreproductor',
@@ -17,25 +16,43 @@ export const settings: Strings['settings'] = {
     data: 'Tus datos',
     views: 'Vistas de la biblioteca',
     experimental: 'Experimental',
+    credits: 'Créditos',
+    layout: 'Diseño de la pantalla',
+    rows: 'Listas y filas',
+    motion: 'Movimiento y vibración',
+    queue: 'Qué suena después',
+    lists: 'Listas',
+    storage: 'Almacenamiento',
+    about: 'Acerca de',
+  },
+  /** The headings the categories stand under on the tab: Language stands alone over them, Library is the category's own name. */
+  groups: { look: 'Aspecto', listening: 'Escucha', other: 'Otros' },
+  /** A row that stands for a setting whose own place is another page, to a screen reader: what it opens. */
+  elsewhere: (where: string) => `Abre ${where}, donde se ajusta.`,
+  /** The heading over the library's tools for putting it in order, under its settings. */
+  tidy: 'Ordenar',
+  /** On the Player page, the way to a tape's own jump buttons, which are set with the tapes. */
+  tapeJumps: 'Saltos de un casete',
+  /** About: which build this is. */
+  version: 'Versión',
+  /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
+  credits: {
+    note: 'Hecho por otros e incluido en la app, con su origen. Una fila abre su página.',
+    uses: { aero: 'Fondo de Aero', sundown: 'Fondo de Sundown', dorfic: 'Fondo de DORFic', frost: 'Fondo de Cristal esmerilado', night: 'Fondo de Cristal nocturno' },
+    /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
+    licences: { CC0: 'CC0', permission: 'Con permiso' },
+    edited: 'editado aquí',
   },
   categories: {
-    look: 'El tema, las animaciones, la vibración y las vistas que ofrece la biblioteca.',
-    sound: 'El ecualizador y los efectos, la igualación del volumen, el fundido, y la velocidad y el tono.',
-    player: 'Cuánto saltan los botones de avance y retroceso, qué suena cuando se acaba la cola y el idioma al que se traducen las letras.',
-    miniPlayer: 'Lo que muestra la barra de lo que suena, sus botones, su aspecto y cómo se maneja.',
-    tapes: 'Rebobinado inteligente, cuánto saltan los botones de un casete y descargar pódcasts solo con Wi‑Fi.',
-    library: 'La carpeta de tu música, las etiquetas y portadas, y los archivos que pueden ser la misma canción.',
     waiting: (count) => `${format.number(count)} por decidir`,
-    downloads: 'La cola de descargas y su botón flotante, Descubrir, y mantener al día el descargador de YouTube.',
-    data: 'Copia de seguridad de todo, importación de copias, aviso de nuevas versiones y ListenBrainz (experimental).',
   },
 
   /** Finding a setting by a word it is shown with, on any page however far in: the field over Settings and its page. */
-  /** Settings → Look & feel: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
+  /** Settings → Lists and rows: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
   scrollBar: { title: 'Barra de desplazamiento', note: 'La barra junto a una lista larga, para agarrarla y llegar lejos de una vez.', always: 'Siempre', moving: 'Al desplazar', never: 'Nunca' },
   /** Settings → Library: whether a list's page says what else might belong in it. */
   listSuggestions: { title: 'Sugerencias bajo una lista', note: 'Bajo las canciones de una lista, otras de la biblioteca que podrían encajar, según las etiquetas en que se apoya la lista.' },
-  /** Settings → Look & feel: whether a song taken out can be had back for a moment after. */
+  /** Settings → Lists and rows: whether a song taken out can be had back for a moment after. */
   undoOffers: { title: 'Deshacer tras quitar', note: 'Durante unos segundos después de quitar una canción de una lista, descartarla en el reproductor o rechazarla en Descubrir, un botón para recuperarla.' },
   search: {
     open: 'Buscar en los ajustes',
@@ -56,11 +73,40 @@ export const settings: Strings['settings'] = {
       dark: 'En modo oscuro',
       note: 'Los dos temas entre los que cambia Sistema, igual que el teléfono.',
     },
+    corners: {
+      title: 'Esquinas',
+      note: 'Lo redondeados que son tarjetas, botones y barras. Las portadas tienen su propio ajuste abajo; los botones e imágenes redondos siguen redondos.',
+      steps: { sharp: 'Rectas', slight: 'Suaves', normal: 'Normales', round: 'Redondas', rounder: 'Muy redondas', roundest: 'Aún más redondas', fullest: 'Lo más redondas' },
+    },
+    /** The covers' own corners, a step of the same seven, apart from everything else's (28 Nov). */
+    coverCorners: {
+      title: 'Esquinas de portadas',
+      note: 'Lo redondeadas que son las portadas y demás imágenes de lo que suena, aparte de tarjetas y botones.',
+    },
+    /** The shelves of themes on the page of the theme, folded to the one in use or shown whole. */
+    shelves: { hide: 'Mostrar solo el tema en uso', show: 'Mostrar todos los temas' },
+    /** Following the phone's light and dark: a switch under the shelves, and which side a tapped theme is for. */
+    follow: {
+      title: 'Seguir el modo claro u oscuro del teléfono',
+      note: 'Elige un lado y luego toca un tema para él.',
+      side: { light: 'Para claro', dark: 'Para oscuro' },
+      /** Under the switch where a side is the other way up: said, not stopped (28 Nov, Kayra). */
+      crossed: 'Un tema oscuro de día o uno claro de noche: nadie te lo impide, solo te lo comentamos.',
+      /** What a screen reader says of a theme on a side. */
+      used: { light: 'En modo claro', dark: 'En modo oscuro' },
+    },
+    /** The pencil on the Custom theme's tile, to a screen reader. */
+    edit: 'Editar el tema personalizado',
+    /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'Un tema distinto cada vez',
-      on: 'Activado',
-      toggle: 'Elegir uno al azar cada vez que se abre la app',
-      note: 'Marca los temas entre los que elegir. El elegido se queda hasta la próxima vez que abras la app, y mientras tanto puedes cambiarlo a mano.',
+      note: 'Cada vez que se abre la app, un tema al azar entre los que marques.',
+      tick: 'Marcar temas',
+      done: 'Listo',
+      all: 'Todos',
+      none: 'Ninguno',
+      now: 'Cambiar ahora',
+      split: (light: number, dark: number) => `${light} claros · ${dark} oscuros`,
       empty: 'Marca al menos un tema para que esto haga algo.',
     },
   },
@@ -146,7 +192,7 @@ export const settings: Strings['settings'] = {
   },
   discover: { note: 'Cuántas canciones tiene la lista, cada cuánto se renueva y lo que has descartado.' },
   /** What stands where the cover is in the player: Settings → Player. See `ui/coverLook.ts`. */
-  /** Settings → Look & feel, under the theme: the row that opens how the player looks. */
+  /** Settings → Player: the row that opens how the player looks. */
   playerLook: { title: 'Aspecto del reproductor', open: 'Lo que aparece en lugar de la portada y lo que se mueve con la música.' },
   coverLook: {
     songs: 'Canciones',
@@ -187,13 +233,13 @@ export const settings: Strings['settings'] = {
   scriptNames: { title: 'Nombres en otras escrituras', latin: 'Letras latinas', original: 'Original', note: 'Si una búsqueda encontró el nombre de una canción en letras latinas y en su propia escritura (japonés, chino, coreano), cuál muestra la biblioteca. Las canciones buscadas antes se completan al buscarlas de nuevo.' },
   haptics: {
     title: "Vibración",
-    open: "Cuánto vibra la app bajo tu dedo y con qué fuerza.",
     mode: "Vibrar",
-    modes: { off: "No", essential: "Lo esencial", all: "Todo", custom: "A medida" },
+    modes: { off: "No", essential: "Lo esencial", balanced: "Equilibrado", all: "Todo", custom: "A medida" },
     modeNotes: {
       off: "La app no vibra nunca.",
       essential: "Solo donde más dice: una pulsación larga, si algo funcionó o no, y el juego.",
-      all: "Pulsaciones largas y arrastres, interruptores y opciones, los topes de un control, resultados, los botones del reproductor y el juego.",
+      balanced: "Como viene la app: pulsaciones largas, interruptores y opciones, resultados, botones del reproductor y el juego; no las paradas de un deslizador ni la apertura de menús.",
+      all: "Todo: pulsaciones largas y arrastres, interruptores y opciones, paradas de un deslizador, resultados, botones del reproductor, la apertura de menús y tarjetas, y el juego.",
       custom: "Elige abajo qué momentos vibran.",
     },
     strength: "Intensidad",
@@ -207,6 +253,7 @@ export const settings: Strings['settings'] = {
       notches: { title: "Topes y pasos", note: "Velocidad normal, 0 dB, el centro de un control, las columnas de un gráfico." },
       results: { title: "Resultados", note: "Algo funcionó o no: encontrado, escrito, añadido, importado." },
       player: { title: "Botones del reproductor", note: "Reproducir, saltar, repetir, el corazón, tocar una línea de la letra." },
+      menus: { title: "Menús y tarjetas", note: "Un menú o una tarjeta que se abre. Solo con Todo." },
       fun: { title: "Juego y diversión", note: "Las teclas de Piano Tiles, y más." },
     },
     phone: "Si la respuesta táctil está desactivada en los ajustes del teléfono, la app tampoco vibra.",
@@ -215,6 +262,11 @@ export const settings: Strings['settings'] = {
     title: 'Tres puntos en cada fila',
     note:
       'Al final de cada fila de pistas y álbumes, abren el mismo menú que una pulsación larga. Mantener pulsada una fila también funciona sin ellos.',
+  },
+  removeButton: {
+    queue: 'Cruz en cada fila de la cola',
+    lists: 'Cruz en cada fila de una lista',
+    note: 'Quita una canción con un toque. Sin ella, desliza la fila a la izquierda o usa su menú.',
   },
   miniPlayer: {
     shows: 'Lo que muestra',
@@ -257,8 +309,12 @@ export const settings: Strings['settings'] = {
     },
     handling: 'Tacto',
     swipe: {
-      title: 'Deslizar para otra canción',
-      note: 'Al deslizarla de lado pasa a la canción anterior o siguiente. Desactivado, solo abre el reproductor.',
+      title: 'Al deslizar',
+      none: 'Nada',
+      track: 'Otra canción',
+      seek: 'Avanzar o retroceder',
+      volume: 'Volumen',
+      note: 'Deslizada de lado: la canción anterior o siguiente; el punto de la canción donde está el dedo sobre la barra, el borde izquierdo el inicio y el derecho el final; o más alto y más bajo.',
     },
     hold: {
       title: 'Mantenerla pulsada abre',
@@ -294,6 +350,22 @@ export const settings: Strings['settings'] = {
     aside: 'Biblioteca y Ajustes siempre están.',
     names: 'Nombres bajo los iconos',
     namesNote: 'Si está desactivado, la barra solo muestra sus iconos y es un poco más baja. En horizontal siempre es así.',
+    /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
+    floatingBars: 'Barras flotantes',
+    floatingBarsNote: 'La barra superior, la barra de pestañas y el minirreproductor quedan separados de los bordes sobre paneles de cristal, en lugar de ocupar todo el ancho.',
+    floatingApart: 'Cada barra por separado',
+    floatingApartNote: 'Un interruptor para la barra superior, la barra de pestañas y el minirreproductor, y cómo se unen. En horizontal flotan todas juntas: si una flota, flotan todas.',
+    floating: 'Barra de pestañas flotante',
+    floatingNote: 'Una cápsula separada de los bordes, en lugar de una franja a todo lo ancho. Con el minirreproductor flotante, ambos son un solo panel de cristal.',
+    topFloating: 'Barra superior flotante',
+    topFloatingNote: 'Los controles de la parte superior de cada pestaña quedan sobre un solo panel de cristal separado de los bordes, en lugar de una barra a todo lo ancho.',
+    miniFloating: 'Minirreproductor flotante',
+    miniFloatingNote: 'Redondeado y separado de los bordes, en lugar de a todo lo ancho.',
+    miniLocked: 'Flota mientras flota la barra de pestañas: los dos son un solo panel.',
+        topMerged: 'Un panel arriba',
+    topMergedNote: 'Las pestañas, la búsqueda y lo de debajo en un solo panel de cristal. Desactivado, las pestañas van en un panel propio. Solo con la barra superior flotante.',
+    bottomMerged: 'Un panel abajo',
+    bottomMergedNote: 'La barra de pestañas y el minirreproductor en un solo panel de cristal. Desactivado, cada uno es una cápsula. Solo con la barra de pestañas flotante.',
   },
 
   views: {
@@ -355,10 +427,6 @@ export const settings: Strings['settings'] = {
     refused: (reason) => `${reason} No se ha cambiado nada en este teléfono.`,
   },
 
-  playback: {
-    title: 'Reproducción',
-    note: (speed) => `Velocidad y tono · ${speed}×`,
-  },
   equalizer: { note: 'Bandas, graves, sonido envolvente y realce de volumen' },
   effects: { note: 'Amplitud, crossfeed, rotación y nivel' },
   /** The tape settings, apart from the music's: see `app/settings-tapes.tsx`. */

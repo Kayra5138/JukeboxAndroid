@@ -11,7 +11,7 @@ import { ScreenState } from './ScreenState';
 import { Chevron } from './settings/rows';
 import { useT } from '../lib/i18n/index';
 import { makeStyles, outlinedClip, outlineWidth, scene, usePressed } from '../lib/theme/index';
-import { CARD_GAP, LEADING, RADIUS, ROW, SPACE, TYPE } from '../lib/theme/measures';
+import { CARD_GAP, LEADING, ROW, SPACE, TYPE } from '../lib/theme/measures';
 import { useBack } from '../lib/ui/back';
 import { haptic } from '../lib/ui/haptics';
 import { CLIP_SUBVIEWS } from '../lib/ui/lists';
@@ -471,12 +471,12 @@ const useStyles = makeStyles((c) =>
     },
     pieceLast: {
       borderBottomWidth: outlineWidth(c),
-      borderBottomLeftRadius: RADIUS.card,
-      borderBottomRightRadius: RADIUS.card,
+      borderBottomLeftRadius: c.radius.card,
+      borderBottomRightRadius: c.radius.card,
       overflow: 'hidden',
     },
 
-    card: { backgroundColor: c.surface, borderRadius: RADIUS.card, overflow: 'hidden', ...outlinedClip(c) },
+    card: { backgroundColor: c.surface, borderRadius: c.radius.card, overflow: 'hidden', ...outlinedClip(c) },
     cardChosen: { backgroundColor: c.accentSoft },
     body: { flexDirection: 'row' },
     checkColumn: { paddingLeft: ROW.horizontal, paddingTop: ROW.vertical + SPACE.xs },

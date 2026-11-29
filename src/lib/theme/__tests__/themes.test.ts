@@ -16,11 +16,12 @@ import {
   themeOf,
   THEMES,
 } from '../registry.ts';
-import { outlined, outlinedClip, outlineWidth, OUTLINE_WIDTH } from '../edges.ts';
-import { barWashOf, castable, drawable, effectsOf, flattened, groundsOf, laid, page, scene } from '../effects.ts';
+import { outlined, outlinedClip, outlinedControl, outlineWidth, OUTLINE_WIDTH } from '../edges.ts';
+import { barWashOf, castable, drawable, effectsOf, flattened, glassTintOf, groundsOf, laid, page, scene, withEffects } from '../effects.ts';
 import { auroraColours } from '../themes/aurora.ts';
 import { auroraLightColours } from '../themes/auroraLight.ts';
-import type { Palette, Theme } from '../tokens.ts';
+import { coverGlassColours, coverSkyOf, huesFor, patternOf } from '../coverGlass.ts';
+import type { CoverHue, Palette, Theme } from '../tokens.ts';
 
 /** How bright a colour is to the eye, from nought to one, as WCAG reckons it. */
 function luminance(hex: string): number {
@@ -88,6 +89,21 @@ function asDrawn(): { name: string; theme: Theme; colours: Palette }[] {
     }))
   );
 }
+
+
+/** Families of colour as a cover's are read (`CoverHues.kt`): each [hue, chroma], shares even. */
+function family(...hues: [number, number][]): CoverHue[] {
+  return hues.map(([hue, chroma]) => ({ hue, chroma, weight: 1 / hues.length }));
+}
+
+/** Covers for Cover glass to be read over: grey, faint, wild, one colour round the wheel, and two together. */
+const COVER_HUES: CoverHue[][] = [
+  [],
+  family([30, 0.01]),
+  family([100, 0.4]),
+  family([25, 0.04], [200, 0.02]),
+  ...Array.from({ length: 12 }, (_, at) => family([at * 30, 0.15], [(at * 30 + 60) % 360, 0.09], [(at * 30 + 180) % 360, 0.05])),
+];
 
 describe('the themes', () => {
   it('have an id each, and none of them is the word for following the phone', () => {
@@ -204,9 +220,11 @@ describe('the themes', () => {
       assert.ok((THEME_GROUPS as readonly string[]).includes(theme.group), theme.id);
       const lightPage = luminance(theme.colours.bg) > 0.5;
       assert.equal(theme.base, lightPage ? 'light' : 'dark', theme.id);
-      if (theme.group === 'light' || theme.group === 'dark') assert.equal(theme.group, theme.base, theme.id);
-      // Glass and nothing else is in the group for it, and all glass is.
-      assert.equal(theme.group === 'effects', effectsOf(theme.colours) !== null, theme.id);
+      // A shelf that says light or dark holds only themes that are, flat or glass as it says.
+      if (theme.group !== 'special') {
+        assert.equal(theme.group.endsWith('Light') ? 'light' : 'dark', theme.base, theme.id);
+        assert.equal(theme.group.startsWith('glass'), effectsOf(theme.colours) !== null, theme.id);
+      }
     }
   });
 
@@ -308,9 +326,21 @@ describe('the edge round a surface', () => {
     const { colours } = themeOf('contrast');
     assert.equal(outlineWidth(colours), OUTLINE_WIDTH);
     assert.ok(OUTLINE_WIDTH >= 1);
-    assert.deepEqual(outlined(colours), { borderWidth: OUTLINE_WIDTH, borderColor: colours.outline });
-    assert.deepEqual(outlined(colours, colours.accent), { borderWidth: OUTLINE_WIDTH, borderColor: colours.accent });
+    const sides = { borderTopWidth: OUTLINE_WIDTH, borderRightWidth: OUTLINE_WIDTH, borderBottomWidth: OUTLINE_WIDTH, borderLeftWidth: OUTLINE_WIDTH };
+    assert.deepEqual(outlined(colours), { borderWidth: OUTLINE_WIDTH, borderColor: colours.outline, ...sides });
+    assert.deepEqual(outlined(colours, colours.accent), { borderWidth: OUTLINE_WIDTH, borderColor: colours.accent, ...sides });
     assert.deepEqual(outlinedClip(colours), outlined(colours));
+    /*
+      Each side said in every theme, so that turned from a theme that says
+      them to one that would not, nothing is left with a side that is no
+      number, which React Native 0.86 does not draw at all (29 Nov, Kayra).
+    */
+    for (const theme of THEMES) {
+      const edge = outlinedClip(theme.colours);
+      for (const side of ['borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth'] as const) {
+        assert.equal(typeof edge[side], 'number', `${theme.id}: ${side}`);
+      }
+    }
     for (const ground of [...GROUNDS, 'surfaceRaised', 'scrim'] as const) {
       // The scrim is nearly black over whatever is behind; over the page is the case that matters.
       const under = ground === 'scrim' ? over(colours.scrim, colours.bg) : colours[ground];
@@ -498,9 +528,19 @@ describe('a theme of glass', () => {
       assert.ok(effects.backdrop.length > 0, theme.id);
       for (const layer of effects.backdrop) assert.ok(drawable(layer), `${theme.id}: ${layer}`);
       if (effects.sheen) assert.ok(drawable(effects.sheen), `${theme.id}: ${effects.sheen}`);
+      if (effects.magnify) {
+        assert.ok(drawable(effects.magnify.sheen), `${theme.id}: ${effects.magnify.sheen}`);
+        assert.ok(castable(effects.magnify.shadow), `${theme.id}: ${effects.magnify.shadow}`);
+        for (const part of effects.magnify.shadow.split(',')) assert.match(part.trim(), /^inset /, theme.id);
+      }
       if (effects.shadow) assert.ok(castable(effects.shadow), `${theme.id}: ${effects.shadow}`);
       // Never cast outwards: whatever cuts round a surface would cut the shadow off square.
       for (const part of effects.shadow?.split(',') ?? []) assert.match(part.trim(), /^inset /, theme.id);
+      // And the same of a control's finish, where a theme gives one.
+      const control = effects.control;
+      if (control?.sheen) assert.ok(drawable(control.sheen), `${theme.id}: ${control.sheen}`);
+      if (control?.shadow) assert.ok(castable(control.shadow), `${theme.id}: ${control.shadow}`);
+      for (const part of control?.shadow?.split(',') ?? []) assert.match(part.trim(), /^inset /, theme.id);
     }
     assert.ok(!drawable('conic-gradient(#000000, #ffffff)'));
     assert.ok(!drawable('linear-gradient(180deg, red, #ffffff)'));
@@ -521,8 +561,18 @@ describe('a theme of glass', () => {
       const { backdrop } = effectsOf(theme.colours)!;
       // The last layer is the one at the back, and the one that covers the page.
       const back = backdrop[backdrop.length - 1]!;
+      const picture = effectsOf(theme.colours)!.picture;
+      // Shown as it is, with nothing over it: there is no wash to begin at `bg`, and the page is not measured over it.
+      if (picture?.readOver === false) continue;
       assert.match(back, /^linear-gradient\(180deg, /, theme.id);
-      assert.ok(back.startsWith(`linear-gradient(180deg, ${theme.colours.bg} 0%`), `${theme.id}: ${back}`);
+      if (picture) {
+        // Over a picture the back layer is a wash, and the top of the picture through it is the page's colour.
+        const wash = /^linear-gradient\(180deg, (#[0-9a-f]{8}) 0%/.exec(back)?.[1];
+        assert.ok(wash, `${theme.id}: ${back}`);
+        assert.ok(contrast(laid(wash, picture.top), theme.colours.bg) < 1.03, `${theme.id}: ${laid(wash, picture.top)}`);
+      } else {
+        assert.ok(back.startsWith(`linear-gradient(180deg, ${theme.colours.bg} 0%`), `${theme.id}: ${back}`);
+      }
     }
   });
 
@@ -548,6 +598,59 @@ describe('a theme of glass', () => {
     }
   });
 
+  it('has a grain, where it has one, of some and not all of its picture', () => {
+    for (const theme of glassy) {
+      const grain = effectsOf(theme.colours)!.grain;
+      if (grain != null) assert.ok(grain > 0 && grain <= 1, theme.id);
+    }
+    assert.ok(effectsOf(themeOf('frost').colours)!.grain, 'Frosted glass is grained');
+  });
+
+  it('bends what is under its glass, where it does, without turning it inside out', () => {
+    for (const theme of glassy) {
+      const magnify = effectsOf(theme.colours)!.magnify;
+      if (!magnify) continue;
+      const { lens } = magnify;
+      // At the ends of a pane the rim's magnifying and the sideways one are both sideways: together under the whole way.
+      assert.ok(1 - lens.zoom - lens.strength - lens.across > 0.05, theme.id);
+      for (const share of [lens.strength, lens.across, lens.fish, lens.zoom]) assert.ok(share >= 0 && share < 1, theme.id);
+      assert.ok(lens.blur >= 0, theme.id);
+      assert.match(magnify.veil, /^#[0-9a-f]{8}$/, theme.id);
+      assert.match(magnify.edge, /^#[0-9a-f]{6}([0-9a-f]{2})?$/, theme.id);
+      assert.ok(magnify.halo.strength > 0 && magnify.halo.strength <= 1 && magnify.halo.radius > 0, theme.id);
+    }
+    assert.ok(effectsOf(themeOf('aero').colours)!.magnify, 'Aero has glass-magnify');
+  });
+
+  it('gives a control the finish of its own the theme has for one, and that of a surface where it has none', () => {
+    for (const theme of glassy) {
+      const { colours } = theme;
+      const effects = effectsOf(colours)!;
+      const edge = outlinedControl(colours);
+      assert.equal(edge.borderWidth, OUTLINE_WIDTH, theme.id);
+      assert.equal(edge.borderColor, colours.outline, theme.id);
+      const finish = effects.control ?? effects;
+      assert.equal(edge.experimental_backgroundImage, finish.sheen ?? undefined, theme.id);
+      assert.equal(edge.boxShadow, finish.shadow ?? undefined, theme.id);
+      assert.deepEqual(outlinedControl(colours, 'transparent'), { borderWidth: OUTLINE_WIDTH, borderColor: 'transparent' }, theme.id);
+    }
+    assert.ok(effectsOf(themeOf('aero').colours)!.control, 'Aero makes its buttons beads');
+    // Play in a colour of its own: an opaque fill, and its sign seen on it at 3:1, as anything drawn and not read is.
+    for (const theme of glassy) {
+      const go = effectsOf(theme.colours)!.control?.go;
+      if (!go) continue;
+      assert.match(go.fill, /^#[0-9a-f]{6}$/, theme.id);
+      assert.ok(contrast(go.ink, go.fill) >= 3, `${theme.id}: ${contrast(go.ink, go.fill).toFixed(2)}:1`);
+      // And told from the page and a card it lies on.
+      for (const flat of flattened(theme.colours)) {
+        assert.ok(contrast(go.fill, flat.bg) >= 1.3 || contrast(go.fill, flat.surface) >= 1.3, `${theme.id} over ${flat.bg}`);
+      }
+    }
+    for (const theme of THEMES) {
+      if (!effectsOf(theme.colours)) assert.deepEqual(outlinedControl(theme.colours), outlined(theme.colours), theme.id);
+    }
+  });
+
   it('gives every surface its rim, and its sheen and what it casts with it', () => {
     for (const theme of glassy) {
       const { colours } = theme;
@@ -568,8 +671,10 @@ describe('a theme of glass', () => {
   it('is measured over every colour its page passes through, and over itself alone when it has no page', () => {
     for (const theme of glassy) {
       const grounds = groundsOf(theme.colours);
-      assert.ok(grounds.length > 2, theme.id);
-      assert.ok(grounds.includes(theme.colours.bg), theme.id);
+      assert.ok(grounds.length >= 2, theme.id);
+      // Under a wash over a picture the page is never `bg` itself, only near it.
+      const picture = effectsOf(theme.colours)!.picture;
+      if (!picture) assert.ok(grounds.includes(theme.colours.bg), theme.id);
       for (const ground of grounds) assert.match(ground, /^#[0-9a-f]{6}$/, theme.id);
     }
     const plain = themeOf('dark').colours;
@@ -577,37 +682,27 @@ describe('a theme of glass', () => {
     assert.deepEqual(flattened(plain), [plain]);
   });
 
-  it('can be read over a sky made from any cover: black, white, grey, or every colour there is', () => {
-    const covers: string[][] = [
-      ['#000000', '#000000', '#000000'],
-      ['#ffffff', '#ffffff', '#ffffff'],
-      ['#808080', '#a0a0a0', '#c0c0c0'],
-      ['#2a0a0a', '#a02828', '#e06060'],
-      ['#fff200', '#ffe000', '#ffffff'],
-    ];
-    for (let hue = 0; hue < 360; hue += 30) {
-      covers.push([hsl(hue, 90, 12), hsl(hue, 90, 45), hsl((hue + 60) % 360, 90, 80)]);
-    }
-    for (const cover of covers) {
+  it('can be read over a sky made from any cover: grey, faintly or wildly coloured, or every colour there is', () => {
+    for (const cover of COVER_HUES) {
       const made = auroraColours(cover);
-      assert.ok(effectsOf(made), cover.join());
-      assert.ok(luminance(made.bg) < 0.05, `${cover.join()}: the page is ${made.bg}`);
+      assert.ok(effectsOf(made), JSON.stringify(cover));
+      assert.ok(luminance(made.bg) < 0.05, `${JSON.stringify(cover)}: the page is ${made.bg}`);
       for (const layer of effectsOf(made)!.backdrop) assert.ok(drawable(layer), layer);
       for (const colours of flattened(made)) {
         for (const ground of [...GROUNDS, 'surfaceRaised'] as const) {
           for (const token of ['text', 'textSecondary', 'accent'] as const) {
             const got = contrast(colours[token], colours[ground]);
-            assert.ok(got >= 4.5, `${cover.join()}: ${token} on ${ground} over ${colours.bg} is ${got.toFixed(2)}:1`);
+            assert.ok(got >= 4.5, `${JSON.stringify(cover)}: ${token} on ${ground} over ${colours.bg} is ${got.toFixed(2)}:1`);
           }
         }
         for (const ground of GROUNDS) {
           for (const token of READ) {
             const got = contrast(colours[token], colours[ground]);
-            assert.ok(got >= 4.5, `${cover.join()}: ${token} on ${ground} over ${colours.bg} is ${got.toFixed(2)}:1`);
+            assert.ok(got >= 4.5, `${JSON.stringify(cover)}: ${token} on ${ground} over ${colours.bg} is ${got.toFixed(2)}:1`);
           }
         }
-        assert.ok(contrast(colours.onAccent, colours.accent) >= 4.5, cover.join());
-        assert.ok(contrast(colours.onPrimary, colours.primary) >= 4.5, cover.join());
+        assert.ok(contrast(colours.onAccent, colours.accent) >= 4.5, JSON.stringify(cover));
+        assert.ok(contrast(colours.onPrimary, colours.primary) >= 4.5, JSON.stringify(cover));
       }
     }
   });
@@ -615,15 +710,15 @@ describe('a theme of glass', () => {
   it('washes a bar that a list scrolls under enough to read it over anything at all, and no more than that', () => {
     const palettes = [
       ...glassy.map((theme: Theme) => theme.colours),
-      auroraColours(['#000000', '#000000', '#000000']),
-      auroraColours(['#fff200', '#ffe000', '#ffffff']),
-      auroraColours([hsl(210, 90, 12), hsl(210, 90, 45), hsl(270, 90, 80)]),
+      auroraColours([]),
+      auroraColours(family([100, 0.3])),
+      auroraColours(family([210, 0.15], [270, 0.12])),
     ];
     for (const colours of palettes) {
       const wash = barWashOf(colours);
       assert.equal(barWashOf(colours), wash, 'the same colour each time it is asked for');
-      // The page's own colour, with something of what is under it let through.
-      assert.ok(wash.startsWith(colours.bg), `${colours.bg}: ${wash}`);
+      // The page's own colour, or the theme's tint for its glass, with something of what is under it let through.
+      assert.ok(wash.startsWith(glassTintOf(colours)), `${colours.bg}: ${wash}`);
       const alpha = parseInt(wash.slice(7, 9), 16) / 255;
       assert.ok(alpha >= 0.59 && alpha <= 0.9, `${colours.bg}: ${alpha.toFixed(2)}`);
       for (const under of ['#000000', '#ffffff', '#808080', colours.accent.slice(0, 7)]) {
@@ -637,47 +732,78 @@ describe('a theme of glass', () => {
   });
 
   it('can be read by day as well, over a pale sky made from any cover', () => {
-    const covers: string[][] = [
-      ['#000000', '#000000', '#000000'],
-      ['#ffffff', '#ffffff', '#ffffff'],
-      ['#2a0a0a', '#a02828', '#e06060'],
-      ['#fff200', '#ffe000', '#ffffff'],
-    ];
-    for (let hue = 0; hue < 360; hue += 30) {
-      covers.push([hsl(hue, 90, 12), hsl(hue, 90, 45), hsl((hue + 60) % 360, 90, 80)]);
-    }
-    for (const cover of covers) {
+    for (const cover of COVER_HUES) {
       const made = auroraLightColours(cover);
-      assert.ok(luminance(made.bg) > 0.7, `${cover.join()}: the page is ${made.bg}`);
+      assert.ok(luminance(made.bg) > 0.7, `${JSON.stringify(cover)}: the page is ${made.bg}`);
       for (const layer of effectsOf(made)!.backdrop) assert.ok(drawable(layer), layer);
       for (const colours of flattened(made)) {
         for (const ground of [...GROUNDS, 'surfaceRaised'] as const) {
           for (const token of ['text', 'textSecondary', 'accent'] as const) {
             const got = contrast(colours[token], colours[ground]);
-            assert.ok(got >= 4.5, `${cover.join()}: ${token} on ${ground} over ${colours.bg} is ${got.toFixed(2)}:1`);
+            assert.ok(got >= 4.5, `${JSON.stringify(cover)}: ${token} on ${ground} over ${colours.bg} is ${got.toFixed(2)}:1`);
           }
         }
         for (const ground of GROUNDS) {
           for (const token of READ) {
             const got = contrast(colours[token], colours[ground]);
-            assert.ok(got >= 4.5, `${cover.join()}: ${token} on ${ground} over ${colours.bg} is ${got.toFixed(2)}:1`);
+            assert.ok(got >= 4.5, `${JSON.stringify(cover)}: ${token} on ${ground} over ${colours.bg} is ${got.toFixed(2)}:1`);
           }
         }
-        assert.ok(contrast(colours.onAccent, colours.accent) >= 4.5, cover.join());
-        assert.ok(contrast(colours.onPrimary, colours.primary) >= 4.5, cover.join());
+        assert.ok(contrast(colours.onAccent, colours.accent) >= 4.5, JSON.stringify(cover));
+        assert.ok(contrast(colours.onPrimary, colours.primary) >= 4.5, JSON.stringify(cover));
       }
     }
   });
 
-  it('is the frosted glass itself with nothing playing', () => {
-    assert.equal(resolveTheme('auroraLight', 'light').colours, themeOf('frost').colours);
+  it('draws beams and ribbons over the sky, the same for an album every time and another for another album, and reads over them', () => {
+    const red = family([25, 0.15], [200, 0.06]);
+    for (const day of [false, true]) {
+      const pattern = patternOf(red, day);
+      assert.deepEqual(patternOf(red, day), pattern, 'the same cover, the same shapes');
+      assert.notDeepEqual(patternOf(family([140, 0.1]), day), pattern, 'another cover, other shapes');
+      assert.ok(pattern.beams.length >= 2 && pattern.beams.length <= 3);
+      assert.ok(pattern.ribbons.length >= 2 && pattern.ribbons.length <= 3);
+      for (const ribbon of pattern.ribbons) {
+        // Across the lower half of the screen, which the sky is.
+        assert.ok(ribbon.at - Math.abs(ribbon.rise) - ribbon.swell > 0.4, JSON.stringify(ribbon));
+        assert.ok(ribbon.at + ribbon.swell + ribbon.depth < 1, JSON.stringify(ribbon));
+      }
+      // Every colour of them is a ground the page is measured over.
+      const made = (day ? auroraLightColours : auroraColours)(red);
+      const grounds = groundsOf(made);
+      const sky = groundsOf(withEffects({ ...made }, { ...effectsOf(made)!, pattern: undefined }));
+      for (const ground of sky) assert.ok(grounds.includes(ground), 'the sky where nothing falls on it');
+      const shapes = [...pattern.beams.map((beam) => beam.colour), ...pattern.ribbons.flatMap((ribbon) => [ribbon.from, ribbon.to])];
+      for (const colour of shapes) assert.ok(sky.every((ground) => grounds.includes(laid(colour, ground))), colour);
+    }
   });
 
-  it('is the night glass itself with nothing playing, and the same glass for the same cover', () => {
-    assert.equal(resolveTheme('aurora', 'dark').colours, themeOf('glass').colours);
-    const around = { cover: ['#2a0a0a', '#a02828', '#e06060'], system: null, custom: null };
-    assert.equal(resolveTheme('aurora', 'dark', around), resolveTheme('aurora', 'dark', around));
-    assert.notEqual(resolveTheme('aurora', 'dark', around).colours.bg, themeOf('glass').colours.bg);
+  it('is the same theme whatever plays, the sky alone the cover\'s, and keeps the last record\'s sky with nothing playing', () => {
+    const red = family([25, 0.15], [200, 0.06]);
+    const blue = family([250, 0.12]);
+    const around = (coverHues: CoverHue[] | null) => ({ cover: null, coverHues, system: null, custom: null });
+    // The theme does not change with the record: a new song draws nothing again but the sky.
+    const playing = resolveTheme('aurora', 'dark', around(red));
+    assert.equal(resolveTheme('aurora', 'dark', around(blue)), playing);
+    assert.equal(resolveTheme('aurora', 'dark', around(null)), playing);
+    assert.equal(effectsOf(playing.colours)?.coverSky, 'night');
+    assert.equal(effectsOf(resolveTheme('auroraLight', 'light', around(red)).colours)?.coverSky, 'day');
+    // The sky is the cover's: the same cover the very same sky, another another.
+    assert.equal(coverSkyOf(red, false), coverSkyOf(red, false));
+    assert.notDeepEqual(coverSkyOf(blue, false).backdrop, coverSkyOf(red, false).backdrop);
+    // Nothing playing: the last record's sky, not a sky of its own.
+    assert.equal(huesFor(red), red);
+    assert.equal(huesFor(null), red);
+    // A wholly grey cover is a grey sky, not the last record's.
+    assert.equal(huesFor([]).length, 0);
+    assert.notDeepEqual(coverSkyOf([], false).backdrop, coverSkyOf(red, false).backdrop);
+    // Every sky meets a screen pushed over it at the page's own colour.
+    for (const hues of [red, blue, []]) {
+      for (const day of [false, true]) {
+        const back = coverSkyOf(hues, day).backdrop.at(-1)!;
+        assert.ok(back.includes(coverGlassColours(day).bg), back);
+      }
+    }
   });
 });
 

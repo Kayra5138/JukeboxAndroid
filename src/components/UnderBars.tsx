@@ -2,12 +2,15 @@ import { createContext, use, useCallback, useState, useSyncExternalStore, type R
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { barWashOf } from '../lib/theme/effects';
+import { withAlpha } from '../lib/theme/colour';
+import { edgesAt, effectsOf } from '../lib/theme/effects';
 import { outlineWidth, useColours } from '../lib/theme/index';
+import { SPACE } from '../lib/theme/measures';
 import type { Palette } from '../lib/theme/tokens';
 import { glassOf } from '../lib/theme/Veil';
 import { dockOf, overOf, tabBarOver, type Over } from '../lib/ui/bars';
 import { useLandscape } from '../lib/ui/layout';
+import { useFloats, useTopFloats } from '../lib/ui/floatingBars';
 import { createStore } from '../lib/ui/store';
 
 /**
@@ -83,6 +86,16 @@ function useSizes() {
   return useSyncExternalStore(sizes.subscribe, sizes.get);
 }
 
+/**
+ * How tall the tab bar was laid out upright, the phone's inset under it and
+ * the bar of what is playing on it, while there is one; nought until it has
+ * been. For what floats just above it (`DownloadsButton`), which a sum worked
+ * out from the parts put a finger's width too high.
+ */
+export function useTabBarLaid(): number {
+  return useSizes().tabBar;
+}
+
 /** How tall the tab bar is reckoned to be, inset and all, where it is laid over the screens. */
 function useTabBarOver(): number {
   const { fontScale } = useWindowDimensions();
@@ -97,10 +110,10 @@ function useTabBarOver(): number {
  * over anything.
  */
 export function useTabBarRoom(): number {
-  const c = useColours();
+  const laid = useFootLaidOver();
   const landscape = useLandscape();
   const tabBar = useTabBarOver();
-  return glassOf(c) > 0 && !landscape ? tabBar : 0;
+  return laid && !landscape ? tabBar : 0;
 }
 
 /**
@@ -117,12 +130,15 @@ export function useTabBarRoom(): number {
  */
 export function useUnderBars({ player = true }: { player?: boolean } = {}): Over {
   const c = useColours();
+  const footLaid = useFootLaidOver();
   const landscape = useLandscape();
   const around = use(Context);
   const measured = useSizes();
   const tabBar = useTabBarOver();
   return overOf({
-    glass: glassOf(c) > 0,
+    // The bar over a pushed screen is laid over it in a theme of glass alone: floating, it is no bar but a bead and a name.
+    topLaid: barsLaidOver(c),
+    footLaid,
     landscape,
     top: around.top,
     tabs: around.tabs,
@@ -141,31 +157,52 @@ export function barsLaidOver(c: Palette): boolean {
 }
 
 /**
+ * Whether the bars along the top are laid over the pages, so that what
+ * scrolls goes on under them: in a theme of glass, and wherever they float,
+ * in any theme. Whether they are glass is [barsLaidOver]'s to say; this is
+ * where they stand. Floating in a theme not of glass, the page stopped short
+ * of them and what scrolled went from sight there rather than under them
+ * (28 Nov, Kayra).
+ */
+export function useTopLaidOver(): boolean {
+  const glass = barsLaidOver(useColours());
+  // All the bars or none, or as set apart: see `useFloats`.
+  const floating = useTopFloats();
+  /*
+    Sideways and not floating, the bar along the top is a frame as the rail
+    and the column of what is playing beside it are, the page under it and
+    not laid over it: a bar of glass between two frames was another style
+    from theirs (29 Nov, Kayra).
+  */
+  const landscape = useLandscape();
+  return floating || (glass && !landscape);
+}
+
+/** The same for the bars along the foot, the tabs and the bar of what is playing: laid over where glass, or where either floats. */
+export function useFootLaidOver(): boolean {
+  const glass = barsLaidOver(useColours());
+  const { tabs, mini } = useFloats();
+  return glass || tabs || mini;
+}
+
+/**
  * The bar of what is playing, along the foot of a screen: laid over the
  * screen on top of the tab bar, in a theme of glass, and measured, so that
  * what scrolls under it knows how far to keep clear. In any other theme it
  * is its children where they were, and nothing more.
  */
 export function FootDock({ children }: { children: ReactNode }) {
-  const c = useColours();
+  const footLaid = useFootLaidOver();
   const landscape = useLandscape();
   const around = use(Context);
   const tabBar = useTabBarOver();
-  const bottom = dockOf({ glass: glassOf(c) > 0, landscape, tabs: around.tabs, tabBar });
+  const bottom = dockOf({ footLaid, landscape, tabs: around.tabs, tabBar });
   if (bottom == null) return children;
   return (
     <View style={[styles.dock, { bottom }]} onLayout={notePlayer}>
       {children}
     </View>
   );
-}
-
-/**
- * The fill of a bar of glass that something scrolls under; see `barWashOf`.
- * Null where bars are not glass, so that their own fill stands.
- */
-export function barGlass(c: Palette): { backgroundColor: string } | null {
-  return barsLaidOver(c) ? { backgroundColor: barWashOf(c) } : null;
 }
 
 /**
@@ -188,16 +225,25 @@ export function barGlass(c: Palette): { backgroundColor: string } | null {
  * of the screen's flat colour over glass, and looked like another thing.
  * The screen then keeps clear of the clock by `clock`, the room the top
  * pads itself with, and not by a safe area of its own.
+ *
+ * [floats] is which end's bars, floating, lay it over the list in any theme
+ * as well: the bar along the top of a tab's page goes with the top's
+ * (`useTopLaidOver`), a bar of actions along the foot with the foot's
+ * (`useFootLaidOver`). Left out, a theme of glass alone does.
  */
-export function useLaidOver({ clock: underClock = false }: { clock?: boolean } = {}): {
+export function useLaidOver({ clock: underClock = false, floats }: { clock?: boolean; floats?: 'top' | 'foot' } = {}): {
   laid: boolean;
   height: number;
   onLayout: ((event: LayoutChangeEvent) => void) | undefined;
   /** How far the top reaches up behind the clock: none where it is not glass, or sideways, where the strip across the top keeps the clock. */
   clock: number;
 } {
-  const laid = barsLaidOver(useColours());
+  const glass = barsLaidOver(useColours());
+  const topLaid = useTopLaidOver();
+  const footLaid = useFootLaidOver();
   const landscape = useLandscape();
+  // A page's own top, sideways, goes as the bar along the top goes: a frame where that is (`useTopLaidOver`).
+  const laid = floats === 'top' ? topLaid : floats === 'foot' ? footLaid : landscape ? topLaid : glass;
   const insets = useSafeAreaInsets();
   const [height, setHeight] = useState(0);
   const onLayout = useCallback((event: LayoutChangeEvent) => {
@@ -214,21 +260,82 @@ export function useLaidOver({ clock: underClock = false }: { clock?: boolean } =
 /**
  * The style that lays a screen's top over its list, as glass: across the
  * top, drawn over the list though it comes before it in the page — so that a
- * screen reader still reads it first — washed, and edged along its foot as
- * the bar over a pushed screen is. Empty where bars are not glass.
+ * screen reader still reads it first — its back a `BarGlass`, and edged along its foot as
+ * the bar over a pushed screen is. Given where it is laid over (`useLaidOver`).
  */
 export function topGlass(c: Palette, top = 0) {
-  if (!barsLaidOver(c)) return {};
   return {
     position: 'absolute' as const,
     top,
     left: 0,
     right: 0,
     zIndex: 1,
-    backgroundColor: barWashOf(c),
+    // Its back `BarGlass`'s, as every bar's is.
     borderBottomWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
     borderBottomColor: c.border,
   };
+}
+
+/**
+ * Behind a top that floats — the bar along the top of a tab's page, the bar
+ * over a page opened in it — where there is no bar to be seen, only its
+ * controls, each a bead of glass of its own: the page's colour from the top
+ * of the screen, going to nothing a little below the controls. What scrolls
+ * up under them goes from sight, and the clock and anything written there
+ * are read over the page rather than over whatever the list has brought up
+ * (25 Nov, Kayra: the whole of the top, not the clock alone). Nothing where
+ * bars are not glass, since nothing scrolls under them.
+ */
+// Half as strong as it was, at both ends (26 Nov, Kayra): what scrolls under the bars dimmed, not hidden.
+export function TopFade() {
+  const c = useColours();
+  const laid = useTopLaidOver();
+  const landscape = useLandscape();
+  /*
+    Not sideways, where the pages stop under the clock's strip and nothing
+    scrolls up behind it: there it only lit the top of the page's column,
+    edged against the frame round it (26 Nov, Kayra: "landscape is not right").
+  */
+  if (!laid || landscape) return null;
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        styles.fade,
+        {
+          experimental_backgroundImage: `linear-gradient(180deg, ${withAlpha(c.bg, 0.46)} 0%, ${withAlpha(c.bg, 0.4)} 55%, ${withAlpha(c.bg, 0)} 100%)`,
+          ...edgesAt(0),
+        },
+      ]}
+    />
+  );
+}
+
+/**
+ * The same at the foot, behind the pane of the tabs and the bar of what is
+ * playing when they float: the page's colour from the foot of the screen,
+ * going to nothing a little above the pane, so that what scrolls down under
+ * it goes from sight as it does under the top (26 Nov, Kayra: "the fade at
+ * the top of lists, at the foot as well").
+ */
+export function FootFade() {
+  const c = useColours();
+  const laid = useFootLaidOver();
+  if (!laid) return null;
+  // The colour the page is at its foot: the picture's there, where it has one, rather than its flat colour.
+  const foot = effectsOf(c)?.picture?.foot ?? c.bg;
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        styles.footFade,
+        {
+          experimental_backgroundImage: `linear-gradient(0deg, ${withAlpha(foot, 0.46)} 0%, ${withAlpha(foot, 0.4)} 55%, ${withAlpha(foot, 0)} 100%)`,
+          ...edgesAt(0),
+        },
+      ]}
+    />
+  );
 }
 
 /**
@@ -237,14 +344,13 @@ export function topGlass(c: Palette, top = 0) {
  * the list kept clear of it at its foot.
  */
 export function footGlass(c: Palette) {
-  if (!barsLaidOver(c)) return {};
   return {
     position: 'absolute' as const,
     bottom: 0,
     left: 0,
     right: 0,
     zIndex: 1,
-    backgroundColor: barWashOf(c),
+    // Its back `BarGlass`'s, as every bar's is.
     borderTopWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
     borderTopColor: c.border,
   };
@@ -252,4 +358,7 @@ export function footGlass(c: Palette) {
 
 const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0 },
+  // Over the whole of the top it is behind, and a little below it.
+  fade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: -SPACE.l },
+  footFade: { position: 'absolute', top: -SPACE.l, left: 0, right: 0, bottom: 0 },
 });

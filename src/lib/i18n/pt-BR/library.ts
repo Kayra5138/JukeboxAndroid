@@ -271,6 +271,8 @@ export const library: Strings['library'] = {
     asideWith: { label: 'De lado com outras', hint: 'Com o álbum, artista, pasta ou uma tag: traga de volta em Deixadas de lado' },
     favoriteAdd: { label: "Adicionar às Favoritas", hint: "A lista que o coração enche, as mais novas no topo" },
     favoriteRemove: { label: "Tirar das Favoritas", hint: "Fora da lista que o coração enche" },
+    takeOutQueue: { label: 'Tirar da fila', hint: 'Do que toca a seguir' },
+    takeOutList: { label: 'Tirar desta lista', hint: 'A música continua na sua biblioteca' },
     tiles: { label: 'Jogar piano tiles', hint: 'Teclas caindo no ritmo desta faixa' },
     details: {
       label: 'Ver e editar detalhes',

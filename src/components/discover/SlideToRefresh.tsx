@@ -5,17 +5,19 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { RefreshIcon } from '../Icons';
 import { Pressable } from '../Pressable';
 import { useT } from '../../lib/i18n/index';
+import { controlFace, usePaneFace } from '../ControlBar';
 import { makeStyles, outlinedClip, useColours, usePressed } from '../../lib/theme/index';
-import { SPACE, TYPE } from '../../lib/theme/measures';
+import { CONTROL, ICON_SMALL, SPACE, TYPE, controlInner } from '../../lib/theme/measures';
 import { haptic } from '../../lib/ui/haptics';
 import { motionReduced, unlessStill } from '../../lib/ui/motion';
 
-const HEIGHT = 28;
+/** On the bar along the top, a control as every other there is (`controlFace`): the knob inside it as a tray's mark is. */
+const HEIGHT = CONTROL.height;
 /** Room round the knob inside the track. */
-const ROOM = 2;
+const ROOM = CONTROL.inset;
 const KNOB = HEIGHT - ROOM * 2;
-/** Thin as it is, a finger's height to take hold of. */
-const SLOP = { top: 8, bottom: 8 };
+/** A little more than it is drawn, to take hold of. */
+const SLOP = { top: 4, bottom: 4 };
 /** How much of the way the knob has to go before letting go makes a new list. */
 const FAR_ENOUGH = 0.85;
 
@@ -52,6 +54,8 @@ export function SlideToRefresh({
   const t = useT();
   const c = useColours();
   const styles = useStyles();
+  // On the top bar's pane, a light fill and no edge of its own (`OnPane`).
+  const pane = usePaneFace();
   const pressed = usePressed();
   const said = t.discover.panel;
   /** How wide the inside of the track is, and how far the knob goes along it. */
@@ -107,7 +111,7 @@ export function SlideToRefresh({
       <Pressable
         android_ripple={pressed}
         accessibilityRole="button"
-        style={[styles.track, styles.ready, style]}
+        style={[styles.track, pane?.face, styles.ready, style]}
         hitSlop={SLOP}
         onPress={() => {
           haptic('choices', 'click');
@@ -132,7 +136,7 @@ export function SlideToRefresh({
         onAccessibilityAction={() => {
           if (!disabled) onRefresh();
         }}
-        style={[styles.track, disabled && styles.off, style]}>
+        style={[styles.track, pane?.face, disabled && styles.off, style]}>
         <View style={StyleSheet.absoluteFill} onLayout={(event) => setInside(event.nativeEvent.layout.width)} />
         {/* The track filled behind the knob: as wide as the track, and slid along with it. */}
         <Animated.View
@@ -155,7 +159,7 @@ export function SlideToRefresh({
         <Animated.View style={[styles.knob, { transform: [{ translateX: along }] }]}>
           <Animated.View
             style={{ transform: [{ rotate: along.interpolate({ inputRange: [0, run], outputRange: ['0deg', '360deg'] }) }] }}>
-            <RefreshIcon size={13} color={c.onPrimary} />
+            <RefreshIcon size={ICON_SMALL} color={c.onPrimary} />
           </Animated.View>
         </Animated.View>
       </View>
@@ -165,15 +169,8 @@ export function SlideToRefresh({
 
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
-    track: {
-      height: HEIGHT,
-      borderRadius: HEIGHT / 2,
-      justifyContent: 'center',
-      overflow: 'hidden',
-      backgroundColor: c.surface,
-      ...outlinedClip(c),
-    },
-    fill: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: HEIGHT / 2, backgroundColor: c.selected },
+    track: { ...controlFace(c), justifyContent: 'center', overflow: 'hidden', ...outlinedClip(c) },
+    fill: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: c.radius.control, backgroundColor: c.selected },
     fillFar: { backgroundColor: c.accentMuted },
     label: { color: c.textMuted, fontSize: TYPE.hint, textAlign: 'center', paddingLeft: KNOB + ROOM * 2, paddingRight: ROOM * 2 + 6 },
     labelFar: { color: c.text, fontWeight: '600', opacity: 1 },
@@ -186,7 +183,7 @@ const useStyles = makeStyles((c) =>
       left: ROOM,
       width: KNOB,
       height: KNOB,
-      borderRadius: KNOB / 2,
+      borderRadius: controlInner(c.radius.control),
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: c.primary,

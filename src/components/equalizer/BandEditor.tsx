@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { LEADING, RADIUS, SPACE, TYPE, TOUCH } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE, TOUCH } from '../../lib/theme/measures';
 import { Pressable } from '../Pressable';
 import { Segmented } from '../Segmented';
 
@@ -219,7 +219,7 @@ function Exact({ text, label, onPress }: { text: string; label: string; onPress:
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  band: { borderRadius: RADIUS.control, backgroundColor: c.surface, ...outlined(c) },
+  band: { borderRadius: c.radius.control, backgroundColor: c.surface, ...outlined(c) },
   bandOpen: { backgroundColor: c.surfaceRaised },
 
   line: {
@@ -251,7 +251,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   exactButton: {
     paddingHorizontal: SPACE.m,
     paddingVertical: SPACE.s,
-    borderRadius: RADIUS.cover,
+    borderRadius: c.radius.check,
     backgroundColor: c.bg,
     ...outlined(c),
   },

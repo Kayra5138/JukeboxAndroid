@@ -1,11 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { Animated, StyleSheet, Text, type View } from 'react-native';
 
 import { TextButton } from './Button';
 import { useBatch } from './downloads/useBatch';
-import { laid, makeStyles, outlined } from '../lib/theme/index';
-import { RADIUS, SPACE, TOUCH, TYPE } from '../lib/theme/measures';
-import { useDownloadsButtonWanted } from '../lib/ui/downloadsButton';
+import { useMotionReduced } from '../lib/ui/motion';
+import { Frost, paneRadius, useFrosted } from './Frosted';
+import { laid, makeStyles, outlined, outlinedClip } from '../lib/theme/index';
+import { SPACE, TOUCH, TYPE, lineFor } from '../lib/theme/measures';
+import { useDownloadsButtonPlace, useDownloadsButtonWanted } from '../lib/ui/downloadsButton';
 import { motionReduced } from '../lib/ui/motion';
 
 /**
@@ -18,27 +20,34 @@ import { motionReduced } from '../lib/ui/motion';
  * cut at its end, which is where every such sentence puts the song's name,
  * and what can be done is always at the right. [bad] where it says
  * something went wrong, in the colour of a failure and at once to a screen
- * reader; [icon] before the words.
+ * reader; [icon] before the words. [behind]: what is under it, blurred
+ * behind its words in a theme of glass, as the bars are (24 Nov, Kayra).
  */
 export function Snack({
   text,
   bad = false,
   icon,
   action,
+  behind = null,
 }: {
   text: string;
   bad?: boolean;
   icon?: ReactNode;
+  behind?: RefObject<View | null> | null;
   action?: { label: string; accessibilityLabel?: string; onPress: () => void };
 }) {
   const styles = useStyles();
   const rise = useRise();
+  // A card to be read, not a bar: held still, its own flat colour rather than a bar's veil (see `CardGlass`).
+  const still = useMotionReduced();
+  const frosted = useFrosted(behind) && !still;
   return (
     <Animated.View
       // Said when it appears, without taking the reader from where it is; a failure at once.
       accessibilityLiveRegion={bad ? 'assertive' : 'polite'}
       accessibilityRole={bad ? 'alert' : undefined}
-      style={[styles.snack, rise]}>
+      style={[styles.snack, frosted && styles.glass, rise]}>
+      {frosted && behind ? <Frost target={behind} /> : null}
       {icon}
       <Text style={[styles.text, bad && styles.bad]} numberOfLines={1}>
         {text}
@@ -50,20 +59,30 @@ export function Snack({
   );
 }
 
+/** The room at either side of the foot that the floating downloads button takes. */
+export type Beside = { readonly left: number; readonly right: number };
+
+const NO_ROOM: Beside = Object.freeze({ left: 0, right: 0 });
+
 /**
- * The room at the right the floating downloads button takes, for what lies
- * along the foot beside it, handed to [children]: the button's, while it is
- * there, and none otherwise. In two parts for the reason the button is: with
- * the button switched off, the downloads are not read at all.
+ * The room the floating downloads button takes along the foot, at the side
+ * it was put (`ui/buttonPlace.ts`), for what lies there beside it, handed to
+ * [children]: the button's, while it is there and down at the foot, and none
+ * otherwise. In two parts for the reason the button is: with the button
+ * switched off, the downloads are not read at all.
  */
-export function BesideDownloads({ children }: { children: (room: number) => ReactNode }) {
-  return useDownloadsButtonWanted() ? <Counted>{children}</Counted> : <>{children(0)}</>;
+export function BesideDownloads({ children }: { children: (room: Beside) => ReactNode }) {
+  return useDownloadsButtonWanted() ? <Counted>{children}</Counted> : <>{children(NO_ROOM)}</>;
 }
 
-function Counted({ children }: { children: (room: number) => ReactNode }) {
+function Counted({ children }: { children: (room: Beside) => ReactNode }) {
   // The button is there for as long as there is a recent download to speak of.
   const batch = useBatch();
-  return <>{children(batch.total > 0 ? DOWNLOADS_ROOM : 0)}</>;
+  const place = useDownloadsButtonPlace();
+  // Put higher than the card along the foot, it is out of its way.
+  const there = batch.total > 0 && place.up < DOWNLOADS_ROOM;
+  if (!there) return <>{children(NO_ROOM)}</>;
+  return <>{children(place.side === 'left' ? { left: DOWNLOADS_ROOM, right: 0 } : { left: 0, right: DOWNLOADS_ROOM })}</>;
 }
 
 /** The floating downloads button and the space beside it. */
@@ -95,7 +114,8 @@ const useStyles = makeStyles((c) =>
       gap: SPACE.s,
       minHeight: TOUCH.normal,
       paddingHorizontal: SPACE.l,
-      borderRadius: RADIUS.control,
+      // A floating card, cornered as every one is: see `paneRadius`.
+      borderRadius: paneRadius(c),
       /*
         A flat colour, whatever the theme writes its surfaces in. This lies
         over rows that go on scrolling underneath, and through a fill of glass
@@ -104,7 +124,9 @@ const useStyles = makeStyles((c) =>
       backgroundColor: laid(c.surfaceRaised, c.bg),
       ...outlined(c, c.borderStrong),
     },
-    text: { flex: 1, color: c.text, fontSize: TYPE.small },
+    // Its fill left to the glass, which is cut to its corners.
+    glass: { backgroundColor: 'transparent', overflow: 'hidden', ...outlinedClip(c, c.borderStrong) },
+    text: { flex: 1, color: c.text, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small) },
     bad: { color: c.danger },
     // In the middle of the card's height, at its right edge, as far in from it as the words are from the left.
     action: { alignSelf: 'center' },

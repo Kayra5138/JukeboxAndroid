@@ -2,8 +2,10 @@ import { memo, useEffect, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { Busy } from '../Busy';
 
-import { AlertIcon, MinusIcon, PlayIcon, PlayingIcon, PlusIcon, TickIcon } from '../Icons';
+import { AlertIcon, MinusIcon, PlayIcon, PlusIcon, TickIcon } from '../Icons';
+import { PlayingMark } from '../PlayingMark';
 import { Artwork } from '../Artwork';
+import { useDiscoverCover } from './useDiscoverCover';
 import { MediaRow, RowControl } from '../MediaRow';
 import { SwipeRow } from '../SwipeRow';
 import { trackRowHeight, useTrackRowHeight } from '../TrackRow';
@@ -70,6 +72,7 @@ function Song({
   onMenu: (id: string) => void;
 }) {
   const { play, keep, exclude, excludeArtist } = useDiscoverActions();
+  const cover = useDiscoverCover(entry);
   const t = useT();
   const c = useColours();
   const styles = useStyles();
@@ -108,12 +111,10 @@ function Song({
       right={{ label: said.swipeExclude, colour: c.dangerSoft, tint: c.danger, onAct: excludeFelt }}>
       <MediaRow
         /*
-          The cover the list came with, for as long as the song is on it.
-          The file that is fetched brings a picture of its own -- a still
-          from the video -- and a row that changed to it showed one sleeve
-          until the download landed and another after.
+          The cover the list came with, for as long as the song is on it,
+          and never none: see `useDiscoverCover`.
         */
-        lead={<Artwork uri={entry.coverUrl} />}
+        lead={<Artwork uri={cover.uri} onFail={cover.onFail} />}
         title={entry.title}
         subtitle={lineStyle ? <Text style={lineStyle}>{shows.line}</Text> : shows.line}
         playing={entry.isPlaying}
@@ -190,7 +191,7 @@ function Mark({ shows }: { shows: RowShows }) {
     case 'ready':
       return <TickIcon size={MARK - 3} color={c.success} />;
     case 'playing':
-      return <PlayingIcon size={MARK - 4} color={c.accent} />;
+      return <PlayingMark size={MARK - 4} color={c.accent} />;
     case 'alert':
       return <AlertIcon size={MARK - 1} color={c.danger} />;
     case 'none':

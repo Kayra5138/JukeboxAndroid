@@ -14,7 +14,7 @@ import type { Theme } from '../tokens.ts';
 export const forest: Theme = {
   id: 'forest',
   nameKey: 'forest',
-  group: 'dark',
+  group: 'flatDark',
   base: 'dark',
   colours: {
     bg: '#101a14',

@@ -1,6 +1,5 @@
-import { MenuCard } from './MenuPage';
+import { MenuCard, MenuEntry, MenuHeader, type MenuIcon } from './MenuSheet';
 import { AsideIcon, BroughtBackIcon, DiscIcon, PictureIcon, SearchIcon, SelectIcon } from './Icons';
-import { MenuEntry, MenuHeader, type MenuIcon } from './MenuSheet';
 import { ArtistLinks, LeaveFirst } from './NameLinks';
 
 import { useT } from '../lib/i18n/index';

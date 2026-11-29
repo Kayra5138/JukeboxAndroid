@@ -264,6 +264,8 @@ export const library: Strings['library'] = {
     asideWith: { label: 'Mis de côté avec d’autres', hint: 'Avec son album, son artiste, son dossier ou un tag, à remettre depuis Mis de côté' },
     favoriteAdd: { label: "Ajouter aux Favoris", hint: "La liste que remplit le cœur, les plus récents en haut" },
     favoriteRemove: { label: "Retirer des Favoris", hint: "Hors de la liste que remplit le cœur" },
+    takeOutQueue: { label: 'Retirer de la file', hint: 'De ce qui joue ensuite' },
+    takeOutList: { label: 'Retirer de cette liste', hint: 'Le titre reste dans votre bibliothèque' },
     tiles: { label: 'Jouer aux piano tiles', hint: 'Des touches qui tombent en rythme avec ce morceau' },
     details: {
       label: 'Voir et modifier les infos',

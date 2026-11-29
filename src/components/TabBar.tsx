@@ -1,28 +1,37 @@
 import { StyleSheet, View } from 'react-native';
-import { RADIUS, SPACE, TYPE } from '../lib/theme/measures';
+import { SPACE, TYPE } from '../lib/theme/measures';
 import { FittedText } from './FittedText';
 import { Pressable } from './Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { makeStyles, outlineWidth, useColours } from '../lib/theme/index';
-import { useEffect, useMemo, useState } from 'react';
+import type { Colours } from '../lib/theme/tokens';
+import { controlMark } from './ControlBar';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { SlidingMark, type MarkPlace } from './SlidingMark';
 import { useLandscape } from '../lib/ui/layout';
 import { useHiddenTabs } from '../lib/ui/tabs';
 import { tabOrder } from '../lib/ui/tabOrder';
 import { useTabLabelsShown } from '../lib/ui/tabLabels';
 import { haptic } from '../lib/ui/haptics';
-import { Frost, GlassScene, readyTab, useFrosted, useTabTarget } from './Frosted';
+import { BarGlass, GlassScene, lensHalo, PaneLight, paneEdge, paneRadius, readyTab, useLensed, useTabTarget } from './Frosted';
 import { NowPlayingBar } from './NowPlayingBar';
 import { useSheetOpen } from '../lib/theme/Veil';
-import { barGlass, barsLaidOver, noteTabBar } from './UnderBars';
+import { FootFade, noteTabBar, useFootLaidOver } from './UnderBars';
+import { FLOATING_MARGIN } from '../lib/ui/miniPlayer';
+import { useFloats } from '../lib/ui/floatingBars';
 
 /** Wide enough for an icon and a short word under it, and no wider. */
 const RAIL_WIDTH = 92;
 
-/** How wide the rail of tabs is sideways, the cutout's room at its side included: for the strip across the top that joins it. */
-export function railWidth(insetLeft: number): number {
-  return RAIL_WIDTH + insetLeft;
+/**
+ * How wide the rail of tabs is sideways: the cutout's room at its side
+ * included, unless it [floats], when it keeps clear of the edge and not of
+ * the cutout. For what keeps to it: the strip across the top that joins it,
+ * the downloads button beside it.
+ */
+export function railWidth(insetLeft: number, floats = false): number {
+  return floats ? RAIL_WIDTH : RAIL_WIDTH + insetLeft;
 }
 
 /** Worked out with the rest of what the bars cover; see there. */
@@ -118,7 +127,13 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
     `UnderBars`. Sideways it is a rail beside them as ever: a list passes
     under nothing down its side.
   */
-  const over = barsLaidOver(c) && !landscape;
+  // Laid over the pages where glass, or where it or the bar of what is playing floats, in any theme (`useFootLaidOver`).
+  const over = useFootLaidOver() && !landscape;
+  // A capsule clear of the edges, upright, where the bars float (Settings → Screen layout): see `useFloats`.
+  const { tabs: floats, bottomMerged: merged } = useFloats();
+  const floating = floats && !landscape;
+  // Sideways, floating, the rail a capsule of glass clear of the edges, as the bar is at the foot upright (26 Nov, Kayra).
+  const railFloats = floats && landscape;
   /*
     The tabs somebody took off under Settings → Look. Left out of the bar
     and nothing more: the screens are still there for whatever opens one by
@@ -134,7 +149,9 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
   const open = nameOf(state.routes[state.index]?.name ?? '');
   // The open tab, out of focus behind the bar: see `Frosted`.
   const target = useTabTarget(state.routes[state.index]?.key);
-  const frosted = useFrosted(over ? target : null);
+  const lensed = useLensed(over ? target : null);
+  // Floating over a lens: the names glow in the page's colour, see `lensHalo`.
+  const halo = lensed && floating ? lensHalo(c) : null;
   /*
     The tabs not opened yet, made a while after the app is up, one at a time
     and while it is idle, and kept standing out of sight (`TabArea`). Made
@@ -186,15 +203,28 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
   const tabs = (
     <View
       style={[
-        landscape ? styles.rail : over ? styles.glassRow : styles.bar,
-        frosted && styles.clear,
-        landscape
+        landscape ? styles.rail : floating ? styles.paneRow : over ? styles.glassRow : styles.bar,
+        railFloats
+          ? styles.railOnPane
+          : landscape
           ? { width: RAIL_WIDTH + insets.left, paddingLeft: insets.left, paddingTop: insets.top }
-          : { paddingBottom: insets.bottom },
+          : floating
+            ? null
+            : [styles.stripSides, { paddingBottom: insets.bottom }],
       ]}
       // Tabs to a screen reader, which then says which of five each one is.
       accessibilityRole="tablist">
-      {frosted && target ? <Frost target={target} edge="top" /> : null}
+      {/* Across the foot, the strip's glass; floating, the pane's, round the bar of what is playing as well (below). */}
+      {/* Across the foot or down the side, the bar's back, every bar's (`BarGlass`): over the pages in a theme of glass, the frame's colour sideways. */}
+      {floating || railFloats ? null : <BarGlass over={over} target={target} edge="top" />}
+      {/*
+        Sideways, its edge against the pages: a line over its back, drawn as
+        the panel's down the other side is (`NowPlayingBar`). As the rail's
+        own border it lay outside its back, and the page showed through it
+        unblurred, a strip of another glass where it met the bar along the
+        top (28 Nov, Kayra).
+      */}
+      {landscape && !railFloats ? <View pointerEvents="none" style={styles.railEdge} /> : null}
       {/*
         The mark of the open tab, one for the bar and moved to whichever is
         opened: see `SlidingMark`. Upright it is the patch round the icon and
@@ -202,8 +232,8 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
         rail item.
       */}
       <SlidingMark
-        place={markOf(cells[reaching ?? openKey], landscape, patchHeight)}
-        style={landscape ? styles.railMark : styles.slidingMark}
+        place={markOf(cells[reaching ?? openKey], landscape, patchHeight, floating)}
+        style={landscape ? styles.railMark : floating ? styles.floatingMark : styles.slidingMark}
       />
       {state.routes
         .map((route, index) => ({ route, index }))
@@ -232,7 +262,7 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
             accessibilityLabel={options.tabBarAccessibilityLabel ?? options.title ?? route.name}
-            style={landscape ? styles.railItem : styles.item}
+            style={landscape ? [styles.railItem, railFloats && styles.railItemOnPane] : styles.item}
             // Made ready while the finger is down: see `TabArea`.
             onPressIn={
               focused
@@ -297,7 +327,7 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
                 */}
                 {named ? (
                   <FittedText
-                    style={[styles.label, { color: colour }]}
+                    style={[styles.label, { color: colour }, halo]}
                     numberOfLines={1}
                     minimumFontScale={0.7}>
                     {options.title ?? route.name}
@@ -310,19 +340,89 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
       })}
     </View>
   );
+  if (railFloats) {
+    return (
+      /*
+        As wide as the rail, the capsule clear of the edges inside that, and
+        not of the camera's cutout down that side, which it floats over as
+        the page's picture runs under it (26 Nov, Kayra: "ignore the camera");
+        as far from the foot as from the top, as the panel across is and the
+        top bar (26 Nov, Kayra: "the room above and below not the same").
+      */
+      <View style={{ width: railWidth(insets.left, true), paddingLeft: FLOATING_MARGIN, paddingVertical: FLOATING_MARGIN }}>
+        <View style={[styles.pane, styles.railPane]}>
+          {/* The pane's back, every bar's, bending what is under it where the theme's glass does: see `BarGlass`. */}
+          <BarGlass target={target} lens={paneRadius(c)} />
+          {/* The light of the theme's glass, over the blur: see `PaneLight`. */}
+          <PaneLight radius={paneRadius(c)} />
+          {tabs}
+        </View>
+      </View>
+    );
+  }
   if (landscape) return tabs;
+  // Floating, a pane of glass clear of the edges round [inner], over the phone's own strip at the foot.
+  const pane = (inner: ReactNode) => (
+    <View style={[styles.pane, { marginBottom: Math.max(insets.bottom, FLOATING_MARGIN) }]}>
+      {/* The pane's back, every bar's, bending what is under it where the theme's glass does: see `BarGlass`. */}
+      <BarGlass target={target} lens={paneRadius(c)} />
+      {/* The light of the theme's glass, over the blur: see `PaneLight`. */}
+      <PaneLight radius={paneRadius(c)} />
+      {inner}
+    </View>
+  );
   return (
     <View
       style={over ? styles.glassBar : null}
-      // Measured where it is laid over the screens, which keep clear of it, and of the bar of what is playing on it, by as much.
-      onLayout={over ? noteTabBar : undefined}>
-      <GlassScene scene={scene}>
-        <NowPlayingBar docked={false} veiled={sheet} />
-      </GlassScene>
-      {tabs}
+      /*
+        Measured, with the bar of what is playing on it: where it is laid over
+        the screens, they keep clear of it by as much; in every theme, the
+        downloads button stands just above it (`DownloadsButton`).
+      */
+      onLayout={noteTabBar}>
+      {floating ? (
+        <>
+          {/* Behind it, the foot of the screen fading out, as the top does behind the top bar: see `FootFade`. */}
+          <FootFade />
+          {merged ? (
+            /*
+              The tabs and the bar of what is playing one pane of glass, the
+              bar a row of it over the tabs: one edge, one glass and one light
+              round both, rather than two capsules one over the other (26 Nov,
+              Kayra), unless set apart (`bottomMerged`).
+            */
+            pane(
+              <>
+                <GlassScene scene={scene}>
+                  <NowPlayingBar docked={false} veiled={sheet} pane />
+                </GlassScene>
+                {tabs}
+              </>
+            )
+          ) : (
+            // Set apart, the bar of what is playing its own capsule over the tabs' own.
+            <>
+              <GlassScene scene={scene}>
+                <NowPlayingBar docked={false} veiled={sheet} />
+              </GlassScene>
+              {pane(tabs)}
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          <GlassScene scene={scene}>
+            <NowPlayingBar docked={false} veiled={sheet} />
+          </GlassScene>
+          {tabs}
+        </>
+      )}
     </View>
   );
 }
+
+/** How far the mark of the open tab stands in from its cell, and the cells from the capsule's edge, floating. */
+const MARK_ROOM = SPACE.xs;
 
 /** The patch's width upright: see `patch` below. */
 const PATCH_WIDTH = 72;
@@ -330,17 +430,26 @@ const PATCH_WIDTH = 72;
 const CELL_PAD = 5;
 
 /** Where the mark of a tab lying at [cell] goes. */
-function markOf(cell: MarkPlace | undefined, landscape: boolean, patchHeight: number): MarkPlace | null {
+function markOf(cell: MarkPlace | undefined, landscape: boolean, patchHeight: number, floating: boolean): MarkPlace | null {
   if (!cell) return null;
   if (landscape) return cell;
+  /*
+    In the capsule, the whole cell less the same room on every side: the
+    patch round the icon and its word sat close against the capsule's foot
+    and sides and clear of its top, a mark not in the middle of anything
+    (25 Nov, Kayra).
+  */
+  if (floating) {
+    return { x: cell.x + MARK_ROOM, y: cell.y + MARK_ROOM, width: cell.width - 2 * MARK_ROOM, height: cell.height - 2 * MARK_ROOM };
+  }
   if (!patchHeight) return null;
   return { x: cell.x + (cell.width - PATCH_WIDTH) / 2, y: cell.y + CELL_PAD, width: PATCH_WIDTH, height: patchHeight };
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
+  // Its back is `BarGlass`'s, as every bar's is.
   bar: {
     flexDirection: 'row',
-    backgroundColor: c.bar,
     // A hairline, or the width of an outline in a theme that draws those: the
     // bar is then the colour of the page, and this is all that parts them.
     borderTopWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
@@ -359,19 +468,25 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   },
   glassRow: {
     flexDirection: 'row',
-    ...barGlass(c),
     borderTopWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
     borderTopColor: c.border,
   },
-  /** Its fill left to `Frost`, which draws it over the blur. */
-  clear: { backgroundColor: 'transparent' },
   rail: {
-    backgroundColor: c.bar,
-    borderRightWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
-    borderRightColor: c.border,
+    // The tabs down the middle of it, as much room above the first as below the last, as on the floating pane (28 Nov, Kayra):
+    // each tab keeps a step above itself, and the last one the same below.
+    justifyContent: 'center',
+    paddingBottom: SPACE.s,
+  },
+  railEdge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
+    backgroundColor: c.border,
   },
   // The cell is what is pressed; the mark that moves to it is drawn apart (`SlidingMark`).
-  item: { flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: SPACE.xs, borderRadius: RADIUS.card },
+  item: { flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: SPACE.xs, borderRadius: c.radius.card },
   /*
     One width for all five, declared rather than taken from the writing. Sized
     to the label it holds, the mark was a different shape under every tab —
@@ -381,8 +496,46 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   patch: { width: 72, alignItems: 'center', justifyContent: 'center', gap: SPACE.xs, paddingVertical: SPACE.xs },
   // The icon alone, in a patch as round as the one with its name is wide: a little more room above and below it.
   patchBare: { paddingVertical: SPACE.s },
-  slidingMark: { borderRadius: RADIUS.card, backgroundColor: c.selected },
-  railMark: { borderRadius: RADIUS.control, backgroundColor: c.selected },
+  /*
+    The mark of the open tab, every way the bar stands, is the chosen one of a
+    tray (`controlMark`): its fill, its edge and, where the theme lights its
+    chosen one, its light. Down the side and across the foot it was the fill
+    alone, which in a theme that marks with light is all but nothing, the
+    open tab hardly told sideways (28 Nov, Kayra).
+  */
+  slidingMark: { ...controlMark(c), borderRadius: c.radius.card },
+  /*
+    Clear of the edges and as round as a capsule, as the bar of what is
+    playing is when it floats (`NowPlayingBar`), its edge all the way round
+    in place of the line along its top; and the mark of the open tab a
+    capsule in it.
+  */
+  pane: {
+    marginHorizontal: FLOATING_MARGIN,
+    // Round by the step chosen, as the mark in it is, and the one round the other: see `paneRadius`.
+    borderRadius: paneRadius(c),
+    // Each side said, the top's over the strip's own: a side a style stops giving is not a number in React Native 0.86 (see `edgesAt`).
+    borderTopWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
+    borderRightWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
+    borderBottomWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
+    borderLeftWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
+    // The rim of the theme's glass where it has one, in place of the line: its top said apart, as the strip's own is (see `NowPlayingBar`'s floating).
+    borderColor: paneEdge(c),
+    borderTopColor: paneEdge(c),
+    overflow: 'hidden',
+  },
+  // The tabs' row on it, with the room round them that their mark stands in by.
+  paneRow: { flexDirection: 'row', padding: MARK_ROOM },
+  // Sideways, the pane down the side: no room kept beside it, which is the edge's, and as long as the room it has.
+  railPane: { flex: 1, marginHorizontal: 0 },
+  // The tabs down the middle of it, as much room above the first as below the last.
+  railOnPane: { flex: 1, justifyContent: 'center', paddingVertical: SPACE.xs },
+  railItemOnPane: { marginTop: SPACE.xs, marginBottom: SPACE.xs },
+  // The strip's other sides, said as none, so that going back from the capsule leaves none of them not a number.
+  stripSides: { borderRightWidth: 0, borderBottomWidth: 0, borderLeftWidth: 0 },
+  // A control's own glass, as the mark in a tray has: a bead in Aero.
+  floatingMark: { ...controlMark(c), borderRadius: c.radius.control },
+  railMark: { ...controlMark(c), borderRadius: c.radius.control },
   icon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   railItem: {
     alignItems: 'center',
@@ -390,7 +543,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     height: 56,
     marginHorizontal: SPACE.s,
     marginTop: SPACE.s,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
   },
   label: { fontSize: TYPE.label, lineHeight: 16, includeFontPadding: false, textAlign: 'center' },
 }));

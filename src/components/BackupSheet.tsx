@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { LEADING, RADIUS, SPACE, TYPE } from '../lib/theme/measures';
+import { LEADING, SPACE, TYPE } from '../lib/theme/measures';
 import { Busy } from './Busy';
 import { OnAPage } from './OnAPage';
 
@@ -138,7 +138,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     color: c.text,
     fontSize: TYPE.small,
     backgroundColor: c.surfaceRaised,
-    borderRadius: RADIUS.pill,
+    borderRadius: c.radius.pill,
     paddingVertical: SPACE.xs,
     paddingHorizontal: SPACE.m,
     overflow: 'hidden',

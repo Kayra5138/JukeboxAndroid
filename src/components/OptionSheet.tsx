@@ -1,11 +1,10 @@
 import { Fragment, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Dialog } from './Dialog';
+import { StyleSheet, Text, View } from 'react-native';
+import { CardScroll, Dialog } from './Dialog';
 import { OnAPage } from './OnAPage';
 import { Pressable } from './Pressable';
 import { useRows } from './settings/rows';
 
-import { useT } from '../lib/i18n/index';
 import { makeStyles, usePressed } from '../lib/theme/index';
 import { LEADING, SPACE, TYPE } from '../lib/theme/measures';
 import { haptic } from '../lib/ui/haptics';
@@ -122,7 +121,6 @@ function AskedInASheet<Value extends string>({
   onClose,
   picture,
 }: Omit<Asked<Value>, 'page'>) {
-  const t = useT();
   const styles = useStyles();
   const pressed = usePressed();
 
@@ -132,8 +130,8 @@ function AskedInASheet<Value extends string>({
       onClose={onClose}
       title={heading}
       edge
-      answers={[{ label: t.common.cancel, kind: 'quiet', onPress: onClose }]}>
-          <ScrollView style={styles.list} contentContainerStyle={picture ? styles.pictured : undefined}>
+      crossed>
+          <CardScroll contentStyle={picture ? styles.pictured : undefined}>
             {picture ?? options.map((option) => {
               const on = option.value === chosen;
               return (
@@ -165,14 +163,13 @@ function AskedInASheet<Value extends string>({
                 </Pressable>
               );
             })}
-          </ScrollView>
+          </CardScroll>
           {note ? <Text style={styles.note}>{note}</Text> : null}
     </Dialog>
   );
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  list: { flexGrow: 0 },
   pictured: { paddingHorizontal: SPACE.l },
   option: {
     flexDirection: 'row',

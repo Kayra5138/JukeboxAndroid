@@ -53,6 +53,11 @@ function thumbNow(uri: string): string | null {
   return folder && made.has(name) ? `${folder}/${name}.jpg` : null;
 }
 
+/** What to draw a cover [size] across from, as far as it is known now: its small copy where that is made, else [uri] itself. */
+export function coverAtNow(uri: string, size: number): string {
+  return (uri.startsWith('file://') && smallEnough(size) && thumbNow(uri)) || uri;
+}
+
 /** The copy of [uri], made if it is not yet; null where it cannot be. */
 export function thumbOf(uri: string): Promise<string | null> {
   const name = thumbName(uri);

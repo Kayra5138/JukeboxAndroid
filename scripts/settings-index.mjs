@@ -26,22 +26,38 @@ const OUT = 'src/lib/settings/searchIndex.ts';
  * (`t.nav`, read as `t.nav[tab]`) stands for nothing: see `search.ts`.
  */
 export const PAGES = [
-  { page: 'settings', parent: null, title: 'nav.settings', file: 'src/app/(tabs)/(settings)/settings.tsx', rows: ['src/components/support/UpdateRows.tsx'] },
+  { page: 'settings', parent: null, title: 'nav.settings', file: 'src/app/(tabs)/(settings)/settings.tsx', rows: [] },
+  { page: 'settings-language', parent: 'settings', title: 'settings.language.title', file: `${SHARED}/settings-language.tsx`, rows: [] },
   {
     page: 'settings-look',
     parent: 'settings',
-    title: 'settings.sections.look',
+    title: 'settings.theme.title',
     file: `${SHARED}/settings-look.tsx`,
-    rows: [],
-    // The library's views by name (`t.library.views[view]`), and the tabs that can be taken off the bar (`t.nav[tab]`).
-    also: ['library.views.*', 'nav.lists', 'nav.search', 'nav.stats'],
+    // The themes, on shelves (28 Nov), and found by their names.
+    rows: ['src/lib/theme/ThemeShelves.tsx'],
+    also: ['themes.*'],
   },
-  { page: 'settings-haptics', parent: 'settings-look', title: 'settings.haptics.title', file: `${SHARED}/settings-haptics.tsx`, rows: [] },
-  { page: 'themes', parent: 'settings-look', title: 'nav.themes', file: `${SHARED}/themes.tsx`, rows: [], also: ['themes.*'] },
-  { page: 'theme', parent: 'themes', title: 'nav.customTheme', file: `${SHARED}/theme.tsx`, rows: ['src/components/theme/ColourEditor.tsx'] },
-  { page: 'player-look', parent: 'settings-look', title: 'nav.playerLook', file: `${SHARED}/player-look.tsx`, rows: ['src/components/CoverLookSettings.tsx'] },
-  { page: 'settings-sound', parent: 'settings', title: 'settings.sections.sound', file: `${SHARED}/settings-sound.tsx`, rows: [] },
-  { page: 'playback', parent: 'settings-sound', title: 'settings.playback.title', file: `${SHARED}/playback.tsx`, rows: ['src/components/PlayerSettings.tsx'] },
+  { page: 'theme', parent: 'settings-look', title: 'nav.customTheme', file: `${SHARED}/theme.tsx`, rows: ['src/components/theme/ColourEditor.tsx'] },
+  {
+    page: 'settings-layout',
+    parent: 'settings',
+    title: 'settings.sections.layout',
+    file: `${SHARED}/settings-layout.tsx`,
+    rows: [],
+    // The tabs that can be taken off the bar (`t.nav[tab]`).
+    also: ['nav.lists', 'nav.search', 'nav.stats'],
+  },
+  { page: 'settings-rows', parent: 'settings', title: 'settings.sections.rows', file: `${SHARED}/settings-rows.tsx`, rows: [] },
+  { page: 'settings-haptics', parent: 'settings', title: 'settings.sections.motion', file: `${SHARED}/settings-haptics.tsx`, rows: [] },
+  {
+    page: 'settings-sound',
+    parent: 'settings',
+    title: 'settings.sections.sound',
+    file: `${SHARED}/settings-sound.tsx`,
+    rows: [],
+    // Speed and pitch, the part of the player's card of settings drawn here (`SoundSettings` `paced`), and not the rest of it.
+    also: ['player.settings.playback', 'player.settings.speed', 'player.settings.pitch', 'player.settings.pitchHint', 'player.settings.normal'],
+  },
   { page: 'equalizer', parent: 'settings-sound', title: 'nav.equalizer', file: `${SHARED}/equalizer.tsx`, rows: ['src/components/sound/EqualizerPage.tsx'] },
   { page: 'transitions', parent: 'settings-sound', title: 'nav.crossfade', file: `${SHARED}/transitions.tsx`, rows: ['src/components/sound/TransitionsPage.tsx'] },
   { page: 'effects', parent: 'settings-sound', title: 'nav.effects', file: `${SHARED}/effects.tsx`, rows: ['src/components/sound/EffectsPage.tsx'] },
@@ -50,18 +66,35 @@ export const PAGES = [
     parent: 'settings',
     title: 'settings.sections.player',
     file: `${SHARED}/settings-player.tsx`,
-    rows: [
-      'src/components/AutoplaySetting.tsx',
-      'src/components/AutoplaySizes.tsx',
-      'src/components/TapSetting.tsx',
-      'src/components/HeartSetting.tsx',
-      'src/components/ListButtonSetting.tsx',
-      'src/components/LyricsFolderSetting.tsx',
-    ],
+    rows: ['src/components/ListButtonSetting.tsx', 'src/components/LyricsFolderSetting.tsx'],
   },
+  { page: 'player-look', parent: 'settings-player', title: 'nav.playerLook', file: `${SHARED}/player-look.tsx`, rows: ['src/components/CoverLookSettings.tsx'] },
   { page: 'settings-miniplayer', parent: 'settings', title: 'settings.sections.miniPlayer', file: `${SHARED}/settings-miniplayer.tsx`, rows: [] },
-  { page: 'settings-tapes', parent: 'settings', title: 'settings.sections.tapes', file: `${SHARED}/settings-tapes.tsx`, rows: [] },
-  { page: 'settings-library', parent: 'settings', title: 'settings.sections.library', file: `${SHARED}/settings-library.tsx`, rows: ['src/components/ShuffleSettings.tsx'] },
+  {
+    page: 'settings-queue',
+    parent: 'settings',
+    title: 'settings.sections.queue',
+    file: `${SHARED}/settings-queue.tsx`,
+    rows: ['src/components/AutoplaySetting.tsx', 'src/components/AutoplaySizes.tsx', 'src/components/TapSetting.tsx'],
+  },
+  { page: 'settings-tapes', parent: 'settings', title: 'settings.sections.tapes', file: `${SHARED}/settings-tapes.tsx`, rows: ['src/components/tapes/TapeSettings.tsx'] },
+  {
+    page: 'settings-library',
+    parent: 'settings',
+    title: 'settings.sections.library',
+    file: `${SHARED}/settings-library.tsx`,
+    rows: ['src/components/ShuffleSettings.tsx'],
+    // The library's views by name (`t.library.views[view]`).
+    also: ['library.views.*'],
+  },
+  { page: 'settings-lists', parent: 'settings', title: 'settings.sections.lists', file: `${SHARED}/settings-lists.tsx`, rows: ['src/components/HeartSetting.tsx'] },
+  {
+    page: 'settings-storage',
+    parent: 'settings',
+    title: 'settings.sections.storage',
+    file: `${SHARED}/settings-storage.tsx`,
+    rows: ['src/components/space/AutoDeleteSettings.tsx'],
+  },
   { page: 'settings-downloads', parent: 'settings', title: 'settings.sections.downloads', file: `${SHARED}/settings-downloads.tsx`, rows: ['src/components/downloads/SettingsRows.tsx'] },
   { page: 'discover-settings', parent: 'settings-downloads', title: 'discover.settings.title', file: `${SHARED}/discover-settings.tsx`, rows: ['src/components/DiscoverSettings.tsx'] },
   {
@@ -69,8 +102,10 @@ export const PAGES = [
     parent: 'settings',
     title: 'settings.sections.data',
     file: `${SHARED}/settings-data.tsx`,
-    rows: ['src/components/AutoBackupSettings.tsx', 'src/components/ListenBrainzSettings.tsx', 'src/components/support/UpdateRows.tsx'],
+    rows: ['src/components/AutoBackupSettings.tsx', 'src/components/ListenBrainzSettings.tsx'],
   },
+  { page: 'settings-about', parent: 'settings', title: 'settings.sections.about', file: `${SHARED}/settings-about.tsx`, rows: ['src/components/support/UpdateRows.tsx'] },
+  { page: 'settings-credits', parent: 'settings-about', title: 'settings.sections.credits', file: `${SHARED}/settings-credits.tsx`, rows: [] },
 ];
 
 /** Words every page has, and so no page's in particular: Cancel, a date; and the search's own. */

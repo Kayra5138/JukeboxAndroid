@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { LEADING, RADIUS, SPACE, TYPE, TOUCH } from '../lib/theme/measures';
+import { LEADING, SPACE, TYPE, TOUCH } from '../lib/theme/measures';
 import { Note } from './Note';
 import { SwitchRow, Chevron } from './settings/rows';
 import { openLink } from '../lib/ui/openLink';
@@ -314,7 +314,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     marginBottom: SPACE.s,
     marginLeft: SPACE.xs,
   },
-  card: { backgroundColor: c.surface, borderRadius: RADIUS.card, overflow: 'hidden', ...outlinedClip(c) },
+  card: { backgroundColor: c.surface, borderRadius: c.radius.card, overflow: 'hidden', ...outlinedClip(c) },
   row: { paddingHorizontal: SPACE.l, paddingVertical: SPACE.m, gap: SPACE.xs },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: SPACE.l },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.m, minHeight: TOUCH.row },

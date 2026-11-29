@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LEADING, RADIUS, SPACE, TYPE, CARD_GAP } from '../../../lib/theme/measures';
+import { LEADING, SPACE, TYPE, CARD_GAP, ROUND } from '../../../lib/theme/measures';
 import { SectionLabel, Chevron } from '../../../components/settings/rows';
 import { offerUndo } from '../../../lib/ui/undo';
 import { StyleSheet, View } from 'react-native';
@@ -189,7 +189,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
 
 
   // One surface with its rows ruled off inside it, as the settings are. Clipped to its corners.
-  card: { backgroundColor: c.surface, borderRadius: RADIUS.card, overflow: 'hidden', ...outlinedClip(c) },
+  card: { backgroundColor: c.surface, borderRadius: c.radius.card, overflow: 'hidden', ...outlinedClip(c) },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: SPACE.l },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m, paddingHorizontal: SPACE.l, paddingVertical: SPACE.m },
   rowText: { flex: 1, minWidth: 0, gap: SPACE.xxs },
@@ -200,7 +200,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   swatch: {
     width: 30,
     height: 30,
-    borderRadius: RADIUS.pill,
+    borderRadius: ROUND,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.borderStrong,
   },

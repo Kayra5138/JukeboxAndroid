@@ -10,7 +10,7 @@ export const common: Strings['common'] = {
   cancel: 'キャンセル',
   /** For a moment after something is taken out, the way to have it back (`ui/undo.ts`). */
   undo: '元に戻す',
-  undone: { reset: 'リセットしました', removedFromList: (title: string) => `リストから外しました：${title}`, letGo: (title: string) => `手放しました：${title}` },
+  undone: { reset: 'リセットしました', removedFromList: (title: string) => `リストから外しました：${title}`, removedFromQueue: (title: string) => `キューから外しました：${title}`, letGo: (title: string) => `手放しました：${title}` },
   save: '保存',
   done: '完了',
   ok: 'OK',
@@ -18,6 +18,9 @@ export const common: Strings['common'] = {
   wholeFrom: (min, max) => `${format.number(min)}〜${format.number(max)}の整数`,
   close: '閉じる',
   back: '戻る',
+  /** What a sign at the end of a row that slides is, to a screen reader (`MoreSigns`). */
+  scrollBack: '前へスクロール',
+  scrollOn: '次へスクロール',
   delete: '削除',
   remove: '外す',
   add: '追加',
@@ -42,6 +45,7 @@ export const common: Strings['common'] = {
   nextTrack: '次の曲',
   previousTrack: '前の曲',
   shuffle: 'シャッフル',
+  playingShuffled: 'シャッフル、シャッフル再生中',
   addToQueue: 'キューに追加',
   moveUp: '上へ移動',
   moveDown: '下へ移動',

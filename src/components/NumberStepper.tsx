@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TYPE, RADIUS, SPACE } from '../lib/theme/measures';
+import { TYPE, SPACE, ROUND } from '../lib/theme/measures';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { MinusIcon, PlusIcon } from './Icons';
@@ -117,7 +117,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   button: {
     width: 40,
     height: 40,
-    borderRadius: RADIUS.pill,
+    borderRadius: ROUND,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -129,7 +129,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     minWidth: 64,
     height: 40,
     paddingHorizontal: SPACE.m,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: c.surface,

@@ -101,6 +101,8 @@ class JukeboxAudioModule : Module() {
       Prop("targetId") { view: FrostView, id: Int? -> view.setTargetId(id) }
       Prop("radius") { view: FrostView, pixels: Float -> view.setRadius(pixels) }
       Prop("overlay") { view: FrostView, colour: Int -> view.setOverlay(colour) }
+      Prop("lens") { view: FrostView, lens: List<Float>? -> view.setLens(lens) }
+      Prop("behindId") { view: FrostView, id: Int? -> view.setBehindId(id) }
     }
     // The arm over a record in the player: see [TonearmView].
     View(TonearmView::class) {
@@ -128,6 +130,29 @@ class JukeboxAudioModule : Module() {
       Name("VeilView")
       Prop("blur") { view: VeilView, points: Float -> view.setBlur(points) }
       Prop("dim") { view: VeilView, light: Float -> view.setDim(light) }
+    }
+    // What it holds, fading to nothing down its height: see [FadeView].
+    View(FadeView::class) {
+      Name("FadeView")
+      Prop("from") { view: FadeView, share: Float -> view.setFrom(share) }
+      Prop("to") { view: FadeView, share: Float -> view.setTo(share) }
+      Prop("till") { view: FadeView, share: Float -> view.setTill(share) }
+      Prop("start") { view: FadeView, share: Float -> view.setStart(share) }
+      Prop("across") { view: FadeView, on: Boolean -> view.setAcross(on) }
+    }
+    // Beams and ribbons over Cover glass's sky: see [SkyPatternView].
+    View(SkyPatternView::class) {
+      Name("SkyPatternView")
+      Prop("pattern") { view: SkyPatternView, json: String? -> view.setPattern(json) }
+    }
+    // A row of a close wall of covers, drawn as one: see [CoverRowView].
+    View(CoverRowView::class) {
+      Name("CoverRowView")
+      Prop("covers") { view: CoverRowView, uris: List<String?> -> view.setCovers(uris) }
+      Prop("cell") { view: CoverRowView, points: Float -> view.setCell(points) }
+      Prop("gap") { view: CoverRowView, points: Float -> view.setGap(points) }
+      Prop("pad") { view: CoverRowView, points: Float -> view.setPad(points) }
+      Prop("fill") { view: CoverRowView, colour: Int -> view.setFill(colour) }
     }
     // What scrolls under the bars, kept as a record for them to blur: see [FrostTargetView].
     View(FrostTargetView::class) {
@@ -166,6 +191,33 @@ class JukeboxAudioModule : Module() {
       // A sound file opened with the app, or shared to it, while it was running: see [OpenedAudio].
       val opened = OpenedAudio.take(intent)
       if (opened.isNotEmpty()) sendEvent("onOpenAudio", mapOf("uris" to opened))
+    }
+
+    /*
+      The phone's volume for music, as a step and the most there are: for
+      pulling the bar of what is playing sideways to set it, where that is
+      what it is set to do. Set without the phone's own slider over it, as
+      the bar shows how loud itself.
+    */
+    Function("musicVolume") {
+      val audio = context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+      listOf(audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC), audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC))
+    }
+    /*
+      How far the camera's cutout reaches in from the left and the right edge
+      of the window as it is turned, in pixels: the part of the screen's
+      sides that is only the camera, and not the bar of the phone's buttons,
+      which the app keeps clear of. Sideways the app lays itself out the same
+      whichever way it is turned, over the camera either way (28 Nov, Kayra).
+    */
+    Function("cutoutSides") {
+      val cutout = appContext.currentActivity?.window?.decorView?.rootWindowInsets?.displayCutout
+      listOf(cutout?.safeInsetLeft ?: 0, cutout?.safeInsetRight ?: 0)
+    }
+    Function("setMusicVolume") { step: Int ->
+      val audio = context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+      val most = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+      audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, step.coerceIn(0, most), 0)
     }
 
     /** The sound files the app was started to open or was shared, once: see [OpenedAudio]. */
@@ -387,7 +439,14 @@ class JukeboxAudioModule : Module() {
       exactly that list and nothing changed about it.
     */
     AsyncFunction("coverReadingAsync") { path: String ->
-      CoverColour.read(path)?.let { mapOf("stops" to it.stops, "main" to it.main) }
+      CoverColour.read(path)?.let { reading ->
+        mapOf(
+          "stops" to reading.stops,
+          "main" to reading.main,
+          // Each family of colour as [hue in degrees, chroma, share]: see [CoverHues].
+          "hues" to reading.hues.map { listOf(it.hue, it.chroma, it.weight) }
+        )
+      }
     }.runOnQueue(io)
 
     /*
@@ -439,6 +498,11 @@ class JukeboxAudioModule : Module() {
       // which is the point: a picture that will not load has to say so.
       withContext(Dispatchers.IO) { ImagePicker.adopt(context, picked) }
     }
+
+    // How round the covers are in the app, for the widget's cover: see [JukeboxWidget.setCoverScale].
+    AsyncFunction("setWidgetCoverScaleAsync") { scale: Double ->
+      expo.modules.jukeboxaudio.widget.JukeboxWidget.setCoverScale(context, scale.toFloat())
+    }.runOnQueue(io)
 
     /**
      * Puts the copy of the library the car reads into place.
@@ -613,8 +677,14 @@ class JukeboxAudioModule : Module() {
      * [Feel] for the kinds, and `src/lib/ui/haptics.ts` for which press gets
      * which. Nothing where the phone's own touch feedback is switched off.
      */
+    /*
+      Up to three times the recommended, as the setting goes (`ui/hapticsPlan.ts`):
+      held to one here, every strength past it was felt as one, and the steps
+      past it to heavier feels and the motor at its fullest never came
+      (28 Nov, Kayra: "between 100 and 300 hardly any difference").
+    */
     Function("feel") { kind: String, strength: Double ->
-      feel(context, kind, strength.toFloat().coerceIn(0.05f, 1f))
+      feel(context, kind, strength.toFloat().coerceIn(0.05f, 3f))
     }
 
     /**
@@ -1392,10 +1462,11 @@ private fun composed(motor: android.os.Vibrator, kind: String, strength: Float):
  * [kind] as the motor at its full amplitude, the strongest anything can make
  * it, for [strength] past [HEAVIER_STILL]: one pulse, or two for the feels
  * that are two, each longer as the strength goes on up to three times the
- * recommended.
+ * recommended: 18 ms just past twice, 70 ms at three times.
  */
 private fun forced(kind: String, strength: Float): android.os.VibrationEffect? {
-  val pulse = (12f + (strength.coerceIn(HEAVIER_STILL, 3f) - HEAVIER_STILL) * 28f).toLong()
+  // From a short knock just past twice to a solid one at three times (28 Nov, Kayra: "at 300 it should be really firm").
+  val pulse = (18f + (strength.coerceIn(HEAVIER_STILL, 3f) - HEAVIER_STILL) * 52f).toLong()
   val twice = kind == Feel.DOUBLE || kind == Feel.REJECT || kind == Feel.CONFIRM
   return runCatching {
     if (twice) {

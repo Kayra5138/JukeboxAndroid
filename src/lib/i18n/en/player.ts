@@ -5,6 +5,8 @@ import { oneOrMany } from '../write.ts';
 export const player = {
   bar: {
     opensPlayer: 'Opens the player',
+    /** While the bar is pulled to set the volume: how loud, as a share. */
+    volume: (share: string) => `Volume ${share}`,
     /** The line under the name on the bar, where it is set to say what comes next or how long is left: see `ui/miniPlayer.ts`. */
     upNext: (title: string) => `Next: ${title}`,
     lastInQueue: 'Last in the queue',

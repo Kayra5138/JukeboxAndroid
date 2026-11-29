@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { LEADING, SPACE, TYPE, PAGE, RADIUS } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE, PAGE } from '../../lib/theme/measures';
 import { Note } from '../Note';
 import { SectionLabel } from '../settings/rows';
 import { useRouter } from 'expo-router';
+import { useLeave } from '../PageCard';
 import { FlatList, Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Busy } from '../Busy';
 
@@ -52,7 +53,8 @@ export function BooksPane({ query: shared, onQuery }: { query?: string; onQuery?
   /** Which search is the latest, so an earlier one answering late is not shown over it. */
   const asked = useRef(0);
 
-  const open = (id: string) => router.push({ pathname: '/book', params: { id } });
+  const leave = useLeave();
+  const open = (id: string) => leave(() => router.push({ pathname: '/book', params: { id } }));
 
   const look = async (text: string, inLanguage = language) => {
     const turn = ++asked.current;
@@ -155,7 +157,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   note: { marginTop: SPACE.m },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m, paddingVertical: SPACE.s },
   // No colour of the theme's on the picture itself; see TrackRow's `art`.
-  cover: { width: 56, height: 56, borderRadius: RADIUS.cover },
+  cover: { width: 56, height: 56, borderRadius: c.radius.cover },
   rowText: { flex: 1, minWidth: 0, gap: SPACE.xxs },
   title: { color: c.text, fontSize: TYPE.body, fontWeight: '500' },
   muted: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.hint },

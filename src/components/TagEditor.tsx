@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { RADIUS, SPACE, TYPE } from '../lib/theme/measures';
+import { SPACE, TYPE } from '../lib/theme/measures';
 import { Pressable } from './Pressable';
 
 import { TextField } from './FormScroll';
@@ -169,7 +169,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     alignItems: 'center',
     gap: SPACE.xs,
     backgroundColor: c.surface,
-    borderRadius: RADIUS.cover,
+    borderRadius: c.radius.check,
     paddingLeft: SPACE.m,
     paddingRight: SPACE.xs,
     paddingVertical: SPACE.xs,
@@ -182,7 +182,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   actionOff: { color: c.textDisabled, fontSize: TYPE.heading },
   input: {
     backgroundColor: c.surface,
-    borderRadius: RADIUS.cover,
+    borderRadius: c.radius.check,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.border,
     color: c.text,
@@ -193,7 +193,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.xs },
   suggestion: {
-    borderRadius: RADIUS.card,
+    borderRadius: c.radius.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.borderStrong,
     paddingHorizontal: SPACE.m,

@@ -5,7 +5,7 @@ import { LEADING, ROW_COVER, SPACE, TYPE } from '../../../lib/theme/measures';
 import { useDragSelect } from '../../../lib/ui/useDragSelect';
 import { ScreenState } from '../../../components/ScreenState';
 import { useFocusEffect, useRouter, useIsFocused } from 'expo-router';
-import { BlurArea, Frost, GlassScene, useFrosted, useOwnScene } from '../../../components/Frosted';
+import { BarGlass, BlurArea, GlassScene, useOwnScene } from '../../../components/Frosted';
 import {
   AppState,
   FlatList,
@@ -41,7 +41,6 @@ import { foldForMatch } from '../../../lib/metadata/text';
 import { ensureAudioPermission, scanLibrary } from '../../../lib/media/library';
 import { readLibrary } from '../../../lib/library/index';
 import { makeStyles, scene } from '../../../lib/theme/index';
-import { Behind } from '../../../lib/theme/Veil';
 import { useAnnounce } from '../../../lib/ui/announce';
 import { haptic } from '../../../lib/ui/haptics';
 import type { Track } from '../../../lib/types';
@@ -153,7 +152,6 @@ export default function MetadataScreen() {
   const under = useUnderBars();
   // The list out of focus behind the top, where it is laid over it: see `Frosted`.
   const scene = useOwnScene();
-  const frosted = useFrosted(top.laid ? scene.target : null);
   const t = useT();
   const styles = useStyles();
   const said = t.details.library;
@@ -255,6 +253,8 @@ export default function MetadataScreen() {
   );
 
   const toggle = useCallback((id: string) => {
+    // A row ticked or unticked, felt as a box is everywhere (28 Nov).
+    haptic('choices', 'tick');
     setSelected((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
@@ -377,9 +377,10 @@ export default function MetadataScreen() {
   return (
     <View style={[styles.screen, sides]}>
       <GlassScene scene={scene}>
-      <Behind veiled={menu.veiled} style={styles.fill}>
-      <View style={[styles.header, top.laid && styles.headerOver, frosted && styles.headerClear]} onLayout={top.onLayout}>
-        {frosted && scene.target ? <Frost target={scene.target} edge="bottom" /> : null}
+      <View collapsable={false} style={styles.fill}>
+      <View style={[styles.header, top.laid && styles.headerOver]} onLayout={top.onLayout}>
+        {/* Its back, every bar's (`BarGlass`): the page's own top where bars are not glass. */}
+        <BarGlass target={top.laid ? scene.target : null} edge="bottom" plain="page" />
         {progress ? (
           <View style={styles.stack}>
             <Text style={styles.body}>
@@ -500,7 +501,7 @@ export default function MetadataScreen() {
         />
         </BlurArea>
       </View>
-      </Behind>
+      </View>
       </GlassScene>
       {menu.element}
       {actions.element}
@@ -584,8 +585,6 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   },
   // Over the list in a theme of glass; nothing at all in any other.
   headerOver: topGlass(c),
-  /** Its fill left to `Frost`, which draws it over the blur. */
-  headerClear: { backgroundColor: 'transparent' },
   stack: { gap: SPACE.s },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.s },
   // No colour of the theme's on the picture itself; see TrackRow's `art`.

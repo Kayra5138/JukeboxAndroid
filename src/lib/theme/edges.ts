@@ -1,4 +1,4 @@
-import { edgesAt, finishOf, type Edges } from './effects.ts';
+import { controlFinishOf, edgesAt, finishOf, type Edges } from './effects.ts';
 import type { Palette } from './tokens.ts';
 
 /**
@@ -68,15 +68,36 @@ export function outlined(c: Palette, colour: string = c.outline): Edge {
  * rim is the first thing glass has. So a theme with no edge has no finish,
  * and is still handed the empty object it always was.
  */
-function finished(c: Palette, edge: Edge): Edge {
+function finished(c: Palette, edge: Edge, finish: typeof finishOf = finishOf): Edge {
   /*
     An edge in no colour is room kept for one, round something that is not
     there yet: a button that will be ringed when it is on. Nothing is told
     from anything, and there is no surface to put a light across.
   */
   if (edge.borderColor === 'transparent') return edge;
-  const finish = finishOf(c, edge.borderWidth ?? 0);
-  return finish ? { ...edge, ...finish } : edge;
+  const made = finish(c, edge.borderWidth ?? 0);
+  /*
+    Each side said, in every theme, and not only where a finish says them: a
+    side a style stops giving is not a number in React Native 0.86. A theme
+    of glass gives each side; a flat one with an outline gave the width alone,
+    and a card turned from one to the other lost its sides and was not drawn
+    at all, its fill, its edge and what was in it (29 Nov, Kayra: Settings
+    blank in High contrast after a theme of glass).
+  */
+  return { ...edge, ...edgesAt(edge.borderWidth ?? 0), ...made };
+}
+
+/**
+ * The edge of a control — a button, a tray, a chip, the mark of the one
+ * chosen among them — as `outlined` gives a surface its own: the same rim,
+ * with the theme's finish for controls where it has one (see `Effects`).
+ * Every control goes through here, so a theme that makes its buttons beads
+ * says so once.
+ */
+export function outlinedControl(c: Palette, colour: string = c.outline): Edge {
+  const width = outlineWidth(c);
+  if (width === 0) return NO_EDGE;
+  return finished(c, { borderWidth: width, borderColor: colour }, controlFinishOf);
 }
 
 /**

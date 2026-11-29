@@ -1,5 +1,5 @@
 import { StyleSheet, Text } from 'react-native';
-import { RADIUS, SPACE, TYPE } from '../lib/theme/measures';
+import { SPACE, TYPE } from '../lib/theme/measures';
 
 import { MoonIcon } from './Icons';
 import { Pressable } from './Pressable';
@@ -53,7 +53,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     flexShrink: 1,
     paddingVertical: SPACE.xs,
     paddingHorizontal: SPACE.s,
-    borderRadius: RADIUS.pill,
+    borderRadius: c.radius.pill,
     overflow: 'hidden',
     backgroundColor: c.surfaceRaised,
     ...outlinedClip(c),

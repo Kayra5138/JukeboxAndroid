@@ -1,6 +1,5 @@
-import { ScrollView, StyleSheet } from 'react-native';
 
-import { Dialog } from '../Dialog';
+import { CardScroll, Dialog } from '../Dialog';
 import { TimedRow } from '../TimedRow';
 import { useT } from '../../lib/i18n/index';
 import { usePlayerPosition } from '../../lib/player/PlayerProvider';
@@ -42,8 +41,8 @@ export function ChaptersSheet({
       onClose={onClose}
       title={said.heading(chapters.length)}
       edge
+      crossed
       answers={[
-        { label: t.common.close, kind: 'quiet', onPress: onClose },
         ...(at >= 0 && end > positionSec
           ? [
               {
@@ -57,7 +56,7 @@ export function ChaptersSheet({
             ]
           : []),
       ]}>
-      <ScrollView style={styles.list}>
+      <CardScroll>
         {chapters.map((chapter, index) => (
           <TimedRow
             key={`${index}-${chapter.startSec}`}
@@ -71,12 +70,7 @@ export function ChaptersSheet({
             }}
           />
         ))}
-      </ScrollView>
+      </CardScroll>
     </Dialog>
   );
 }
-
-const styles = StyleSheet.create({
-  // As tall as its chapters, up to what the card allows, and scrolled past that.
-  list: { flexGrow: 0 },
-});

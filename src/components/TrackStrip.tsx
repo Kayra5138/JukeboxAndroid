@@ -4,10 +4,12 @@ import {
   PanResponder,
   StyleSheet,
   View,
+  type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 
+import { Faded } from './Faded';
 import type { Track } from '../lib/types';
 import { haptic } from '../lib/ui/haptics';
 import { unlessStill } from '../lib/ui/motion';
@@ -74,6 +76,9 @@ export function TrackStrip({
   renderTrack,
   onGo,
   swipes = true,
+  bleed = 0,
+  fade = 0,
+  reversed = false,
   style,
 }: {
   queue: Track[];
@@ -85,6 +90,17 @@ export function TrackStrip({
   onGo: (to: number) => void;
   /** Whether it can be pulled sideways at all: not, where it is set not to be (`ui/miniPlayer.ts`), and it is a card. */
   swipes?: boolean;
+  /**
+   * How far past its start the songs go, to the edge of what it is in, their
+   * cards still where they were: going by, a song is not cut off short of the
+   * edge of the bar it is on (27 Nov, Kayra). On the left; on the right
+   * where it is [reversed].
+   */
+  bleed?: number;
+  /** How far in from its other end the songs fade out as they go by, rather than being cut off there (`Faded`). */
+  fade?: number;
+  /** Its songs going by on the right, faded on the left: the bar laid out for a left thumb. */
+  reversed?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const [width, setWidth] = useState(0);
@@ -308,31 +324,55 @@ export function TrackStrip({
         the app.
       */
       collapsable={false}
-      style={{ width }}
+      style={[{ width }, bleed > 0 && (reversed ? { paddingRight: bleed } : { paddingLeft: bleed })]}
       importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}>
       {index >= 0 && queue[index] ? renderTrack(queue[index]) : null}
     </View>
   );
 
+  const strip = (
+    <Animated.View
+      style={[
+        styles.strip,
+        // A card either side of the middle one, drawn outside the frame and
+        // clipped by it until the finger brings one in. The offset is layout
+        // rather than animation so the transform stays a single translation
+        // the native driver can run on its own thread.
+        { width: width * 3, marginLeft: -width, transform: [{ translateX: shift }] },
+      ]}
+      {...pan.panHandlers}>
+      {slot(behindAt, behindKey, false)}
+      {slot(shownAt, hereKey, true)}
+      {slot(aheadAt, aheadKey === hereKey ? 'after' : aheadKey, false)}
+    </Animated.View>
+  );
+  const reach = bleed > 0 ? (reversed ? { marginRight: -bleed } : { marginLeft: -bleed }) : null;
+  const measure = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
+  if (fade <= 0) {
+    return (
+      <View style={[styles.frame, style, reach]} onLayout={measure}>
+        {strip}
+      </View>
+    );
+  }
+  /*
+    Faded at its far end: the frame inside the fade, in the run of what the
+    fade holds, so that the fade is as tall as the songs in it. Laid over it
+    instead, the fade had no height of its own but the bar's, and the foot of
+    a cover and of the line under the name was cut off (27 Nov, Kayra).
+  */
+  const share = width > 0 ? Math.min(1, fade / width) : 0;
   return (
-    <View
-      style={[styles.frame, style]}
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-      <Animated.View
-        style={[
-          styles.strip,
-          // A card either side of the middle one, drawn outside the frame and
-          // clipped by it until the finger brings one in. The offset is layout
-          // rather than animation so the transform stays a single translation
-          // the native driver can run on its own thread.
-          { width: width * 3, marginLeft: -width, transform: [{ translateX: shift }] },
-        ]}
-        {...pan.panHandlers}>
-        {slot(behindAt, behindKey, false)}
-        {slot(shownAt, hereKey, true)}
-        {slot(aheadAt, aheadKey === hereKey ? 'after' : aheadKey, false)}
-      </Animated.View>
-    </View>
+    <Faded
+      across
+      from={reversed ? 0 : 1}
+      to={reversed ? 1 : 0}
+      start={reversed ? 0 : 1 - share}
+      till={reversed ? share : 1}
+      style={[style, reach]}
+      onLayout={measure}>
+      <View style={styles.frame}>{strip}</View>
+    </Faded>
   );
 }
 

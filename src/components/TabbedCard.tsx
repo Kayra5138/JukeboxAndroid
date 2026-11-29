@@ -4,12 +4,14 @@ import { ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } fr
 import { Button } from './Button';
 import { CardPagesOf, useCardPages } from './CardPages';
 import { FloatLayer, InWindow } from './Floating';
-import { Frost, useFrosted } from './Frosted';
-import { BackIcon, CrossIcon } from './Icons';
+import { Frost, paneRadius, useFrosted } from './Frosted';
+import { BackIcon } from './Icons';
+import { CardCross } from './Dialog';
 import { Segmented, type SegmentedOption } from './Segmented';
+import { useMotionReduced } from '../lib/ui/motion';
 import { useT } from '../lib/i18n/index';
 import { makeStyles, outlined, outlinedClip, page } from '../lib/theme/index';
-import { ICON, RADIUS, SPACE, TYPE } from '../lib/theme/measures';
+import { ICON, SPACE, TYPE } from '../lib/theme/measures';
 
 /**
  * A card holding a few things to change at once, a tab for each ([tabs], the
@@ -47,7 +49,9 @@ export function TabbedCard<Tab extends string>({
 }) {
   const t = useT();
   const styles = useStyles();
-  const frosted = useFrosted(behind);
+  // Held still, on the page's own ground: a card is read through, not glanced past as a bar under its veil is (`Frost`).
+  const still = useMotionReduced();
+  const frosted = useFrosted(behind) && !still;
   // What is opened from it opens in it (`PageInCard`): the newest shown, over the tab it was opened from.
   const { pages, open } = useCardPages();
   const top = open.at(-1) ?? null;
@@ -79,7 +83,7 @@ export function TabbedCard<Tab extends string>({
               ) : (
                 <Segmented role="tab" options={tabs} value={tab} onChange={onTab} style={styles.tabs} />
               )}
-              <Button kind="secondary" size="small" label={t.common.close} mark={(ink) => <CrossIcon size={ICON} color={ink} />} onPress={onClose} />
+              <CardCross onPress={onClose} />
             </View>
             {/* Kept, out of sight, under a page it opened: what is open in it, and what it asked the page for, is its own. */}
             <ScrollView
@@ -114,10 +118,10 @@ function lineOf({ experimental_backgroundImage: _sheen, boxShadow: _shadow, ...l
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
     // Its own ground where there is no glass, a page's, so that the cards in it stand off it as on the pages they are also on.
-    card: { ...page(c), borderRadius: RADIUS.card, overflow: 'hidden', ...outlinedClip(c) },
+    card: { ...page(c), borderRadius: paneRadius(c), overflow: 'hidden', ...outlinedClip(c) },
     // No border of its own, each side said (see `outlinedClip`): the line is the rim's, over the glass.
     glass: {
-      borderRadius: RADIUS.card,
+      borderRadius: paneRadius(c),
       overflow: 'hidden',
       borderWidth: 0,
       borderTopWidth: 0,
@@ -127,7 +131,7 @@ const useStyles = makeStyles((c) =>
       borderColor: 'transparent',
     },
     // The card's outline, over its glass: only the line, and none of the light a surface has across its top, which would be over the words.
-    rim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: RADIUS.card, ...lineOf(outlined(c)) },
+    rim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: paneRadius(c), ...lineOf(outlined(c)) },
     head: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s, padding: SPACE.m, paddingBottom: SPACE.s },
     tabs: { flex: 1 },
     title: { flex: 1, color: c.text, fontSize: TYPE.heading, fontWeight: '600' },

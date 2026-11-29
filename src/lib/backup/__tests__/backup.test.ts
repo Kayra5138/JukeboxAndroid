@@ -105,6 +105,9 @@ const list = (id: number, name: string, extra: Row = {}): Row => ({
   kind: null,
   rules: null,
   used_at: null,
+  pinned_at: null,
+  origin: null,
+  position: null,
   ...extra,
 });
 const entry = (playlist: number, track: string, position: number): Row => ({
@@ -578,6 +581,16 @@ describe('merging a backup into what is here', () => {
       tables({ playlists: [list(1, 'Mine', { updated_at: 10, used_at: 70 })] })
     );
     assert.equal(merged.playlists[0]!.used_at, 100);
+  });
+
+  it('keeps a list pinned where either side had it pinned, from the earlier time', () => {
+    const merged = mergeTables(
+      tables({ playlists: [list(4, 'Mine', { pinned_at: null }), list(5, 'Road', { pinned_at: 300 })] }),
+      tables({ playlists: [list(1, 'Mine', { pinned_at: 200 }), list(2, 'Road', { pinned_at: 100 })] })
+    );
+    const pinned = (name: string) => merged.playlists.find((row) => row.name === name)!.pinned_at;
+    assert.equal(pinned('Mine'), 200, 'pinned in the backup only');
+    assert.equal(pinned('Road'), 100, 'pinned on both, the earlier');
   });
 
   it('pours a list into the list of the same name and kind', () => {

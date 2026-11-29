@@ -1,4 +1,5 @@
 import { strings, type Strings } from '../i18n/languages.ts';
+import type { Track } from '../types.ts';
 import { youtubeError } from '../youtube/errors.ts';
 import {
   FILE_MISSING, KEEP_FAILED, NEEDS_BUILD, NOT_A_SONG, STOPPED, UNSORTED, seenOf, stagedProgress,
@@ -31,6 +32,8 @@ export type DiscoverEntryView = {
   title: string;
   artist: string;
   coverUrl: string | null;
+  /** The record it is on, as the list has it: what a paper sleeve is drawn for where there is no cover. */
+  release: string | null;
   durationSec: number | null;
   /**
    * Why it is on the list. `seeds` are the artists of the listener's that
@@ -50,6 +53,8 @@ export type DiscoverEntryView = {
   said: string;
   /** The file's id in the player, once there is a file. */
   trackId?: string;
+  /** The file itself, once there is one: its picture is the cover where the list has none. */
+  track?: Track;
   /** It is what the player has on now, playing or paused. */
   isPlaying: boolean;
   /** Somebody tapped it and it will start by itself when it is in. */
@@ -215,6 +220,7 @@ function entry(made: Omit<Made, 'view'>): DiscoverEntryView {
     title: song.title,
     artist: song.artist,
     coverUrl: song.coverUrl,
+    release: song.release ?? null,
     durationSec: song.durationSec ?? item.track?.durationSec ?? null,
     why: {
       kind: song.familiar ? 'familiar' : 'new',
@@ -233,6 +239,7 @@ function entry(made: Omit<Made, 'view'>): DiscoverEntryView {
         : busy ? (item.keep ? said.willKeep(line) : previewing ? said.preview(line) : willPlay ? said.willPlay(line) : line)
           : state === 'ready' ? (isPlaying ? said.playing : said.ready) : said.idle,
     trackId: item.track?.id,
+    track: item.track ?? undefined,
     isPlaying,
     willPlay,
     previewing,

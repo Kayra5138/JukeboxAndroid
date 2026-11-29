@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useT } from '../../lib/i18n/index';
 import { makeStyles, type Palette } from '../../lib/theme/index';
+import { atStep, coverAtStep } from '../../lib/theme/measures';
 
 /**
  * The app in miniature, in a palette that is not the one in use: what the
@@ -37,8 +38,8 @@ export function ThemePreview({ colours: p }: { colours: Palette }) {
           {t.nav.library}
         </Text>
 
-        <View style={[shapes.card, { backgroundColor: p.surface }]}>
-          <View style={[shapes.cover, { backgroundColor: p.surfaceRaised }]}>
+        <View style={[shapes.card, styles.card, { backgroundColor: p.surface }]}>
+          <View style={[shapes.cover, styles.cover, { backgroundColor: p.surfaceRaised }]}>
             <View style={[shapes.note, { backgroundColor: p.textDisabled }]} />
           </View>
           <View style={shapes.words}>
@@ -55,12 +56,12 @@ export function ThemePreview({ colours: p }: { colours: Palette }) {
         </View>
 
         <View style={shapes.controls}>
-          <View style={[shapes.button, { backgroundColor: p.primary }]}>
+          <View style={[shapes.button, styles.button, { backgroundColor: p.primary }]}>
             <Text style={[shapes.buttonText, { color: p.onPrimary }]} numberOfLines={1}>
               {say.button}
             </Text>
           </View>
-          <View style={[shapes.chip, { backgroundColor: p.surfaceRaised }]}>
+          <View style={[shapes.chip, styles.chip, { backgroundColor: p.surfaceRaised }]}>
             <Text style={[shapes.chipText, { color: p.textSecondary }]} numberOfLines={1}>
               {say.chip}
             </Text>
@@ -74,7 +75,7 @@ export function ThemePreview({ colours: p }: { colours: Palette }) {
       </View>
 
       <View style={[shapes.bar, { backgroundColor: p.bar, borderTopColor: p.border }]}>
-        <View style={[shapes.tabOn, { backgroundColor: p.selected }]}>
+        <View style={[shapes.tabOn, styles.tabOn, { backgroundColor: p.selected }]}>
           <View style={[shapes.tabDot, { backgroundColor: p.onSelected }]} />
         </View>
         <View style={[shapes.tabDot, { backgroundColor: p.textFaint }]} />
@@ -90,8 +91,8 @@ const shapes = StyleSheet.create({
   page: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, gap: 10 },
   heading: { fontSize: 17, fontWeight: '600' },
 
-  card: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, padding: 10 },
-  cover: { width: 38, height: 38, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 },
+  cover: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   note: { width: 12, height: 12, borderRadius: 6 },
   words: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontSize: 14, fontWeight: '600' },
@@ -100,9 +101,9 @@ const shapes = StyleSheet.create({
   switchThumb: { width: 18, height: 18, borderRadius: 9 },
 
   controls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  button: { borderRadius: 9, paddingHorizontal: 14, paddingVertical: 6 },
+  button: { paddingHorizontal: 14, paddingVertical: 6 },
   buttonText: { fontSize: 12.5, fontWeight: '600' },
-  chip: { borderRadius: 9, paddingHorizontal: 11, paddingVertical: 6 },
+  chip: { paddingHorizontal: 11, paddingVertical: 6 },
   chipText: { fontSize: 12.5 },
   slider: { flex: 1, minWidth: 30, height: 16, justifyContent: 'center' },
   rail: { height: 4, borderRadius: 2 },
@@ -116,7 +117,7 @@ const shapes = StyleSheet.create({
     height: 34,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  tabOn: { width: 40, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  tabOn: { width: 40, height: 22, alignItems: 'center', justifyContent: 'center' },
   tabDot: { width: 10, height: 10, borderRadius: 5 },
 });
 
@@ -127,9 +128,15 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     end nowhere.
   */
   frame: {
-    borderRadius: 14,
+    borderRadius: c.radius.card,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.borderStrong,
   },
+  // Its corners as the app's are at the step of roundness chosen, so that the picture shows that too.
+  card: { borderRadius: atStep(c.radius, 12) },
+  cover: { borderRadius: coverAtStep(c.radius, 7) },
+  button: { borderRadius: atStep(c.radius, 9) },
+  chip: { borderRadius: atStep(c.radius, 9) },
+  tabOn: { borderRadius: atStep(c.radius, 11) },
 }));

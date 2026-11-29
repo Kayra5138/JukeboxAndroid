@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { use, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { controlFace, InControlBar, usePaneFace } from './ControlBar';
 import { useFocusEffect } from 'expo-router';
 import { Keyboard, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Button } from './Button';
@@ -7,7 +8,8 @@ import { Pressable } from './Pressable';
 
 import { useT } from '../lib/i18n/index';
 import { hintKey, laid, makeStyles, outlined, useColours, usePressed } from '../lib/theme/index';
-import { LEADING, RADIUS, SPACE, TOUCH, TYPE } from '../lib/theme/measures';
+import { ControlLens, useControlHalo } from './Frosted';
+import { CONTROL, LEADING, SPACE, TOUCH, TYPE } from '../lib/theme/measures';
 
 /** What a screen can do to its search box. */
 export type SearchBox = { focus: () => void };
@@ -102,10 +104,16 @@ export function SearchField({
     return () => hidden.remove();
   }, []);
 
-  // Beside its button, as tall as it.
-  const tall = height ?? (go ? TOUCH.normal : undefined);
+  // On the bar over a list, as tall as all on it; beside its button, as tall as that.
+  const inBar = use(InControlBar);
+  // What is typed glowing on the page's colour where it is a lens: see `lensHalo`.
+  const halo = useControlHalo();
+  // On the top bar's pane, a light fill and no glass of its own (`OnPane`).
+  const pane = usePaneFace();
+  const tall = height ?? (inBar ? CONTROL.height : go ? TOUCH.normal : undefined);
   const box = (
-    <View style={[styles.field, tall != null && { height: tall }, go ? styles.besideGo : style]}>
+    <View style={[styles.field, inBar && styles.onBar, inBar && pane?.face, tall != null && { height: tall }, go ? styles.besideGo : style]}>
+      {inBar && !pane ? <ControlLens radius={StyleSheet.flatten(styles.onBar).borderRadius as number} /> : null}
       {/*
         A form's field, which brings itself out from under the keyboard inside
         a form that scrolls (the details screen's lyrics) and is an ordinary
@@ -114,7 +122,7 @@ export function SearchField({
       <TextField
         key={made}
         ref={input}
-        style={[styles.input, tall != null && styles.inputFitted]}
+        style={[styles.input, tall != null && styles.inputFitted, halo]}
         value={value}
         onChangeText={onChangeText}
         onFocus={onFocus}
@@ -179,7 +187,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: c.surface,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     paddingRight: SPACE.xs,
     ...outlined(c),
   },
@@ -190,6 +198,9 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     paddingHorizontal: SPACE.m,
     paddingVertical: SPACE.m,
   },
+  // The face every control on the bar has (`controlFace`).
+  // Cut to its corner, for the lens it is on a bar that floats (`ControlLens`).
+  onBar: { ...controlFace(c), overflow: 'hidden' },
   withGo: { flexDirection: 'row', gap: SPACE.s },
   besideGo: { flex: 1, minWidth: 0 },
   // In a box of a given height, the words in the middle of it rather than room round them.
@@ -198,7 +209,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   clearCircle: {
     width: 20,
     height: 20,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     backgroundColor: c.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',

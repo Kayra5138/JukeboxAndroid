@@ -8,10 +8,9 @@ export const settings = {
 
   /**
    * The categories the tab is a menu of, each the name of a row there and the
-   * title of the page it opens; and the two headings left inside those pages.
+   * title of the page it opens; and the headings left inside those pages.
    */
   sections: {
-    look: 'Look & feel',
     sound: 'Sound',
     player: 'Player',
     miniPlayer: 'Mini player',
@@ -21,35 +20,45 @@ export const settings = {
     data: 'Your data',
     views: 'Library views',
     experimental: 'Experimental',
+    credits: 'Credits',
+    layout: 'Screen layout',
+    rows: 'Lists and rows',
+    motion: 'Motion and vibration',
+    queue: 'What plays next',
+    lists: 'Lists',
+    storage: 'Storage',
+    about: 'About',
   },
-  /**
-   * The line under each category on the tab: what is inside, or how things
-   * stand there where that is worth more. Short enough for one line on a
-   * narrow phone.
-   */
-  /**
-   * The line or two under each category's name on the tab: what is behind it,
-   * in words. Beside the name goes what is live, where anything is.
-   */
+  /** The headings the categories stand under on the tab: Language stands alone over them, Library is the category's own name. */
+  groups: { look: 'Look', listening: 'Listening', other: 'Other' },
+  /** A row that stands for a setting whose own place is another page, to a screen reader: what it opens. */
+  elsewhere: (where: string) => `Opens ${where}, where this is set.`,
+  /** The heading over the library's tools for putting it in order, under its settings. */
+  tidy: 'Tidy up',
+  /** On the Player page, the way to a tape's own jump buttons, which are set with the tapes. */
+  tapeJumps: 'A tape’s jumps',
+  /** About: which build this is. */
+  version: 'Version',
+  /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
+  credits: {
+    note: 'Made by others and carried in the app, with where each is from. A row opens its page.',
+    uses: { aero: 'Aero’s background', sundown: 'Sundown’s background', dorfic: 'DORFic’s background', frost: 'Frosted glass’s background', night: 'Night glass’s background' },
+    /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
+    licences: { CC0: 'CC0', permission: 'With permission' },
+    edited: 'edited here',
+  },
+  /** What is said beside a category's name on the tab, where anything is. */
   categories: {
-    look: 'The theme, motion, vibration, and which views the library offers.',
-    sound: 'The equalizer and effects, even loudness, crossfade, and speed and pitch.',
-    player: 'How far the jump buttons go, what plays when the queue runs out, and the language lyrics are translated into.',
-    miniPlayer: 'What the bar of what is playing shows, its buttons, and how it looks and is handled.',
-    tapes: 'Smart rewind, how far a tape’s jump buttons go, and fetching podcasts on Wi‑Fi only.',
-    library: 'The folder your music is in, tags and covers, and files that may be the same song.',
     /** Beside Library's name: how many files are waiting to be called one song or two. */
     waiting: (count: number) => `${format.number(count)} to decide`,
-    downloads: 'The download queue and its floating button, Discover, and keeping the YouTube downloader up to date.',
-    data: 'Back everything up or bring a backup in, new-version checks, and ListenBrainz (experimental).',
   },
 
   /** Finding a setting by a word it is shown with, on any page however far in: the field over Settings and its page. */
-  /** Settings → Look & feel: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
+  /** Settings → Lists and rows: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
   scrollBar: { title: 'Scroll bar', note: 'The bar beside a long list, to take hold of and go a long way at once.', always: 'Always', moving: 'While scrolling', never: 'Never' },
   /** Settings → Library: whether a list's page says what else might belong in it. */
   listSuggestions: { title: 'Suggestions under a list', note: 'Under a list\'s songs, others from the library that might belong in it, judged from the tags the list leans on.' },
-  /** Settings → Look & feel: whether a song taken out can be had back for a moment after. */
+  /** Settings → Lists and rows: whether a song taken out can be had back for a moment after. */
   undoOffers: { title: 'Undo after taking out', note: 'For a few seconds after a song is taken out of a list, let go from the player or turned away in Discover, a button to have it back.' },
   search: {
     open: 'Search settings',
@@ -72,12 +81,41 @@ export const settings = {
       dark: 'In dark mode',
       note: 'The two themes System goes between, as the phone does.',
     },
+    /** How round the app's corners are: one step of seven, beside the bars' floating in Screen layout. */
+    corners: {
+      title: 'Corners',
+      note: 'How round cards, buttons and bars are. Covers have their own setting below; round buttons and pictures stay round.',
+      steps: { sharp: 'Square', slight: 'Slight', normal: 'Normal', round: 'Round', rounder: 'Rounder', roundest: 'Very round', fullest: 'Roundest' },
+    },
+    /** The covers' own corners, a step of the same seven, apart from everything else's (28 Nov). */
+    coverCorners: {
+      title: 'Cover corners',
+      note: 'How round album covers and other pictures of what plays are, apart from the cards and buttons.',
+    },
+    /** The shelves of themes on the page of the theme, folded to the one in use or shown whole. */
+    shelves: { hide: 'Show only the theme in use', show: 'Show all themes' },
+    /** Following the phone's light and dark: a switch under the shelves, and which side a tapped theme is for. */
+    follow: {
+      title: 'Follow the phone’s light and dark',
+      note: 'Choose a side, then tap a theme for it.',
+      side: { light: 'For light', dark: 'For dark' },
+      /** Under the switch where a side is the other way up: said, not stopped (28 Nov, Kayra). */
+      crossed: 'A dark theme by day or a light one by night: nobody’s stopping you, we’re only mentioning it.',
+      /** What a screen reader says of a theme on a side. */
+      used: { light: 'In light mode', dark: 'In dark mode' },
+    },
+    /** The pencil on the Custom theme's tile, to a screen reader. */
+    edit: 'Edit the Custom theme',
     /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'A different theme each time',
-      on: 'On',
-      toggle: 'Pick one at random each time the app opens',
-      note: 'Tick the themes to pick from. The one picked is the theme until the app is next opened, and you can still change it by hand in the meantime.',
+      note: 'Each time the app opens, a theme picked at random from the ones you tick.',
+      tick: 'Tick themes',
+      done: 'Done',
+      all: 'All',
+      none: 'None',
+      now: 'Change now',
+      split: (light: number, dark: number) => `${light} light · ${dark} dark`,
       empty: 'Tick at least one theme for this to do anything.',
     },
   },
@@ -178,7 +216,7 @@ export const settings = {
   /** Under the row that opens Discover's settings from the page of downloads. */
   discover: { note: 'How long the list is, how often it is made anew, and what has been turned away.' },
   /** What stands where the cover is in the player: Settings → Player. See `ui/coverLook.ts`. */
-  /** Settings → Look & feel, under the theme: the row that opens how the player looks. */
+  /** Settings → Player: the row that opens how the player looks. */
   playerLook: { title: 'Player look', open: 'What stands where the cover is, and what moves with the music.' },
   coverLook: {
     songs: 'Songs',
@@ -216,18 +254,18 @@ export const settings = {
     note:
       'For a phone that drops frames. Pages and sheets open without animation, covers do not fade in, the record and the visualisers stand still, and glass is drawn without blur.',
   },
-  /** Which writing a song's name found in two is shown in: Settings → Look. */
+  /** Which writing a song's name found in two is shown in: Settings → Language. */
   scriptNames: { title: 'Names in other writings', latin: 'Latin letters', original: 'Original', note: 'Where a lookup found a song\'s name in Latin letters as well as in its own writing (Japanese, Chinese, Korean), which the library shows. Songs looked up before this was added fill in when they are looked up again.' },
-  /** Settings → Look → Vibration: see `ui/haptics.ts`. */
+  /** Settings → Motion and vibration: see `ui/haptics.ts`. */
   haptics: {
     title: "Vibration",
-    open: "How much the app vibrates under your finger, and how strongly.",
     mode: "Vibrate",
-    modes: { off: "Off", essential: "Essential", all: "All", custom: "Custom" },
+    modes: { off: "Off", essential: "Essential", balanced: "Balanced", all: "All", custom: "Custom" },
     modeNotes: {
       off: "The app does not vibrate at all.",
       essential: "Only where it says most: a hold taking, something you asked for working or not, and the game.",
-      all: "Holds and drags, switches and choices, the stops on a slider, results, the player's buttons and the game.",
+      balanced: "As the app comes: holds, switches and choices, results, the player's buttons and the game; not the stops on a slider or menus opening.",
+      all: "Everything: holds and drags, switches and choices, the stops on a slider, results, the player's buttons, menus and cards opening, and the game.",
       custom: "Pick the kinds of moment below.",
     },
     strength: "Strength",
@@ -241,15 +279,22 @@ export const settings = {
       notches: { title: "Stops and steps", note: "Normal speed, 0 dB, the middle of a slider, the columns of a chart." },
       results: { title: "Results", note: "Something you asked for worked, or did not: found, written, added, imported." },
       player: { title: "Player buttons", note: "Play, skip, repeat, the heart, tapping a line of the lyrics." },
+      menus: { title: "Menus and cards", note: "A menu or a card opening. Only under All." },
       fun: { title: "Game and fun", note: "The keys of Piano Tiles, and more." },
     },
     phone: "If touch feedback is off in the phone's own settings, the app does not vibrate either.",
   },
-  /** Settings → Look: the three dots at the end of each row of tracks and of albums. */
+  /** Settings → Lists and rows: the three dots at the end of each row of tracks and of albums. */
   moreButton: {
     title: 'Three dots on each row',
     note:
       'At the end of every row of tracks and albums, opening the same menu a long press does. Holding a row works without them too.',
+  },
+  /** Settings → Lists and rows: the cross at the end of each row of a list and of the queue, which takes the song out. */
+  removeButton: {
+    queue: 'Cross on each row of the queue',
+    lists: 'Cross on each row of a list',
+    note: 'Takes a song out at a touch. Without it, swipe the row to the left, or use its menu.',
   },
   /** Settings → Mini player: see `ui/miniPlayer.ts`. */
   miniPlayer: {
@@ -293,8 +338,12 @@ export const settings = {
     },
     handling: 'Touch',
     swipe: {
-      title: 'Swipe for another song',
-      note: 'Pulled sideways it goes to the song before or after. Off, it only opens the player.',
+      title: 'Swiping it',
+      none: 'Nothing',
+      track: 'Another song',
+      seek: 'Through the song',
+      volume: 'Volume',
+      note: 'Pulled sideways: the song before or after; to the place in the song the finger is at along the bar, its left edge the start and its right the end; or louder and quieter.',
     },
     hold: {
       title: 'Holding it opens',
@@ -318,7 +367,7 @@ export const settings = {
       note: 'The buttons on the left and the song on the right.',
     },
   },
-  /** Settings → Look: the tabs that can be taken off the bar. Their names are the tabs' own. */
+  /** Settings → Screen layout: the tabs that can be taken off the bar. Their names are the tabs' own. */
   tabs: {
     title: 'Tabs',
     /** Under each tab's name: what is on it. */
@@ -332,6 +381,22 @@ export const settings = {
     aside: 'Library and Settings are always there.',
     names: 'Names under the icons',
     namesNote: 'Off, the bar shows its icons alone and is a little lower. Sideways it always does.',
+    /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
+    floatingBars: 'Floating bars',
+    floatingBarsNote: 'The top bar, the tab bar and the mini player stand clear of the edges on panes of glass, rather than across the whole width.',
+    floatingApart: 'Each bar on its own',
+    floatingApartNote: 'The top bar, the tab bar and the mini player each on a switch of its own, and how they are joined. Sideways they float all together: if one floats, they all do.',
+    floating: 'Floating tab bar',
+    floatingNote: 'A capsule clear of the edges, rather than a strip across the whole width. With a floating mini player the two are one pane of glass.',
+    topFloating: 'Floating top bar',
+    topFloatingNote: 'The controls at the top of each tab stand on one pane of glass clear of the edges, rather than on a bar across the whole width.',
+    miniFloating: 'Floating mini player',
+    miniFloatingNote: 'Rounded and clear of the edges, rather than across the whole width.',
+    miniLocked: 'Floats while the tab bar does: the two are one pane.',
+        topMerged: 'One top pane',
+    topMergedNote: 'The tabs, and the search with what is under it, on one pane of glass. Off, the tabs are a pane of their own. Only while the top bar floats.',
+    bottomMerged: 'One bottom pane',
+    bottomMergedNote: 'The tab bar and the mini player on one pane of glass. Off, each is a capsule of its own. Only while the tab bar floats.',
   },
 
   views: {
@@ -397,11 +462,6 @@ export const settings = {
     refused: (reason: string) => `${reason} Nothing on this phone was changed.`,
   },
 
-  playback: {
-    title: 'Playback',
-    /** [speed] is the figure alone, as the player gives it. */
-    note: (speed: string) => `Speed and pitch · ${speed}×`,
-  },
   equalizer: { note: 'Bands, bass, surround and loudness' },
   effects: { note: 'Width, crossfeed, rotation and level' },
   /** The tape settings, apart from the music's: see `app/settings-tapes.tsx`. */

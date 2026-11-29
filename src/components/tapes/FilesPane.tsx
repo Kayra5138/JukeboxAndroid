@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Note } from '../Note';
 import { SectionLabel } from '../settings/rows';
 import { useRouter } from 'expo-router';
+import { useInPageCard, useLeave } from '../PageCard';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import JukeboxAudio from '../../../modules/jukebox-audio/index';
@@ -34,6 +35,9 @@ export function FilesPane() {
   // The page's room, under the choice of where tapes come from, which stands over it (see `PageScroll`'s [head]).
   const room = usePageRoom();
   const router = useRouter();
+  // Back to the tapes: in a card, the card put away (`PageCard`), the tapes being under it.
+  const inCard = useInPageCard();
+  const leave = useLeave();
   const said = t.search.tapes.files;
   const [picked, setPicked] = useState<Picked[]>([]);
   const [name, setName] = useState('');
@@ -84,7 +88,7 @@ export function FilesPane() {
             <View style={styles.resultLine}>
               <Note tone={result.bad ? 'bad' : 'muted'} style={styles.noteRoom}>{result.line}</Note>
               {!result.bad ? (
-                <TextButton label={said.toTapes} strong onPress={() => router.back()} />
+                <TextButton label={said.toTapes} strong onPress={() => (inCard ? leave(() => {}) : router.back())} />
               ) : null}
             </View>
           ) : null}

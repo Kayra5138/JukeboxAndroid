@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LEADING, RADIUS, SPACE, TYPE, TOUCH } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE, TOUCH } from '../../lib/theme/measures';
 import { Note } from '../Note';
 import { SwitchRow } from '../settings/rows';
 import { useRouter } from 'expo-router';
@@ -602,14 +602,14 @@ const useStyles = makeStyles((c) => {
       lineHeight: LEADING.small,
       marginTop: SPACE.m,
       padding: SPACE.m,
-      borderRadius: RADIUS.control,
+      borderRadius: c.radius.control,
       backgroundColor: c.surface,
       ...outlined(c),
     },
     heading: { color: c.text, fontSize: TYPE.title, fontWeight: '600', letterSpacing: -0.4, marginTop: SPACE.s },
     note: { color: c.textSecondary, fontSize: TYPE.small, lineHeight: LEADING.small, marginTop: SPACE.s, marginBottom: SPACE.l },
-    card: { backgroundColor: c.surface, borderRadius: RADIUS.card, overflow: 'hidden', ...outlinedClip(c) },
-    pickerCard: { backgroundColor: c.surface, borderRadius: RADIUS.card, paddingHorizontal: SPACE.m, paddingVertical: SPACE.s, ...outlinedClip(c) },
+    card: { backgroundColor: c.surface, borderRadius: c.radius.card, overflow: 'hidden', ...outlinedClip(c) },
+    pickerCard: { backgroundColor: c.surface, borderRadius: c.radius.card, paddingHorizontal: SPACE.m, paddingVertical: SPACE.s, ...outlinedClip(c) },
     rule: { height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: SPACE.l },
     option: {
       flexDirection: 'row',

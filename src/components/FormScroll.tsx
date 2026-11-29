@@ -20,7 +20,9 @@ import {
 } from 'react-native';
 
 import { makeStyles, outlined, useColours } from '../lib/theme/index';
-import { RADIUS, ROW, TYPE } from '../lib/theme/measures';
+import { useInCard } from './CardPages';
+import { useUnderBars } from './UnderBars';
+import { ROW, TYPE } from '../lib/theme/measures';
 import { motionReduced } from '../lib/ui/motion';
 
 /**
@@ -66,6 +68,9 @@ export function FormScroll({
   /** Where the keyboard's top edge is on the screen, or null while it is away. */
   const keyboardTop = useRef<number | null>(null);
   const [room, setRoom] = useState(0);
+  // The room the form keeps at its end for the bars along the foot, as a page's skeleton gives it (`usePageRoom`): none in a card.
+  const laidOver = useUnderBars();
+  const bars = useInCard() ? 0 : laidOver.bottom;
 
   const pending = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => pending.current.forEach(clearTimeout), []);
@@ -109,8 +114,9 @@ export function FormScroll({
       const top = event.endCoordinates.screenY;
       keyboardTop.current = top;
       box.current?.measureInWindow((_x, y, _width, height) => {
-        // A form on a hidden tab has no height and is given no room.
-        setRoom(height > 0 ? Math.max(0, y + height - top) : 0);
+        // A form on a hidden tab has no height and is given no room. Less the bars along the foot, which the keyboard
+        // covers and the form already keeps clear of at its end: with them as well, the end was that much past the keyboard.
+        setRoom(height > 0 ? Math.max(0, y + height - top - bars) : 0);
         if (height > 0) reveal(TextInput.State.currentlyFocusedInput());
       });
     });
@@ -122,7 +128,7 @@ export function FormScroll({
       shown.remove();
       hidden.remove();
     };
-  }, [reveal]);
+  }, [bars, reveal]);
 
   /*
     And again once the room at the foot is really there.
@@ -224,7 +230,7 @@ const useBoxes = makeStyles((c) =>
       color: c.text,
       fontSize: TYPE.body,
       backgroundColor: c.surface,
-      borderRadius: RADIUS.control,
+      borderRadius: c.radius.control,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: c.border,
       paddingHorizontal: ROW.horizontal,

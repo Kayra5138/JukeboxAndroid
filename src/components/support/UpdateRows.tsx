@@ -1,13 +1,15 @@
 import { StyleSheet, View } from 'react-native';
-import { SPACE, RADIUS } from '../../lib/theme/measures';
+import { CARD_GAP, SPACE } from '../../lib/theme/measures';
 import { openLink } from '../../lib/ui/openLink';
 import { Text } from '../settings/Find';
 
 import { Pressable } from '../Pressable';
-import { useRows, SwitchRow, Chevron } from '../settings/rows';
+import { useRows, SwitchRow, Chevron, Rule, SectionLabel } from '../settings/rows';
 import { useT } from '../../lib/i18n/index';
 import { setUpdateCheckWanted, useUpdateCheckWanted, useUpdateOffer } from '../../lib/support/updateStore';
 import { makeStyles, usePressed } from '../../lib/theme/index';
+import { setExtractorCheckWanted, useExtractor } from '../../lib/youtube/extractorState';
+import { downloads } from '../../lib/youtube/native';
 
 /**
  * The row at the top of the Settings tab that says a newer Jukebox is out,
@@ -46,19 +48,22 @@ export function UpdateRow() {
 }
 
 /**
- * The switch for the look itself, on the page of Your data under a heading
- * of its own, worded and placed as the one for yt-dlp is on the page of
- * downloads: what it asks of whom, how often, and that nothing else goes.
+ * The looks the app makes by itself for something newer, under one heading
+ * on the page About: for a newer Jukebox, and for a newer YouTube downloader
+ * where the build can look for one. Each says what it asks of whom, how
+ * often, and that nothing else goes. They were on Your data and on
+ * Downloads, each with what it was nearest to; About is where a version is
+ * looked for (28 Nov).
  */
-export function UpdateCheckSetting() {
+export function UpdateChecks() {
   const wanted = useUpdateCheckWanted();
+  const looking = useExtractor().wanted;
   const t = useT();
   const rows = useRows();
-  const styles = useStyles();
   const said = t.support.update;
   return (
-    <View style={styles.section}>
-      <Text style={rows.section}>{t.format.upper(said.heading)}</Text>
+    <View>
+      <SectionLabel>{said.heading}</SectionLabel>
       <View style={rows.card}>
         <SwitchRow
           title={said.check.title}
@@ -66,6 +71,17 @@ export function UpdateCheckSetting() {
           value={wanted}
           onChange={setUpdateCheckWanted}
         />
+        {downloads?.extractorLatestAsync ? (
+          <>
+            <Rule />
+            <SwitchRow
+              title={t.settings.downloads.check.title}
+              hint={t.settings.downloads.check.note}
+              value={looking}
+              onChange={setExtractorCheckWanted}
+            />
+          </>
+        ) : null}
       </View>
     </View>
   );
@@ -73,12 +89,10 @@ export function UpdateCheckSetting() {
 
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
-    // Under the version line, with the room the categories keep from each other.
-    card: { marginTop: SPACE.xl },
+    // First on the page, under the bar, and a card's distance from the categories under it: cards never touch (24 Nov, Kayra).
+    card: { marginBottom: CARD_GAP },
     named: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s, flexShrink: 1 },
     // The same mark as on the tab, so that the one is seen to be about the other.
-    dot: { width: 8, height: 8, borderRadius: RADIUS.check, backgroundColor: c.accent },
-    // As far from the card above as ListenBrainz's heading is from its own.
-    section: { marginTop: SPACE.xl },
+    dot: { width: 8, height: 8, borderRadius: c.radius.check, backgroundColor: c.accent },
   })
 );

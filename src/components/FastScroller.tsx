@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { RADIUS, SPACE, TYPE } from '../lib/theme/measures';
+import { SPACE, TYPE } from '../lib/theme/measures';
 import {
   Animated,
   StyleSheet,
@@ -90,7 +90,7 @@ function listeningOf(token: object): Listening {
 */
 export type Held<T> = { get: () => T; set: (value: T) => void };
 
-function keptHere<T>(initial: T): Held<T> {
+export function keptHere<T>(initial: T): Held<T> {
   let value = initial;
   return {
     get: () => value,
@@ -347,7 +347,7 @@ const useStyles = makeStyles((c) =>
     thumb: {
       width: 7,
       height: THUMB - 10,
-      borderRadius: RADIUS.check,
+      borderRadius: c.radius.check,
       backgroundColor: c.textMuted,
       opacity: 0.85,
     },
@@ -360,7 +360,7 @@ const useStyles = makeStyles((c) =>
       paddingRight: SPACE.l,
       paddingVertical: SPACE.xs,
       marginRight: SPACE.xs,
-      borderRadius: RADIUS.card,
+      borderRadius: c.radius.card,
       backgroundColor: c.surfaceRaised,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: c.borderStrong,

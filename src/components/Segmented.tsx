@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import { LEADING, SPACE, TYPE, TOUCH, RADIUS } from '../lib/theme/measures';
+import { use, useEffect, useRef, useState, type ReactNode } from 'react';
+import { controlFace, controlMark, InControlBar, usePaneFace } from './ControlBar';
+import { CONTROL, LEADING, SPACE, TYPE, TOUCH, controlInner, lineFor } from '../lib/theme/measures';
 import {
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -11,14 +13,20 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { FadingScroll, MoreSigns } from './FadingScroll';
 import { FittedText } from './FittedText';
 import { Pressable } from './Pressable';
 import { SlidingMark } from './SlidingMark';
 import { makeStyles, outlined, outlineWidth } from '../lib/theme/index';
+import { ControlLens, useControlHalo } from './Frosted';
 import { haptic } from '../lib/ui/haptics';
+import { motionReduced } from '../lib/ui/motion';
 import { insideBorder, withPlace, type Place } from '../lib/ui/segmented';
 
 /** One of the choices: what it says, and what it is. */
+/** How far a sign at a sliding tray's end moves it, as a share of what is in sight. */
+const SLIDE_SHARE = 0.65;
+
 export type SegmentedOption<Value extends string | number> = {
   value: Value;
   label: string;
@@ -26,6 +34,12 @@ export type SegmentedOption<Value extends string | number> = {
   hint?: string;
   /** What a screen reader says in place of the label, where the label alone is not enough. */
   accessibilityLabel?: string;
+  /**
+   * A sign drawn in place of the label, in [ink], the colour the label would
+   * be: for choices a picture says better than a word (the corners, 26 Nov,
+   * Kayra). The label is still what a screen reader says.
+   */
+  mark?: (ink: string) => ReactNode;
   accessibilityHint?: string;
   disabled?: boolean;
 };
@@ -59,7 +73,11 @@ export type SegmentedOption<Value extends string | number> = {
  *
  * Choices take what their words need (`fit`), share the width evenly
  * (`fill`), or stand one under another (`stack`); fitted ones may run on to
- * more lines, and the mark follows them down as well as along.
+ * more lines, and the mark follows them down as well as along. A tray that
+ * [scrolls] keeps its words at their size whatever their number, sharing the
+ * width while they fit and running on past its end, which fades, once they do
+ * not; the chosen one is brought into sight (24 Nov, Kayra: the library's
+ * views, whose words grew smaller with each view put on the switch).
  *
  * To a screen reader the row is tabs (`tab`), a group of which one is checked
  * (`radio`), or buttons of which one is selected (`button`: where pressing the
@@ -82,6 +100,7 @@ export function Segmented<Value extends string | number>({
   tone = 'strong',
   layout: laid,
   wrap: wraps,
+  scrolls = false,
   disabled = false,
   accessibilityLabel,
   hitSlop,
@@ -109,6 +128,8 @@ export function Segmented<Value extends string | number>({
   tone?: 'strong' | 'quiet';
   layout?: 'fit' | 'fill' | 'stack';
   wrap?: boolean;
+  /** A tray only: on one line, its words at their size, scrolled sideways where there are more than fit. */
+  scrolls?: boolean;
   /** The whole row: shown, and not live. */
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -131,8 +152,32 @@ export function Segmented<Value extends string | number>({
   const size = sized ?? (variant === 'tray' ? 'compact' : 'regular');
   const wrap = wraps ?? variant !== 'tray';
   const compact = size === 'compact';
+  // On the bar along the top of a tab, the face every control there has (`controlFace`): a tray whole, chips each.
+  const onBar = use(InControlBar);
+  // Its words glowing on the page's colour where it is a lens: see `lensHalo`.
+  const halo = useControlHalo();
+  // On the top bar's pane, no glass of its own: a light fill, and a fuller one for the chosen (`OnPane`).
+  const pane = usePaneFace();
   const look =
-    variant === 'tray'
+    onBar && variant === 'tray'
+      ? {
+          row: [compact ? styles.trayCompact : styles.tray, styles.barTray, pane?.face],
+          cell: [layout === 'stack' ? styles.trayStackCell : compact ? styles.trayCompactCell : styles.trayCell, styles.barInner],
+          plate: null,
+          mark: [styles.trayMark, pane?.mark],
+          label: compact ? styles.trayCompactLabel : styles.trayLabel,
+          chosen: styles.trayLabelOn,
+        }
+      : onBar && variant === 'chips'
+        ? {
+            row: compact ? styles.looseCompact : styles.loose,
+            cell: [compact ? styles.chipCompactCell : styles.chipCell, styles.barChip],
+            plate: [styles.barPlate, pane?.face],
+            mark: [styles.barMark, pane?.mark],
+            label: styles.trayLabel,
+            chosen: styles.trayLabelOn,
+          }
+    : variant === 'tray'
       ? {
           row: compact ? styles.trayCompact : styles.tray,
           cell: layout === 'stack' ? styles.trayStackCell : compact ? styles.trayCompactCell : styles.trayCell,
@@ -162,22 +207,46 @@ export function Segmented<Value extends string | number>({
   // A palette of its own, where a screen has one, in place of the theme's.
   const plate = plateStyle ?? look.plate;
   const mark = markStyle ?? look.mark;
-  const rowStyle: StyleProp<ViewStyle> = [look.row, layout === 'stack' ? styles.stack : wrap ? styles.wrap : null, style, disabled && styles.dim];
+  const sliding = scrolls && variant === 'tray';
+  // Whether there is more of the tray to slide to, either way: for its signs (`MoreSigns`).
+  const [more, setMore] = useState({ before: false, after: false });
+  const rowStyle: StyleProp<ViewStyle> = [look.row, layout === 'stack' ? styles.stack : wrap && !sliding ? styles.wrap : null, style, disabled && styles.dim];
+  const barCell = onBar && variant === 'outline' ? styles.barTall : null;
   /*
     The mark and the plates are laid inside the row's border and a choice is
     measured from outside it, so they are taken back by its width; and they
     are rounded as the choices are, whatever a place has made of those.
   */
-  const border = StyleSheet.flatten(rowStyle).borderWidth ?? 0;
+  // Scrolled, they are measured inside what scrolls, which is inside the border already.
+  const border = sliding ? 0 : (StyleSheet.flatten(rowStyle).borderWidth ?? 0);
   const corner = StyleSheet.flatten<ViewStyle>([look.cell, optionStyle]).borderRadius;
   const chosenPlace = value == null ? null : insideBorder(places[String(value)], border);
 
-  return (
-    <View
-      accessibilityRole={role === 'tab' ? 'tablist' : role === 'radio' ? 'radiogroup' : undefined}
-      accessibilityLabel={accessibilityLabel}
-      style={rowStyle}
-      onLayout={onLayout}>
+  /*
+    The chosen one brought to the middle, as far as the tray goes either way:
+    as it is chosen, and as the tray is first laid out with it somewhere past
+    the end. Only brought into sight, one chosen at the edge stood there half
+    seen (26 Nov, Kayra: "what is pressed comes towards the middle").
+  */
+  const scroller = useRef<ScrollView | null>(null);
+  const along = useRef(0);
+  const wide = useRef(0);
+  const [seen, setSeen] = useState(0);
+  const chosenX = chosenPlace?.x ?? null;
+  const chosenWidth = chosenPlace?.width ?? 0;
+  const slideTo = (x: number) => {
+    const to = Math.max(0, Math.min(x, wide.current - seen));
+    if (Math.abs(to - along.current) > 1) scroller.current?.scrollTo({ x: to, animated: !motionReduced() });
+  };
+  useEffect(() => {
+    if (!sliding || chosenX == null || seen === 0) return;
+    slideTo(chosenX + chosenWidth / 2 - seen / 2);
+  }, [sliding, chosenX, chosenWidth, seen]);
+  // A sign at an end pressed: on that way by most of what is in sight, as a page is turned.
+  const slideBy = (way: -1 | 1) => slideTo(along.current + way * seen * SLIDE_SHARE);
+
+  const choices = (
+    <>
       {/*
         The plates under the mark, laid where the choices were measured: the
         mark has to pass over the others on its way, and a plate drawn by the
@@ -196,8 +265,10 @@ export function Segmented<Value extends string | number>({
                   plate,
                   { left: place.x, top: place.y, width: place.width, height: place.height, borderRadius: corner },
                   option.disabled && styles.dim,
-                ]}
-              />
+                ]}>
+                {/* Each chip on a bar that floats a lens of its own: see `ControlLens`. */}
+                {onBar && !pane ? <ControlLens radius={typeof corner === 'number' ? corner : 0} /> : null}
+              </View>
             );
           })
         : null}
@@ -226,7 +297,7 @@ export function Segmented<Value extends string | number>({
             accessibilityState={role === 'radio' ? { checked: on, disabled: off } : { selected: on, disabled: off }}
             disabled={off}
             hitSlop={hitSlop}
-            style={[look.cell, layout === 'fill' && styles.fill, optionStyle, own, option.disabled && styles.dim]}
+            style={[look.cell, barCell, sliding ? styles.sliding : layout === 'fill' && styles.fill, optionStyle, own, option.disabled && styles.dim]}
             onPressIn={onPressIn ? () => onPressIn(option.value) : undefined}
             onPressOut={onPressOut}
             onPress={() => {
@@ -238,11 +309,13 @@ export function Segmented<Value extends string | number>({
               On one line, made smaller to fit where it has to be rather than cut; laid one
               under another there is the width for as many lines as it takes.
             */}
-            {layout === 'stack' ? (
-              <Text style={[look.label, labelStyle, on && look.chosen, on && chosenLabelStyle]}>{option.label}</Text>
+            {option.mark ? (
+              option.mark(StyleSheet.flatten([look.label, on && look.chosen]).color as string)
+            ) : layout === 'stack' ? (
+              <Text style={[look.label, labelStyle, on && look.chosen, on && chosenLabelStyle, halo]}>{option.label}</Text>
             ) : (
               // In the middle of its choice: words made to fit take the whole of the room they are given, and stood at its start.
-              <FittedText style={[look.label, styles.centredWords, labelStyle, on && look.chosen, on && chosenLabelStyle]} numberOfLines={1} minimumFontScale={0.85}>
+              <FittedText style={[look.label, styles.centredWords, labelStyle, on && look.chosen, on && chosenLabelStyle, halo]} numberOfLines={1} minimumFontScale={0.85}>
                 {option.label}
               </FittedText>
             )}
@@ -250,6 +323,39 @@ export function Segmented<Value extends string | number>({
           </Pressable>
         );
       })}
+    </>
+  );
+
+  return (
+    <View
+      accessibilityRole={role === 'tab' ? 'tablist' : role === 'radio' ? 'radiogroup' : undefined}
+      accessibilityLabel={accessibilityLabel}
+      style={rowStyle}
+      onLayout={onLayout}>
+      {/* The tray on a bar that floats a lens: see `ControlLens`. */}
+      {onBar && variant === 'tray' && !pane ? <ControlLens radius={StyleSheet.flatten(styles.barTray).borderRadius as number} /> : null}
+      {sliding ? (
+        <FadingScroll
+          ref={scroller}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.scroll}
+          contentContainerStyle={styles.scrolled}
+          onLayout={(event) => setSeen(event.nativeEvent.layout.width)}
+          onScroll={(event) => {
+            along.current = event.nativeEvent.contentOffset.x;
+          }}
+          onContentSizeChange={(width) => {
+            wide.current = width;
+          }}
+          onMore={setMore}>
+          {choices}
+        </FadingScroll>
+      ) : (
+        choices
+      )}
+      {/* Where there is more of it either way, a faint sign at that end (`MoreSigns`). */}
+      {sliding ? <MoreSigns before={more.before} after={more.after} onBefore={() => slideBy(-1)} onAfter={() => slideBy(1)} textStyle={[look.label, labelStyle]} /> : null}
     </View>
   );
 }
@@ -294,20 +400,34 @@ const useStyles = makeStyles((c) => {
   const edge = Math.max(StyleSheet.hairlineWidth, outlineWidth(c));
   const centred = { alignItems: 'center', justifyContent: 'center' } as const;
   return StyleSheet.create({
+    barTall: { height: CONTROL.height },
+    // The tray on the bar is the face of a control, its choices inside it a corner to match.
+    // Cut to its corner, for the lens it is on a bar that floats (`ControlLens`).
+    /*
+      Not cut to its corner: what cut it was for a lens of its own, which on
+      the pane the bar floats on it has none of, and the cut under a sliding
+      tray's faded end was a dark hair round its far corners (26 Nov, Kayra).
+    */
+    barTray: { ...controlFace(c), padding: CONTROL.inset },
+    barInner: { borderRadius: controlInner(c.radius.control) },
+    // A chip on the bar is one face of its own, marked as a tray's choice is.
+    barChip: { height: CONTROL.height, borderRadius: c.radius.control },
+    barPlate: { ...controlFace(c), overflow: 'hidden' },
+    barMark: controlMark(c),
     /*
       The tray's inner corners are its own less the room round the choices,
       so that the mark sits in it as one rounded shape inside another.
     */
-    tray: { flexDirection: 'row', backgroundColor: c.surface, borderRadius: RADIUS.control, padding: SPACE.xxs, ...outlined(c) },
-    trayCompact: { flexDirection: 'row', backgroundColor: c.surface, borderRadius: RADIUS.control, padding: SPACE.xxs, ...outlined(c) },
+    tray: { flexDirection: 'row', backgroundColor: c.surface, borderRadius: c.radius.control, padding: SPACE.xxs, ...outlined(c) },
+    trayCompact: { flexDirection: 'row', backgroundColor: c.surface, borderRadius: c.radius.control, padding: SPACE.xxs, ...outlined(c) },
     // A finger's height: drawn as a strip of words in a bar, they were some thirty points to aim at.
-    trayCell: { ...centred, minHeight: TOUCH.normal, paddingHorizontal: SPACE.m, borderRadius: RADIUS.control },
+    trayCell: { ...centred, minHeight: TOUCH.normal, paddingHorizontal: SPACE.m, borderRadius: c.radius.control },
     // As small as a legible word, for a switch beside something that wants the room more.
-    trayCompactCell: { ...centred, paddingVertical: SPACE.s, paddingHorizontal: SPACE.m, borderRadius: RADIUS.cover },
-    trayStackCell: { padding: SPACE.m, gap: SPACE.xs, borderRadius: RADIUS.control },
+    trayCompactCell: { ...centred, paddingVertical: SPACE.s, paddingHorizontal: SPACE.m, borderRadius: c.radius.check },
+    trayStackCell: { padding: SPACE.m, gap: SPACE.xs, borderRadius: c.radius.control },
     trayMark: { backgroundColor: c.selected },
-    trayLabel: { color: c.textMuted, fontSize: TYPE.small },
-    trayCompactLabel: { color: c.textMuted, fontSize: TYPE.hint },
+    trayLabel: { color: c.textMuted, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small) },
+    trayCompactLabel: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: lineFor(TYPE.hint) },
     trayLabelOn: { color: c.onSelected, fontWeight: '600' },
 
     loose: { flexDirection: 'row', gap: SPACE.s },
@@ -317,29 +437,33 @@ const useStyles = makeStyles((c) => {
       words do not move as the mark comes and goes.
     */
     centredWords: { textAlign: 'center' },
-    chipCell: { ...centred, minWidth: 40, minHeight: TOUCH.row, paddingHorizontal: SPACE.s, borderRadius: RADIUS.cover, borderWidth: outlineWidth(c) },
-    chipCompactCell: { ...centred, minWidth: 32, paddingHorizontal: SPACE.s, paddingVertical: SPACE.xs, borderRadius: RADIUS.cover, borderWidth: outlineWidth(c) },
+    chipCell: { ...centred, minWidth: 40, minHeight: TOUCH.row, paddingHorizontal: SPACE.s, borderRadius: c.radius.check, borderWidth: outlineWidth(c) },
+    chipCompactCell: { ...centred, minWidth: 32, paddingHorizontal: SPACE.s, paddingVertical: SPACE.xs, borderRadius: c.radius.check, borderWidth: outlineWidth(c) },
     chipPlate: { backgroundColor: c.surfaceRaised, ...outlined(c) },
     chipMark: { backgroundColor: c.primary, ...outlined(c, c.primary) },
-    chipLabel: { color: c.textSecondary, fontSize: TYPE.small, fontVariant: ['tabular-nums'] },
+    chipLabel: { color: c.textSecondary, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small), fontVariant: ['tabular-nums'] },
     chipLabelOn: { color: c.onPrimary, fontWeight: '600' },
     chipQuietPlate: { backgroundColor: c.surface, ...outlined(c) },
     chipQuietMark: { backgroundColor: c.selected, ...outlined(c, c.selected) },
-    chipQuietLabel: { color: c.textMuted, fontSize: TYPE.small, fontVariant: ['tabular-nums'] },
+    chipQuietLabel: { color: c.textMuted, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small), fontVariant: ['tabular-nums'] },
     chipQuietLabelOn: { color: c.onSelected, fontWeight: '600' },
 
-    outlineCell: { ...centred, paddingHorizontal: SPACE.l, paddingVertical: SPACE.s, borderRadius: RADIUS.pill, borderWidth: edge },
-    outlineCompactCell: { ...centred, paddingHorizontal: SPACE.m, paddingVertical: SPACE.s, borderRadius: RADIUS.pill, borderWidth: edge },
+    outlineCell: { ...centred, paddingHorizontal: SPACE.l, paddingVertical: SPACE.s, borderRadius: c.radius.pill, borderWidth: edge },
+    outlineCompactCell: { ...centred, paddingHorizontal: SPACE.m, paddingVertical: SPACE.s, borderRadius: c.radius.pill, borderWidth: edge },
     outlinePlate: { borderWidth: edge, borderColor: c.borderStrong },
     // Ringed in the accent itself where there are outlines, since the fill is the accent held back
     // and is not far from the card it is on.
     outlineMark: { borderWidth: edge, backgroundColor: c.accentMuted, borderColor: c.accentMuted, ...outlined(c, c.accent) },
-    outlineLabel: { color: c.textSecondary, fontSize: TYPE.small },
+    outlineLabel: { color: c.textSecondary, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small) },
     outlineLabelOn: { color: c.text, fontWeight: '600' },
 
     wrap: { flexWrap: 'wrap' },
     stack: { flexDirection: 'column' },
     fill: { flex: 1, minWidth: 0 },
+    // In a tray that scrolls: as wide as its words at the least, sharing what is left over while they all fit.
+    sliding: { flexGrow: 1, flexShrink: 0 },
+    scroll: { flex: 1 },
+    scrolled: { flexGrow: 1 },
     plate: { position: 'absolute' },
     bare: { backgroundColor: 'transparent', borderColor: 'transparent' },
     hint: { color: c.textFaint, fontSize: TYPE.hint, lineHeight: LEADING.small },

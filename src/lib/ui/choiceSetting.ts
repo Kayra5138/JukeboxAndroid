@@ -8,7 +8,13 @@ import { createStore } from './store';
  * `switchSetting` is for one that is on or off: [byDefault] until it has
  * been chosen, and again for anything written that is not one of [all].
  */
-export function choiceSetting<T extends string>(key: string, all: readonly T[], byDefault: T) {
+export function choiceSetting<T extends string>(
+  key: string,
+  all: readonly T[],
+  byDefault: T,
+  /** What was kept under [key] before it was this choice, and the choice each means: a switch's `true` and `false`. */
+  before?: Readonly<Record<string, T>>
+) {
   const chosen = createStore<T>(byDefault);
   let read = false;
   const current = (): T => {
@@ -18,6 +24,7 @@ export function choiceSetting<T extends string>(key: string, all: readonly T[], 
       try {
         const kept = readSetting(key);
         if (kept != null && (all as readonly string[]).includes(kept)) chosen.set(kept as T);
+        else if (kept != null && before?.[kept] != null) chosen.set(before[kept]);
       } catch {
         // A database that will not open has bigger news than this. As it would be anyway.
       }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LEADING, RADIUS, SPACE, TYPE, CARD_GAP } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE, CARD_GAP } from '../../lib/theme/measures';
 import { ScreenState } from '../ScreenState';
 import { SectionLabel } from '../settings/rows';
 import { offerUndo } from '../../lib/ui/undo';
@@ -574,7 +574,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     lineHeight: 19,
     marginTop: SPACE.m,
     padding: SPACE.m,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     backgroundColor: c.surface,
     ...outlined(c),
   },

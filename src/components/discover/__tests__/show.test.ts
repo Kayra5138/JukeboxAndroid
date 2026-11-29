@@ -18,6 +18,7 @@ const song = (more: Partial<DiscoverEntryView> = {}): DiscoverEntryView => ({
   id: 'recording-1',
   title: 'Alison',
   artist: 'Slowdive',
+  release: null,
   coverUrl: 'https://coverartarchive.org/release/r/1-250.jpg',
   durationSec: 232,
   why: { kind: 'new', seeds: ['Ride'], tags: ['shoegaze'], text: 'Like Ride · shoegaze' },

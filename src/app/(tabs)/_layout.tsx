@@ -3,17 +3,18 @@ import { Tabs } from 'expo-router';
 import { Animated, StyleSheet, View } from 'react-native';
 import { InnerScreen, ScreenContext } from 'react-native-screens';
 import { SettingsIcon, LibraryIcon, ListsIcon, SearchIcon } from '../../components/Icons';
-import { TabArea } from '../../components/Frosted';
+import { BarGlass, TabArea } from '../../components/Frosted';
 import { railWidth, TabBar } from '../../components/TabBar';
-import { NowPlayingBar } from '../../components/NowPlayingBar';
+import { BesidePlayer, NowPlayingBar } from '../../components/NowPlayingBar';
 import { useSheetOpen } from '../../lib/theme/Veil';
 import { BarsOver } from '../../components/UnderBars';
 import { useT } from '../../lib/i18n/index';
 import { useUpdateOffer } from '../../lib/support/updateStore';
 import { makeStyles, outlineWidth, useColours } from '../../lib/theme/index';
-import { RADIUS, SPACE } from '../../lib/theme/measures';
+import { SPACE } from '../../lib/theme/measures';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLandscape } from '../../lib/ui/layout';
+import { useFloats } from '../../lib/ui/floatingBars';
 
 export default function MainTabs() {
   const landscape = useLandscape();
@@ -110,6 +111,7 @@ export default function MainTabs() {
     {landscape ? (
       // A view down the page round it, for it to be as tall as the tabs and no wider than itself.
       <View>
+        <BesidePlayer />
         <NowPlayingBar column veiled={sheet} />
       </View>
     ) : null}
@@ -136,15 +138,28 @@ function TopStrip({ children }: { children: ReactNode }) {
   const landscape = useLandscape();
   const insets = useSafeAreaInsets();
   const styles = useStyles();
-  if (!landscape || insets.top <= 0) return children;
+  // The rail floating, there is no frame for the strip to be part of: the page's picture runs on up under the clock.
+  const floats = useFloats().tabs;
+  const shown = landscape && insets.top > 0;
+  /*
+    The same views round the pages upright and sideways, the strip only
+    drawn or not and the room told them only changed: handed back bare
+    upright and wrapped sideways, every tab was a different tree at each
+    turn of the phone and made again from nothing, the library back at its
+    top (28 Nov, Kayra).
+  */
   return (
     <View style={styles.framed}>
-      <View style={[styles.strip, { height: insets.top }]}>
-        {/* Over the rail it is the rail, with no line between; over the pages, a line along its foot as the rail has down its side. */}
-        <View style={{ width: railWidth(insets.left) }} />
-        <View style={styles.stripOverPages} />
-      </View>
-      <SafeAreaInsetsContext value={{ ...insets, top: UNDER_STRIP }}>{children}</SafeAreaInsetsContext>
+      {shown ? (
+        <View style={[styles.strip, { height: insets.top }]}>
+          {/* The frame's back, the rail's and the panel's (`BarGlass`), where there is a frame for it to be part of. */}
+          {floats ? null : <BarGlass over={false} />}
+          {/* Over the rail it is the rail, with no line between; over the pages, a line along its foot as the rail has down its side. */}
+          <View style={{ width: railWidth(insets.left, floats) }} />
+          <View style={floats ? null : styles.stripOverPages} />
+        </View>
+      ) : null}
+      <SafeAreaInsetsContext value={shown ? { ...insets, top: UNDER_STRIP } : insets}>{children}</SafeAreaInsetsContext>
     </View>
   );
 }
@@ -205,7 +220,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   upright: { flex: 1 },
   sideways: { flex: 1, flexDirection: 'row' },
   framed: { flex: 1 },
-  strip: { flexDirection: 'row', backgroundColor: c.bar },
+  strip: { flexDirection: 'row' },
   stripOverPages: {
     flex: 1,
     borderBottomWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
@@ -218,7 +233,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     right: -3,
     width: 9,
     height: 9,
-    borderRadius: RADIUS.check,
+    borderRadius: c.radius.check,
     backgroundColor: c.accent,
     borderWidth: 1.5,
     borderColor: c.bar,

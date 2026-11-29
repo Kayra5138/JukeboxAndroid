@@ -319,6 +319,8 @@ export const library = {
     asideWith: { label: 'Set aside with others', hint: 'With its album, artist, folder or a tag: brought back from Set aside' },
     favoriteAdd: { label: "Add to Favorites", hint: "The list the heart fills, newest first" },
     favoriteRemove: { label: "Remove from Favorites", hint: "Out of the list the heart fills" },
+    takeOutQueue: { label: 'Remove from queue', hint: 'Out of what is playing next' },
+    takeOutList: { label: 'Remove from this list', hint: 'The song stays in your library' },
     tiles: { label: 'Play piano tiles', hint: 'Keys falling in time with this record' },
     details: {
       label: 'View & edit details',

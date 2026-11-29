@@ -9,9 +9,10 @@ import {
   useState,
   type Ref,
 } from 'react';
-import { LEADING, TYPE, SPACE, RADIUS } from '../lib/theme/measures';
+import { coverAtStep, LEADING, SPACE, TYPE } from '../lib/theme/measures';
 import { Image } from './Picture';
 import { PixelRatio, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Faded } from './Faded';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import { useT } from '../lib/i18n/index';
@@ -20,8 +21,8 @@ import { thumbOf, useThumb } from '../lib/media/thumbs';
 import type { Album } from '../lib/media/albums';
 import { laid, makeStyles, useColours } from '../lib/theme/index';
 import { useHoldsCurrent } from '../lib/player/current';
-import { PlayingIcon } from './Icons';
-import { withAlpha } from '../lib/theme/colour';
+import { PlayingMark } from './PlayingMark';
+import { scene } from '../lib/theme/effects';
 import { haptic } from '../lib/ui/haptics';
 import Animated, {
   cancelAnimation,
@@ -827,6 +828,11 @@ export function CoverFlow({
     fingers go, and left there. Still the rack, flicked and turned as ever,
     only smaller and more of it either side.
   */
+  // Each step of the pinch, out to the far records and back, felt as a slider's stop is (28 Nov).
+  const goWide = (on: boolean) => {
+    haptic('notches', 'tick');
+    setWide(on);
+  };
   const pinch = Gesture.Pinch()
     .onStart(() => {
       pinchedFrom.set(distance.get());
@@ -834,7 +840,7 @@ export function CoverFlow({
     .onUpdate((event) => {
       const next = Math.min(1, Math.max(FAR_MOST, pinchedFrom.get() * event.scale));
       distance.set(next);
-      if (next < FAR_WIDE && !wide) runOnJS(setWide)(true);
+      if (next < FAR_WIDE && !wide) runOnJS(goWide)(true);
     })
     .onEnd(() => {
       // Nearly as it stands: as it stands.
@@ -845,7 +851,7 @@ export function CoverFlow({
   useAnimatedReaction(
     () => distance.value >= 0.999,
     (near, was) => {
-      if (near && was === false) runOnJS(setWide)(false);
+      if (near && was === false) runOnJS(goWide)(false);
     }
   );
 
@@ -1131,7 +1137,7 @@ export function CoverFlow({
         <View style={[styles.caption, { height: captionHeight(fontScale) }]} pointerEvents="box-none">
           {/* Its name leads to the record's page and whoever it is by to theirs; the rest of the caption lets a finger through to the rack. */}
           <View style={styles.nameLine} pointerEvents="box-none">
-            {playingHere ? <PlayingIcon size={13} color={ink.accent} /> : null}
+            {playingHere ? <PlayingMark size={13} color={ink.accent} /> : null}
             <Text style={[styles.name, styles.nameShrinks]} numberOfLines={1}>
               <AlbumLink name={current.name} albumKey={current.key} />
             </Text>
@@ -1311,14 +1317,18 @@ const Card = memo(function Card({
  */
 const KEPT = 'memory-disk';
 
+/** How much of the picture the reflection shows at its top, the sleeve's edge: it fades to none at its foot. */
+const MIRROR_FROM = 0.45;
+
+
 /**
  * A sleeve reflected off whatever it is standing on.
  *
- * The fade is one gradient into the colour it stands on, drawn by React
- * Native itself. It was six bands of that colour, each fainter than the one
- * below it: six views a record, some four hundred in a rack seen from far off,
- * and six of the many things the phone drew at every frame of a flick for
- * each record in sight.
+ * The picture itself fades, in a layer of the phone's own (`FadeView.kt`),
+ * where it was a gradient of the colour it stands on laid over it, and before
+ * that six bands of it: six views a record, some four hundred in a rack seen
+ * from far off. One view, and the layer drawn again only when its picture
+ * changes, not as the record moves.
  */
 function Mirror({ uri, size }: { uri: string | null; size: number }) {
   const styles = useStyles();
@@ -1334,23 +1344,31 @@ function Mirror({ uri, size }: { uri: string | null; size: number }) {
         picture's view is drawn whole aside and then faded, which for every
         sleeve in the rack at every frame was most of what the rack cost.
       */}
+      {/*
+        Fading into whatever the record stands on, the page's picture as well
+        as its colour, by a view of the phone's own (`FadeView.kt`): a colour
+        laid over it was a box of that colour where the page is a picture
+        (26 Nov, Kayra). As big as the whole picture, cut short by the mirror
+        round it: as tall as the mirror, the picture was laid out in that
+        height and rounded at its foot as well.
+      */}
       {uri ? (
-        <View style={{ width: size, height: size, opacity: 0.28 }}>
+        <Faded from={MIRROR_FROM} to={0} till={MIRROR} style={{ width: size, height: size }}>
           <Image
             source={{ uri }}
-            style={[{ width: size, height: size }, { transform: [{ scaleY: -1 }] }]}
+            style={[{ width: size, height: size }, styles.mirrored, { transform: [{ scaleY: -1 }] }]}
             contentFit="cover"
             cachePolicy={KEPT}
           />
-        </View>
+        </Faded>
       ) : null}
-      <View style={styles.fade} />
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  stage: { flex: 1, backgroundColor: c.bg },
+  // On the page as every screen is (`scene`): its picture, in a theme that has one, rather than its flat colour over it (26 Nov, Kayra).
+  stage: { flex: 1, ...scene(c) },
   // One record's place, in the middle of the frame: the fan puts it out from there.
   berth: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', justifyContent: 'center', padding: SPACE.xl },
@@ -1360,7 +1378,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   // Flat, as the stage is: the sleeves stand in front of one another, and
   // one of glass would show the next through it until its picture came.
   face: {
-    borderRadius: RADIUS.check,
+    borderRadius: coverAtStep(c.radius, 5),
     overflow: 'hidden',
     backgroundColor: laid(c.surface, c.bg),
   },
@@ -1370,18 +1388,8 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   // Sits against the sleeve, in the card's own transformed space, so it leans
   // and recedes with it.
   mirror: { position: 'absolute', overflow: 'hidden' },
-  // The stage's own colour, since what a reflection fades into is whatever
-  // it is standing on.
-  fade: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    // As faint at the top as the first of the bands it was, and as strong at the foot as the last.
-    experimental_backgroundImage: `linear-gradient(180deg, ${withAlpha(c.bg, 0.1)} 8%, ${withAlpha(c.bg, 0.95)} 92%)`,
-  },
-
+  // Rounded as the sleeve is (`face`), so that its corners are in the reflection too, at every step of roundness.
+  mirrored: { borderRadius: coverAtStep(c.radius, 5) },
   caption: {
     position: 'absolute',
     left: 0,

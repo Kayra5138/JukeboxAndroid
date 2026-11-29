@@ -263,6 +263,8 @@ export const library: Strings['library'] = {
     asideWith: { label: 'Mit anderen beiseitegelegt', hint: 'Mit Album, Künstler, Ordner oder Tag: unter „Beiseitegelegt“ zurückholen' },
     favoriteAdd: { label: "Zu Favoriten hinzufügen", hint: "Die Liste, die das Herz füllt, Neueste zuerst" },
     favoriteRemove: { label: "Aus Favoriten entfernen", hint: "Aus der Liste, die das Herz füllt" },
+    takeOutQueue: { label: 'Aus der Warteschlange entfernen', hint: 'Aus dem, was als Nächstes läuft' },
+    takeOutList: { label: 'Aus dieser Liste entfernen', hint: 'Der Titel bleibt in deiner Bibliothek' },
     tiles: { label: 'Piano Tiles spielen', hint: 'Tasten fallen im Takt dieses Titels' },
     details: {
       label: 'Details ansehen & bearbeiten',

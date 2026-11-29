@@ -3,8 +3,6 @@ import { useFocusEffect } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { CardRow, GroupedCardListPage, useChoosing } from '../../../components/CardList';
-import { NumberStepper } from '../../../components/NumberStepper';
-import { useRows, SwitchRow, SectionLabel } from '../../../components/settings/rows';
 import { useTrackMenu } from '../../../components/useTrackMenu';
 import { useT } from '../../../lib/i18n/index';
 import { mergeSongs } from '../../../lib/identity/index';
@@ -13,12 +11,10 @@ import { useCopies } from '../../../lib/library/copiesStore';
 import { useLibrary } from '../../../lib/library/useLibrary';
 import type { EnrichedTrack } from '../../../lib/media/enriched';
 import { libraryRoot } from '../../../lib/media/library';
-import { autoDelete, setAutoDelete, type AutoDelete } from '../../../lib/space/auto';
+import { AutoDeleteSettings } from '../../../components/space/AutoDeleteSettings';
 import {
-  AUTO_MONTHS_RANGE,
   bytesFreed,
   freeUpCandidates,
-  LONG_AGO_MONTHS,
   type Candidate,
   type CopyGroup,
   type Listening,
@@ -26,7 +22,7 @@ import {
 import { readListening, readLists, type ListsOf } from '../../../lib/space/read';
 import { isTape } from '../../../lib/tapes/tape';
 import { makeStyles } from '../../../lib/theme/index';
-import { DISABLED, LEADING, TYPE } from '../../../lib/theme/measures';
+import { LEADING, TYPE } from '../../../lib/theme/measures';
 import { tell } from '../../../lib/ui/undo';
 
 const NO_TRACKS: EnrichedTrack[] = [];
@@ -46,15 +42,6 @@ function listsNow(): Map<string, ListsOf> {
     return readLists();
   } catch {
     return new Map();
-  }
-}
-
-/** The deleting by itself as it is set, or off where the settings cannot be read. */
-function autoNow(): AutoDelete {
-  try {
-    return autoDelete();
-  } catch {
-    return { on: false, months: LONG_AGO_MONTHS, favorites: false, lists: false };
   }
 }
 
@@ -101,7 +88,6 @@ export default function FreeSpaceScreen() {
   const t = useT();
   const said = t.space;
   const styles = useStyles();
-  const rows = useRows();
   const library = useLibrary();
   const tracks = library.kind === 'library' ? library.tracks : NO_TRACKS;
   const copyGroups = useCopies();
@@ -110,14 +96,12 @@ export default function FreeSpaceScreen() {
   const [listening, setListening] = useState(() => listeningNow());
   const [lists, setLists] = useState(() => listsNow());
   const [root, setRoot] = useState(() => rootNow());
-  const [auto, setAuto] = useState(() => autoNow());
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
     setListening(listeningNow());
     setLists(listsNow());
     setRoot(rootNow());
-    setAuto(autoNow());
   }, []);
   // Read again each time the screen is come back to, but not as it first opens, when the lines above have just read it all.
   const opened = useRef(false);
@@ -179,11 +163,6 @@ export default function FreeSpaceScreen() {
     load();
   };
 
-  const change = (next: Partial<AutoDelete>) => {
-    setAutoDelete(next);
-    setAuto((before) => ({ ...before, ...next }));
-  };
-
   /** Why a song is here, in words. */
   const why = (candidate: Candidate): string => {
     const heard = candidate.listening;
@@ -228,48 +207,8 @@ export default function FreeSpaceScreen() {
       openHint={said.showHint}
       choosing={choosing}
       header={
-        // The deleting by itself first, its details shown faded while it is off, so what it would do is there to read.
-        <View>
-          <SectionLabel after={false}>{said.auto.heading}</SectionLabel>
-          <View style={rows.card}>
-            <SwitchRow
-              title={said.auto.title}
-              hint={auto.on ? said.auto.after(auto.months) : said.auto.off}
-              value={auto.on}
-              onChange={(on) => change({ on })}
-            />
-            <View style={[!auto.on && styles.faded]} pointerEvents={auto.on ? 'auto' : 'none'}>
-              <View style={rows.rule} />
-              <View style={rows.row}>
-                <View style={rows.line}>
-                  <Text style={rows.title}>{said.auto.months}</Text>
-                  <NumberStepper
-                    name={said.auto.months}
-                    range={AUTO_MONTHS_RANGE}
-                    value={auto.months}
-                    label={said.auto.monthCount}
-                    disabled={!auto.on}
-                    onChange={(months) => change({ months })}
-                  />
-                </View>
-              </View>
-              <View style={rows.rule} />
-              <SwitchRow
-                title={said.auto.favorites}
-                value={auto.favorites}
-                onChange={(favorites) => change({ favorites })}
-                disabled={!auto.on}
-              />
-              <View style={rows.rule} />
-              <SwitchRow
-                title={said.auto.lists}
-                value={auto.lists}
-                onChange={(on) => change({ lists: on })}
-                disabled={!auto.on}
-              />
-            </View>
-          </View>
-        </View>
+        // The deleting by itself first, the same card as on Settings' page of storage.
+        <AutoDeleteSettings />
       }
       renderRow={(candidate) => {
         const track = byId.get(candidate.id);
@@ -305,6 +244,5 @@ export default function FreeSpaceScreen() {
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
     lists: { color: c.accent, fontSize: TYPE.hint, lineHeight: LEADING.hint },
-    faded: { opacity: DISABLED },
   })
 );

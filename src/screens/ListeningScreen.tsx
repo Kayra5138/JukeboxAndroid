@@ -1,11 +1,12 @@
-import { TabTitle, usePageRoom } from '../components/Page';
-import { CARD_GAP, RADIUS, SPACE, TOUCH, TYPE } from '../lib/theme/measures';
+import { usePageRoom } from '../components/Page';
+import { TopBar, useTopBar } from '../components/TopBar';
+import { CARD_GAP, SPACE, TOUCH, TYPE } from '../lib/theme/measures';
 import { WithNowPlaying } from '../components/NowPlayingBar';
 import { FittedText } from '../components/FittedText';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BlurArea, ClockGlass, GlassScene } from '../components/Frosted';
+import { BlurArea, GlassScene } from '../components/Frosted';
 import { Pressable } from '../components/Pressable';
 import { Segmented } from '../components/Segmented';
 
@@ -102,6 +103,8 @@ export default function StatsScreen() {
   const landscape = useLandscape();
   // The skeleton of the page a tab opens on: see `usePageRoom`.
   const room = usePageRoom({ root: true });
+  // The bar along the top: see `TopBar`.
+  const bar = useTopBar();
   const t = useT();
   const c = useColours();
   const styles = useStyles();
@@ -306,41 +309,47 @@ export default function StatsScreen() {
 
   return (
     <WithNowPlaying style={styles.screen}>
-    {/* The page an area the glass behind the clock blurs: see `ClockGlass`. */}
-    <GlassScene>
-    <BlurArea style={styles.fill}>
-    <ScrollView
-      {...backUp}
-      // The skeleton of a tab's own page (`usePageRoom`).
-      contentContainerStyle={[styles.content, room]}>
-      <TabTitle title={t.nav.stats} />
-      {/* Tabs, to a screen reader, and the open one says so: to the eye it is
-          only the one the mark is on. */}
+    {/* The page an area the bar over it blurs, in a theme of glass: see `TopBar`. */}
+    <GlassScene scene={bar.scene}>
+    {/*
+      The period and which of it, on the bar along the top, held there while
+      the page scrolls under it, as the lists' and Settings' are (24 Nov,
+      Kayra): the page's own name no longer over them.
+    */}
+    <TopBar bar={bar}>
+      {/* Tabs, to a screen reader, and the open one says so: to the eye it is only the one the mark is on. */}
       <Segmented
         role="tab"
         hitSlop={2}
-        style={[styles.periods, period === 'all' && styles.periodsAlone]}
+        layout="fill"
+        // Past what fits, run on sideways at their size, with the signs that there is more, as the library's views do (27 Nov, Kayra).
+        scrolls
         options={PERIODS.map((entry) => ({ value: entry.id, label: t.stats.period.labels[entry.id] }))}
         value={period}
         onChange={choose}
       />
-
-      {/* All time is read one way, and has no second row. */}
+      {/*
+        All time is read one way, and has no second row. A tray as the one
+        over it is, its mark sliding from choice to choice the same way (24 Nov,
+        Kayra): chips beside a tray read as two kinds of control.
+      */}
       {period !== 'all' ? (
         <Segmented
           role="button"
-          variant="chips"
-          tone="quiet"
-          layout="fill"
-          wrap={false}
           hitSlop={2}
-          style={styles.readings}
-          optionStyle={styles.reading}
+          layout="fill"
+          scrolls
           options={WHICH.map((entry) => ({ value: entry, label: t.stats.period.which[period][entry] }))}
           value={which}
           onChange={read}
         />
       ) : null}
+    </TopBar>
+    <BlurArea style={styles.fill}>
+    <ScrollView
+      {...backUp}
+      // The skeleton of a tab's own page (`usePageRoom`), under the bar.
+      contentContainerStyle={[styles.content, room, { paddingTop: bar.room }]}>
 
       {/* Sideways the headline and the chart sit beside each other: the screen
           is half as tall, and stacking them puts the chart below the fold. */}
@@ -513,7 +522,6 @@ export default function StatsScreen() {
       />
     </ScrollView>
     </BlurArea>
-    <ClockGlass />
     </GlassScene>
     </WithNowPlaying>
   );
@@ -679,15 +687,6 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   content: { gap: SPACE.xs },
   fill: { flex: 1 },
 
-  periods: { marginBottom: SPACE.s },
-
-  // The second question, asked more quietly than the first: which day, which
-  // week. Chips and not another tray, so that the two rows are not mistaken
-  // for one control with ten choices; a finger's height, as the tray's are.
-  readings: { marginBottom: SPACE.l },
-  reading: { minHeight: TOUCH.normal },
-  // All time has no second row, and keeps the room the row would have left under it.
-  periodsAlone: { marginBottom: SPACE.l },
 
   wide: { flexDirection: 'row', gap: CARD_GAP, alignItems: 'flex-start' },
   wideSide: { flex: 1, minWidth: 0 },
@@ -716,7 +715,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     flexGrow: 1,
     flexBasis: '22%',
     backgroundColor: c.surface,
-    borderRadius: RADIUS.card,
+    borderRadius: c.radius.card,
     paddingVertical: SPACE.m,
     paddingHorizontal: SPACE.m,
     gap: SPACE.xxs,

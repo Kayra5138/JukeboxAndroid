@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LEADING, SPACE, TYPE } from '../lib/theme/measures';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Busy } from './Busy';
-import { Dialog } from './Dialog';
+import { CardScroll, Dialog } from './Dialog';
 import { CardAnswers } from './CardAnswers';
+import { useAnnounce } from '../lib/ui/announce';
 
 import {
   forecast,
@@ -101,15 +102,27 @@ export function WriteFilesSheet({
   }, [stage, onClose]);
 
   const left = plan.wrongFormat + plan.playing;
+  // Said as it comes, how it went: the card's heading, which a screen reader is not otherwise told of.
+  useAnnounce(stage.at === 'done' ? summarise(stage.outcomes, t) : null);
 
   return (
-    // A card over the page, short of the bars: see `Dialog`.
-    <Dialog visible={visible} onClose={close}>
+    // A card over the page, short of the bars, its heading the card's own at each step (`Dialog`).
+    <Dialog
+      visible={visible}
+      onClose={close}
+      title={
+        stage.at === 'asking'
+          ? plan.willWrite > 0
+            ? said.heading(plan.willWrite)
+            : said.noneHeading
+          : stage.at === 'writing'
+            ? said.writing
+            : summarise(stage.outcomes, t)
+      }
+      // Put away by its cross where there is only something to read: nothing to write, or what was written.
+      crossed={stage.at === 'done' || (stage.at === 'asking' && plan.willWrite === 0)}>
           {stage.at === 'asking' ? (
             <>
-              <Text style={styles.heading} accessibilityRole="header">
-                {plan.willWrite > 0 ? said.heading(plan.willWrite) : said.noneHeading}
-              </Text>
               <Text style={styles.body}>
                 {plan.willWrite > 0 ? said.body(plan.willWrite) : said.noneBody}
               </Text>
@@ -121,22 +134,19 @@ export function WriteFilesSheet({
                   {stage.note}
                 </Text>
               ) : null}
-              <CardAnswers
-                answers={[
-                  { label: plan.willWrite > 0 ? t.common.cancel : t.common.close, kind: 'quiet', onPress: close },
-                  ...(plan.willWrite > 0
-                    ? [{ label: said.confirm, accessibilityLabel: said.confirmLabel(plan.willWrite), onPress: () => void start() }]
-                    : []),
-                ]}
-              />
+              {plan.willWrite > 0 ? (
+                <CardAnswers
+                  answers={[
+                    { label: t.common.cancel, kind: 'quiet', onPress: close },
+                    { label: said.confirm, accessibilityLabel: said.confirmLabel(plan.willWrite), onPress: () => void start() },
+                  ]}
+                />
+              ) : null}
             </>
           ) : null}
 
           {stage.at === 'writing' ? (
             <>
-              <Text style={styles.heading} accessibilityRole="header">
-                {said.writing}
-              </Text>
               <View
                 style={styles.progress}
                 accessible
@@ -176,15 +186,12 @@ export function WriteFilesSheet({
 
           {stage.at === 'done' ? (
             <>
-              <Text style={styles.heading} accessibilityRole="header" accessibilityLiveRegion="polite">
-                {summarise(stage.outcomes, t)}
-              </Text>
               {stage.outcomes.length < tracks.length ? (
                 <Text style={styles.aside}>
                   {said.stoppedShort(tracks.length - stage.outcomes.length)}
                 </Text>
               ) : null}
-              <ScrollView style={styles.results} contentContainerStyle={styles.resultsContent}>
+              <CardScroll contentStyle={styles.resultsContent}>
                 {stage.outcomes.map((entry) => (
                   <View key={entry.id} style={styles.result} accessible>
                     <Text style={styles.resultTitle} numberOfLines={1}>
@@ -202,8 +209,7 @@ export function WriteFilesSheet({
                     </Text>
                   </View>
                 ))}
-              </ScrollView>
-              <CardAnswers answers={[{ label: t.common.done, onPress: close }]} />
+              </CardScroll>
             </>
           ) : null}
     </Dialog>
@@ -211,13 +217,11 @@ export function WriteFilesSheet({
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  heading: { color: c.text, fontSize: TYPE.body, fontWeight: '600' },
   body: { color: c.textSecondary, fontSize: TYPE.small, lineHeight: LEADING.small },
   aside: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.hint },
   progress: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m },
   track: { height: 4, borderRadius: 2, backgroundColor: c.borderStrong, overflow: 'hidden' },
   fill: { height: 4, backgroundColor: c.text },
-  results: { flexGrow: 0 },
   resultsContent: { gap: SPACE.m },
   result: { gap: SPACE.xxs },
   resultTitle: { color: c.text, fontSize: TYPE.small },

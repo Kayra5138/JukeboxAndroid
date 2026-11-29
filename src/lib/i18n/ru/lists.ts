@@ -5,7 +5,7 @@ import type { Strings } from '../en/index.ts';
 const tracks = (count: number) => counted(count, 'трек', 'трека', 'треков');
 
 export const lists: Strings['lists'] = {
-  favorites: { name: "Избранное", kept: "Избранное нельзя удалить. Его можно переименовать, очистить или скрыть в Настройки → Плеер." },
+  favorites: { name: "Избранное", kept: "Избранное нельзя удалить. Его можно переименовать, очистить или скрыть в Настройки → Списки." },
   naming: {
     heading: 'Название плейлиста',
     placeholder: 'Название',
@@ -18,12 +18,40 @@ export const lists: Strings['lists'] = {
     empty: 'Пока пусто. Плейлист — это порядок, который выбираешь ты, а как раз его теги и не умеют хранить.',
     followingTag: (count, tag) => `${tracks(count)} · по тегу «${tag}»`,
     fromListening: 'По твоим прослушиваниям',
-    discover: 'Открытия',
-    discoverHint: 'Музыка, которой у тебя нет, по тому, что ты слушаешь',
     count: (count) => counted(count, 'список', 'списка', 'списков'),
     more: 'Ещё',
     files: 'Файлы плейлистов',
     yours: 'Твои списки',
+    /** Over the lists pinned to the head of the tab. */
+    pinned: 'Закреплённые',
+    /** Over the plus on the bar at the top of the tab, as the order's name is over the order. */
+    newShort: 'Новый',
+    /** Where the lists made from listening would be, before there is listening enough for any. */
+    heardEmpty: 'Списки из прослушанного появятся по мере прослушивания.',
+    /** What a screen reader calls the hold on a list's row, which opens its menu. */
+    listMenu: 'Действия со списком',
+    /** The box the round search button opens over the lists, and what it says when nothing matches. */
+    search: 'Искать списки',
+    noMatch: 'Нет списка с таким названием',
+    /** Said when a list is to be made of the queue and there is nothing in it. */
+    queueEmpty: 'Очередь пуста',
+    /** The plus at the top of the tab: every way a list is made. */
+    new: {
+      heading: 'Новый список',
+      list: { label: 'Пустой список', detail: 'Треки добавляются вручную' },
+      smart: { label: 'Умный список', detail: 'Заполняется сам по правилам' },
+      tag: { label: 'Из тега', detail: 'Всё с одним тегом' },
+      queue: { label: 'Из очереди', detail: 'То, что играет сейчас, как список' },
+      importFiles: { label: 'Импорт плейлистов…', detail: 'Из других плееров и сервисов' },
+    },
+    /** Over the bar along the foot while lists are ticked. */
+    chosen: (count: number) => `Выбрано: ${format.number(count)}`,
+    /** What the button over the lists says they are in, short; read out whole; and what pressing it does. */
+    order: {
+      short: { played: 'Недавние', name: 'А–Я', made: 'Новые', songs: 'Треки', length: 'Длина', manual: 'Своё' },
+      spoken: { played: 'По последнему прослушиванию', name: 'По названию', made: 'По дате создания', songs: 'По числу треков', length: 'По длительности', manual: 'В своём порядке' },
+      hint: 'Меняет порядок твоих списков',
+    },
     showAll: (count) => `Показать все (${format.number(count)})`,
     showFewer: 'Свернуть',
     shuffleList: (list) => `Перемешать «${list}»`,
@@ -41,11 +69,38 @@ export const lists: Strings['lists'] = {
     },
   },
 
+  /** What can be done to a list from the tab, held or by its dots. */
+  menu: {
+    select: { label: 'Выбрать', hint: 'Затем отметить другие, чтобы объединить, экспортировать или удалить' },
+    copy: { label: 'Сделать копию', hint: 'Новый список с теми же треками или теми же правилами' },
+    copyName: (name: string) => `${name} (копия)`,
+    merge: 'Объединить',
+    mergeHeading: 'Название объединённого списка',
+    merged: (count: number, name: string) => `Объединено в «${name}»: ${format.number(count)}`,
+    deleteMany: (count: number) => `Удалить списки (${format.number(count)})?`,
+    deleted: (count: number) => `Удалено списков: ${format.number(count)}`,
+  },
+
   auto: {
     mostPlayed: { name: 'Чаще всего', hint: 'То, к чему ты возвращаешься снова и снова' },
+    recentlyPlayed: { name: 'Недавно слушали', hint: 'То, что звучало последним' },
     recentlyFound: { name: 'Новое в этом месяце', hint: 'Впервые прозвучало с начала месяца' },
+    neverPlayed: { name: 'Ни разу не слушали', hint: 'В твоей медиатеке, но ещё не звучали' },
     forgotten: { name: 'Забытое', hint: 'Когда-то звучало часто, а последние полгода — нет' },
     skipped: { name: 'Чаще пропускаешь', hint: 'То, что ты раз за разом переключаешь' },
+    thisHour: { name: 'В это время', hint: 'Что звучит в это время дня' },
+    morning: { name: 'Утро', hint: 'Что звучит по утрам' },
+    evening: { name: 'Вечер', hint: 'Что звучит по вечерам' },
+    night: { name: 'Ночь', hint: 'Что звучит поздней ночью' },
+    weekend: { name: 'Выходные', hint: 'Что звучит по субботам и воскресеньям' },
+    recentlyAdded: { name: 'Недавно добавленные', hint: 'Самое новое в медиатеке' },
+    downloaded: { name: 'Скачанное', hint: 'Пришедшее с YouTube и из «Открытий»' },
+    lastYearThisMonth: { name: 'Год назад', hint: 'Что звучало в этом месяце год назад' },
+    thisYear: { name: 'Этот год', hint: 'Самое слушаемое с января' },
+    notLately: { name: 'Давно не звучало', hint: 'Часто звучало до прошлого месяца' },
+    neverSkipped: { name: 'Без пропусков', hint: 'Каждый раз дослушано до конца' },
+    heardOnce: { name: 'Один раз', hint: 'Прозвучало один раз и больше нет' },
+    lovedRarely: { name: 'Любимое, но редкое', hint: 'В избранном, но почти не звучит' },
   },
 
   picker: {
@@ -79,6 +134,9 @@ export const lists: Strings['lists'] = {
 
     addTracks: 'Добавить треки',
     cover: 'Обложка',
+    /** Pinning the list to the head of the Lists tab, and taking it off there. */
+    pin: 'Закрепить',
+    unpin: 'Открепить',
     deleteList: 'Удалить плейлист',
 
     albums: 'Альбомы',

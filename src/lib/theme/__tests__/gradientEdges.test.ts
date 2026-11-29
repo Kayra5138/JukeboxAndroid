@@ -20,8 +20,8 @@ const SIDES = ['borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borde
 
 const palettes: { name: string; colours: Palette }[] = [
   ...THEMES.map((theme) => ({ name: theme.id, colours: theme.colours })),
-  { name: 'cover glass, made', colours: auroraColours(['#2a4d8f', '#c0392b', '#f1c40f']) },
-  { name: 'cover glass light, made', colours: auroraLightColours(['#2a4d8f', '#c0392b', '#f1c40f']) },
+  { name: 'cover glass, made', colours: auroraColours([{ hue: 260, chroma: 0.12, weight: 0.5 }, { hue: 25, chroma: 0.18, weight: 0.3 }, { hue: 95, chroma: 0.16, weight: 0.2 }]) },
+  { name: 'cover glass light, made', colours: auroraLightColours([{ hue: 260, chroma: 0.12, weight: 0.5 }, { hue: 25, chroma: 0.18, weight: 0.3 }, { hue: 95, chroma: 0.16, weight: 0.2 }]) },
 ];
 
 function sidesGiven(name: string, style: object | null) {

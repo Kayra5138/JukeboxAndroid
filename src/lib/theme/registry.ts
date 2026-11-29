@@ -4,12 +4,14 @@ import { auroraLight } from './themes/auroraLight.ts';
 import { black } from './themes/black.ts';
 import { contrast } from './themes/contrast.ts';
 import { cover } from './themes/cover.ts';
+import { coverLight } from './themes/coverLight.ts';
 import { custom } from './themes/custom.ts';
 import { dark } from './themes/dark.ts';
 import { dusk } from './themes/dusk.ts';
 import { forest } from './themes/forest.ts';
 import { frost } from './themes/frost.ts';
 import { sundown } from './themes/sundown.ts';
+import { dorfic } from './themes/dorfic.ts';
 import { glass } from './themes/glass.ts';
 import { ice } from './themes/ice.ts';
 import { lavender } from './themes/lavender.ts';
@@ -48,6 +50,7 @@ export const THEMES = [
   mint,
   lavender,
   peach,
+  coverLight,
   black,
   midnight,
   forest,
@@ -64,6 +67,7 @@ export const THEMES = [
   aurora,
   auroraLight,
   sundown,
+  dorfic,
 ] as const satisfies readonly Theme[];
 
 export type ThemeId = (typeof THEMES)[number]['id'];
@@ -99,8 +103,8 @@ export const systemThemes = createStore<SystemThemes>({ light: SYSTEM_LIGHT, dar
 
 export const DEFAULT_THEME_CHOICE: ThemeChoice = 'system';
 
-/** The groups the picker lays the themes out in, in its order. */
-export const THEME_GROUPS = ['basic', 'light', 'dark', 'effects', 'special'] as const satisfies readonly ThemeGroup[];
+/** The shelves the themes are laid out on, in their order. */
+export const THEME_GROUPS = ['flatLight', 'flatDark', 'glassLight', 'glassDark', 'special'] as const satisfies readonly ThemeGroup[];
 
 export function themeOf(id: ThemeId): Theme {
   return THEMES.find((theme) => theme.id === id) ?? dark;
@@ -112,7 +116,7 @@ export function themeChoiceFrom(stored: string | null): ThemeChoice {
 }
 
 /** What is known when nothing has been found out: a dark phone, silent, from before Android 12, with no colours chosen. */
-export const NOTHING_AROUND: Surroundings = { scheme: 'dark', cover: null, system: null, custom: null };
+export const NOTHING_AROUND: Surroundings = { scheme: 'dark', cover: null, coverHues: null, system: null, custom: null };
 
 /**
  * The last thing each worked-out theme was worked out to, and from what.
@@ -138,6 +142,7 @@ function inSurroundings(theme: Theme, around: Surroundings): Theme {
     last &&
     last.around.scheme === around.scheme &&
     last.around.cover === around.cover &&
+    last.around.coverHues === around.coverHues &&
     last.around.system === around.system &&
     last.around.custom === around.custom
   ) {
@@ -181,6 +186,7 @@ export function resolveTheme(
   return inSurroundings(theme, {
     scheme,
     cover: theme.dynamic.needs.includes('cover') ? around.cover : null,
+    coverHues: theme.dynamic.needs.includes('cover') ? (around.coverHues ?? null) : null,
     system: theme.dynamic.needs.includes('system') ? around.system : null,
     custom: theme.dynamic.needs.includes('custom') ? around.custom : null,
   });

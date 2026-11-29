@@ -4,22 +4,19 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../settings/Find';
 
 import { Pressable } from '../Pressable';
-import { CategoryRow, SwitchRow, LinkRow, Chevron } from '../settings/rows';
+import { SwitchRow, LinkRow, Chevron } from '../settings/rows';
 import { useT } from '../../lib/i18n/index';
 import { makeStyles, usePressed } from '../../lib/theme/index';
 import { setDownloadsButtonWanted, useDownloadsButtonWanted } from '../../lib/ui/downloadsButton';
 import { useDownloads } from '../../lib/youtube/DownloadsProvider';
-import { setExtractorCheckWanted, useExtractor } from '../../lib/youtube/extractorState';
-import { downloads } from '../../lib/youtube/native';
 import { tallyOf } from '../../lib/youtube/queueView';
 
 /**
  * The rows Settings has about downloads and about Discover, whose songs are
  * downloads too: the way into the downloads' screen, which says beside its
  * name how the queue stands, the switch for the button that floats over the
- * app, the way into Discover's settings, and the switch for the look the app
- * makes by itself for a newer yt-dlp — which says under it what that look
- * sends, and is not there on a build of the phone's side that cannot make it.
+ * app, and the way into Discover's settings. The look for a newer yt-dlp is
+ * on About, with the look for a newer Jukebox (`UpdateChecks`).
  *
  * Here and not written into the page because of that first row. The queue
  * is read again every second while anything is being fetched, and whatever
@@ -32,7 +29,6 @@ import { tallyOf } from '../../lib/youtube/queueView';
 export function DownloadsSettings() {
   const { all, paused } = useDownloads();
   const floating = useDownloadsButtonWanted();
-  const looking = useExtractor().wanted;
   const t = useT();
   const styles = useStyles();
   const pressed = usePressed();
@@ -76,41 +72,22 @@ export function DownloadsSettings() {
         hint={t.settings.discover.note}
         href="/discover-settings"
       />
-      {downloads?.extractorLatestAsync ? (
-        <>
-          <View style={styles.rule} />
-          <SwitchRow
-            title={t.settings.downloads.check.title}
-            hint={t.settings.downloads.check.note}
-            value={looking}
-            onChange={setExtractorCheckWanted}
-          />
-        </>
-      ) : null}
     </>
   );
 }
 
 /**
- * The row on the Settings tab that opens the page those rows are on.
- *
- * It says how the queue stands when there is anything in it, as the row for
- * the downloads does, and what the page holds when there is not. By itself
- * for the reason above: the tab is not to be drawn again each second for it.
+ * The row on the Settings tab that opens the page those rows are on, in the
+ * card of its heading: it says how the queue stands when there is anything
+ * in it. By itself for the reason above: the tab is not to be drawn again
+ * each second for it.
  */
 export function DownloadsCategory() {
   const { all, paused } = useDownloads();
   const t = useT();
   const tally = tallyOf(all);
   const state = t.downloads.short(tally.underWay, tally.waiting, paused);
-  return (
-    <CategoryRow
-      href="/settings-downloads"
-      title={t.settings.sections.downloads}
-      note={t.settings.categories.downloads}
-      value={state || undefined}
-    />
-  );
+  return <LinkRow title={t.settings.sections.downloads} value={state || undefined} href="/settings-downloads" />;
 }
 
 const useStyles = makeStyles((c) =>

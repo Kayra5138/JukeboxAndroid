@@ -47,3 +47,27 @@ export function drawn(pool: readonly ThemeId[], last: ThemeChoice, random: () =>
   const others = pool.length > 1 ? pool.filter((theme) => theme !== last) : pool;
   return others[Math.min(others.length - 1, Math.floor(random() * others.length))] ?? null;
 }
+
+/**
+ * The themes a draw is made from, as Look & feel ticks them (28 Nov, Kayra):
+ * one list where the theme is chosen outright, and one for each side where it
+ * follows the phone, ticked while that side is being chosen for. A theme may
+ * be on both sides' lists.
+ */
+export type Pools = { any: readonly ThemeId[]; light: readonly ThemeId[]; dark: readonly ThemeId[] };
+
+/**
+ * A draw for each side of the pair following the phone, from that side's
+ * list: a side whose list is empty keeps the theme it has. Each side's draw is
+ * another than the one it had, where there is another to be had.
+ */
+export function drawnPair(
+  pools: Pools,
+  pair: { light: ThemeId; dark: ThemeId },
+  random: () => number
+): { light: ThemeId; dark: ThemeId } {
+  return {
+    light: drawn(pools.light, pair.light, random) ?? pair.light,
+    dark: drawn(pools.dark, pair.dark, random) ?? pair.dark,
+  };
+}

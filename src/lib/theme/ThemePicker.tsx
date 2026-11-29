@@ -2,12 +2,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../../components/Pressable';
 
 import { finishOf, page } from './effects';
+import { atStep, ROUND } from './measures';
+import { MoonIcon, PencilIcon, SunIcon, TickIcon } from '../../components/Icons';
 import {
   chooseTheme,
   makeStyles,
+  outlined,
+  useColours,
   usePressed,
   useThemeOffers,
   type Palette,
+  type ThemeOffer,
   type ThemeChoice,
   type ThemeGroup,
 } from './index';
@@ -15,11 +20,11 @@ import { useT, type Strings } from '../i18n/index';
 import { haptic } from '../ui/haptics';
 
 /** The heading over each group. The first has none: it is the app as it comes. */
-const HEADINGS: Record<ThemeGroup, keyof Strings['themes'] | null> = {
-  basic: null,
-  light: 'lightGroup',
-  dark: 'darkGroup',
-  effects: 'effectsGroup',
+const HEADINGS: Record<ThemeGroup, keyof Strings['themes']> = {
+  flatLight: 'flatLightGroup',
+  flatDark: 'flatDarkGroup',
+  glassLight: 'glassLightGroup',
+  glassDark: 'glassDarkGroup',
   special: 'specialGroup',
 };
 
@@ -60,12 +65,11 @@ export function ThemePicker({
   onPick?: (theme: ThemeChoice) => void;
   /** The one marked is the answer to a question of one, as a light or dark theme to follow the phone with is: a tap picks, and is not felt as a box unticked. */
   one?: boolean;
-  /** The choices to offer, where not all of them. */
+  /** The choices to offer, where not all of them. Following the phone is offered only where it is one of these: the first start. */
   only?: readonly ThemeChoice[];
 } = {}) {
   const t = useT();
   const styles = useStyles();
-  const pressed = usePressed();
   const offers = useThemeOffers();
   const { chosen } = offers;
   const groups = only
@@ -74,56 +78,133 @@ export function ThemePicker({
         .filter((entry) => entry.offers.length > 0)
     : offers.groups;
   const many = marked !== undefined;
+  const tile = (offer: ThemeOffer) => {
+    const on = many ? marked.includes(offer.id) : offer.id === chosen;
+    return (
+      <ThemeTile
+        key={offer.id}
+        offer={offer}
+        on={on}
+        role={many ? 'checkbox' : 'radio'}
+        onPress={() => {
+          if (many && !one) haptic('choices', on ? 'toggleOff' : 'toggleOn');
+          else if (!on) haptic('choices', 'click');
+          (onPick ?? chooseTheme)(offer.id);
+        }}
+      />
+    );
+  };
 
   return (
     <View style={styles.picker}>
-      {groups.map(({ group, offers }) => {
-        const heading = HEADINGS[group];
-        return (
-          <View key={group} style={styles.group}>
-            {heading ? <Text style={styles.heading}>{t.themes[heading]}</Text> : null}
-            {/* The glass is blurred afresh with every frame of whatever moves behind it, where the rest are flat colour: said, so that it is chosen knowing. */}
-            {group === 'effects' ? <Text style={styles.note}>{t.themes.effectsNote}</Text> : null}
-            {/*
-              One choice among all of them, for choosing the theme, and said
-              so: each group is a set of radio buttons to a screen reader,
-              with the one in use checked.
-            */}
-            <View style={styles.tiles} accessibilityRole={many ? undefined : 'radiogroup'}>
-              {offers.map((offer) => {
-                if (many && offer.id === 'system') return null;
-                const on = many ? marked.includes(offer.id) : offer.id === chosen;
-                return (
-                  <Pressable
-                    android_ripple={pressed}
-                    key={offer.id}
-                    accessibilityRole={many ? 'checkbox' : 'radio'}
-                    accessibilityLabel={t.themes[offer.nameKey]}
-                    accessibilityState={{ checked: on }}
-                    style={styles.tile}
-                    onPress={() => {
-                      if (many && !one) haptic('choices', on ? 'toggleOff' : 'toggleOn');
-                      else if (!on) haptic('choices', 'click');
-                      (onPick ?? chooseTheme)(offer.id);
-                    }}>
-                    <View style={[styles.ring, on && styles.ringOn]}>
-                      <View style={styles.swatch}>
-                        {offer.samples.map((sample) => (
-                          <Sample key={sample.id} colours={sample.colours} />
-                        ))}
-                      </View>
-                    </View>
-                    <Text style={[styles.name, on && styles.nameOn]} numberOfLines={2}>
-                      {t.themes[offer.nameKey]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+      {only?.includes('system') && !many ? <View style={styles.tiles}>{tile(offers.system)}</View> : null}
+      {groups.map(({ group, offers }) => (
+        <View key={group} style={styles.group}>
+          <Text style={styles.heading}>{t.themes[HEADINGS[group]]}</Text>
+          {/* The glass is blurred afresh with every frame of whatever moves behind it, where the rest are flat colour: said, so that it is chosen knowing. */}
+          {GLASSY.has(group) ? <Text style={styles.note}>{t.themes.effectsNote}</Text> : null}
+          {/*
+            One choice among all of them, for choosing the theme, and said
+            so: each group is a set of radio buttons to a screen reader,
+            with the one in use checked.
+          */}
+          <View style={styles.tiles} accessibilityRole={many ? undefined : 'radiogroup'}>
+            {offers.map(tile)}
           </View>
-        );
-      })}
+        </View>
+      ))}
     </View>
+  );
+}
+
+/** The shelves of glass, which carry a word on what glass costs. */
+export const GLASSY: ReadonlySet<ThemeGroup> = new Set(['glassLight', 'glassDark']);
+
+/** The heading over each shelf. */
+export const HEADINGS_OF = (group: ThemeGroup): keyof Strings['themes'] => HEADINGS[group];
+
+/**
+ * One theme as a tile: a small picture of it with its name under it, as the
+ * picker and the shelves in Look & feel lay them out (28 Nov, Kayra). The
+ * ring says it is the one chosen; [side] marks it as the theme of the
+ * phone's light mode or dark one, or both, where the theme follows the phone;
+ * [ticked], where the draw's themes are being ticked, is a box in its top
+ * right corner; [onEdit], the Custom theme's, a pencil in its top left.
+ */
+export function ThemeTile({
+  offer,
+  on,
+  side,
+  ticked,
+  role = 'radio',
+  onPress,
+  onLongPress,
+  onPressOut,
+  onEdit,
+}: {
+  offer: ThemeOffer;
+  on: boolean;
+  side?: { light: boolean; dark: boolean };
+  ticked?: boolean;
+  role?: 'radio' | 'checkbox';
+  onPress: () => void;
+  onLongPress?: () => void;
+  onPressOut?: () => void;
+  onEdit?: () => void;
+}) {
+  const t = useT();
+  const c = useColours();
+  const styles = useStyles();
+  const pressed = usePressed();
+  const name = t.themes[offer.nameKey];
+  const used = [side?.light ? t.settings.theme.follow.used.light : null, side?.dark ? t.settings.theme.follow.used.dark : null]
+    .filter(Boolean)
+    .join(', ');
+  return (
+    <Pressable
+      android_ripple={pressed}
+      accessibilityRole={ticked !== undefined ? 'checkbox' : role}
+      accessibilityLabel={used ? `${name}, ${used}` : name}
+      accessibilityState={{ checked: ticked ?? on }}
+      style={styles.tile}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      onPressOut={onPressOut}
+      delayLongPress={350}>
+      <View style={[styles.ring, on && styles.ringOn]}>
+        <View style={styles.swatch}>
+          {offer.samples.map((sample) => (
+            <Sample key={sample.id} colours={sample.colours} />
+          ))}
+        </View>
+        {/* Which side of the phone's light and dark it is the theme for: a sun, a moon, or both. */}
+        {side && (side.light || side.dark) ? (
+          <View style={styles.sides} pointerEvents="none">
+            {side.light ? <SunIcon size={12} color={c.onAccent} /> : null}
+            {side.dark ? <MoonIcon size={12} color={c.onAccent} /> : null}
+          </View>
+        ) : null}
+        {ticked !== undefined ? (
+          <View style={[styles.tick, ticked && styles.tickOn]} pointerEvents="none">
+            {ticked ? <TickIcon size={12} color={c.onAccent} /> : null}
+          </View>
+        ) : null}
+      </View>
+      {onEdit ? (
+        <Pressable
+          android_ripple={{ ...pressed, borderless: true, radius: 16 }}
+          accessibilityRole="button"
+          accessibilityLabel={t.settings.theme.edit}
+          hitSlop={8}
+          style={styles.edit}
+          onPress={onEdit}>
+          <PencilIcon size={14} color={c.text} />
+        </Pressable>
+      ) : null}
+      <Text style={[styles.name, on && styles.nameOn]} numberOfLines={2}>
+        {name}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -139,9 +220,11 @@ export function ThemePicker({
  * sheen.
  */
 function Sample({ colours }: { colours: Palette }) {
+  // Its card's corner the app's at the step of roundness chosen, so that the samples show that too.
+  const corner = atStep(useColours().radius, 5);
   return (
     <View style={[sample.page, page(colours)]}>
-      <View style={[sample.card, { backgroundColor: colours.surface, borderColor: colours.border }, finishOf(colours, StyleSheet.hairlineWidth)]}>
+      <View style={[sample.card, { borderRadius: corner, backgroundColor: colours.surface, borderColor: colours.border }, finishOf(colours, StyleSheet.hairlineWidth)]}>
         <View style={sample.lines}>
           <View style={[sample.line, { backgroundColor: colours.text }]} />
           <View style={[sample.lineShort, { backgroundColor: colours.textMuted }]} />
@@ -159,7 +242,6 @@ const sample = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderRadius: 5,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 5,
     paddingVertical: 6,
@@ -188,7 +270,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     rather than over it: the picture is another theme's colours, and a ring
     in this theme's accent laid on those could vanish against any of them.
   */
-  ring: { borderRadius: 12, borderWidth: 2, borderColor: 'transparent', padding: 2 },
+  ring: { borderRadius: atStep(c.radius, 12), borderWidth: 2, borderColor: 'transparent', padding: 2 },
   ringOn: { borderColor: c.accent },
   /*
     An edge of its own, in this theme's colours: a sample whose page is the
@@ -197,11 +279,16 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   swatch: {
     flexDirection: 'row',
     height: 50,
-    borderRadius: 8,
+    borderRadius: atStep(c.radius, 8),
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.borderStrong,
   },
   name: { color: c.textSecondary, fontSize: 12.5, lineHeight: 16, marginLeft: 3 },
   nameOn: { color: c.text, fontWeight: '600' },
+  // The marks over the picture, each in a corner of its own: the sides at the foot, the box at the top right, the pencil at the top left.
+  sides: { position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', gap: 2, paddingHorizontal: 4, paddingVertical: 2, borderRadius: ROUND, backgroundColor: c.accent },
+  tick: { position: 'absolute', right: 6, top: 6, width: 18, height: 18, borderRadius: c.radius.check, borderWidth: 1.5, borderColor: c.onAccent, backgroundColor: '#00000040', alignItems: 'center', justifyContent: 'center' },
+  tickOn: { backgroundColor: c.accent, borderColor: c.accent },
+  edit: { position: 'absolute', left: 6, top: 6, width: 26, height: 26, borderRadius: ROUND, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceRaised, ...outlined(c) },
 }));

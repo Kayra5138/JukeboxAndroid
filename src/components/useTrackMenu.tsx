@@ -1,10 +1,9 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { useInTab } from './Floating';
 import JukeboxAudio from '../../modules/jukebox-audio/index';
 import { useRouter } from 'expo-router';
 
 import { PlaylistPicker } from './PlaylistPicker';
-import { TrackMenu, type TrackAction } from './TrackMenu';
+import { TrackMenu, type TakeOut, type TrackAction } from './TrackMenu';
 import { setAside } from '../lib/library/setAside';
 import { albumKey } from '../lib/media/albums';
 import { deleteTracks } from '../lib/media/remove';
@@ -12,7 +11,6 @@ import { queueNow } from '../lib/player/current';
 import { isFavorite, setFavorite } from '../lib/playlists/favorites';
 import { usePlayerActions } from '../lib/player/PlayerProvider';
 import type { Track } from '../lib/types';
-import { useBack } from '../lib/ui/back';
 import { haptic } from '../lib/ui/haptics';
 import { keepListened } from '../lib/listen/index';
 import { withoutTapes } from '../lib/tapes/tape';
@@ -65,7 +63,8 @@ export function useTrackMenu({
   /** What a track says of itself, for the top of its menu (`MenuHeader` [about]): a podcast episode's summary. */
   aboutOf?: (track: Track) => string | null;
 } = {}): {
-  open: (track: Track, hidden?: readonly TrackAction[]) => void;
+  /** [takeOut]: an entry that takes it out of the queue or the list it was held in (`TakeOut`). */
+  open: (track: Track, hidden?: readonly TrackAction[], takeOut?: TakeOut) => void;
   /** Does what an entry of the menu does, with the menu not having been opened: for a screen with another way to it. */
   run: (action: TrackAction, track: Track) => void;
   /** [favorites]: Favorites offered among the lists, for a selection, which has no heart to press. */
@@ -78,16 +77,10 @@ export function useTrackMenu({
    */
   erase: (trackIds: string[], beforeForgetting?: () => void) => Promise<boolean>;
   element: ReactNode;
-  /**
-   * True while the list picker is up. It is drawn in the screen and not in a
-   * window of its own, so it is the screen that knows what it was laid over
-   * and has to put that out of focus; the menu itself says so for the window.
-   */
-  veiled: boolean;
 } {
   const router = useRouter();
   const { playNext, addToQueue, playQueue, removeFromQueue } = usePlayerActions();
-  const [menu, setMenu] = useState<{ track: Track; hidden?: readonly TrackAction[] } | null>(
+  const [menu, setMenu] = useState<{ track: Track; hidden?: readonly TrackAction[]; takeOut?: TakeOut } | null>(
     null
   );
   const [addingTo, setAddingTo] = useState<string[] | null>(null);
@@ -103,7 +96,7 @@ export function useTrackMenu({
 
   // Stable, because rows are memoised and are handed this directly.
   const open = useCallback(
-    (track: Track, hidden?: readonly TrackAction[]) => setMenu({ track, hidden }),
+    (track: Track, hidden?: readonly TrackAction[], takeOut?: TakeOut) => setMenu({ track, hidden, takeOut }),
     []
   );
   const close = useCallback(() => setMenu(null), []);
@@ -154,19 +147,27 @@ export function useTrackMenu({
       setMenu(null);
       // Spelled out rather than built from `action`: a menu entry that is not a
       // route is then a type error here instead of a dead end at the tap.
-      if (action === 'playNext') void playNext(track);
+      // Into the queue: something asked for that has been done, as everywhere a song goes into it (28 Nov).
+      if (action === 'playNext') {
+        haptic('results', 'confirm');
+        void playNext(track);
+      }
       else if (action === 'keepListened') {
         void keepListened(track.id).then((kept) => {
           haptic('results', kept ? 'confirm' : 'reject');
           if (kept) hooks.current.onChanged?.();
         });
       }
-      else if (action === 'addToQueue') void addToQueue(track);
+      else if (action === 'addToQueue') {
+        haptic('results', 'confirm');
+        void addToQueue(track);
+      }
       else if (action === 'playSimilar') void playQueue([track], 0, { similar: true });
       else if (action === 'playOnly') void playQueue([track], 0);
       else if (action === 'delete') {
         void erase([track.id]).then((gone) => {
-          if (gone) haptic('results', 'confirm');
+          // Files gone from the phone, which nothing brings back: felt with weight (28 Nov, Kayra).
+          if (gone) haptic('results', 'heavy');
         });
       }
       else if (action === 'addToPlaylist') {
@@ -182,7 +183,8 @@ export function useTrackMenu({
       else if (action === 'favorite') {
         const on = !isFavorite(track.id);
         setFavorite(track.id, on);
-        haptic('results', on ? 'confirm' : 'toggleOff');
+        // A favourite is a switch, as the heart is.
+        haptic('results', on ? 'toggleOn' : 'toggleOff');
       }
       else if (action === 'tiles') {
         // The name goes with it. The game shows what it is about to play before
@@ -237,18 +239,6 @@ export function useTrackMenu({
     [addToQueue, erase, playNext, playQueue, router]
   );
 
-  /*
-    The menu is a window of its own and the back button is its to answer. The
-    picker is not: it is drawn in the screen, so a press would go to whatever
-    is listening underneath — the record open over the rack, the player — and
-    close that with the picker still standing on it.
-
-    Listened for only while the picker is up, which also puts this after the
-    screen's own listener; the last one registered is the first one asked.
-  */
-  // In a tab the picker is a page of its own (`MenuPage`), which Back closes as any page.
-  const inTab = useInTab();
-  useBack(addingTo != null && !inTab, () => setAddingTo(null));
 
   const element = (
     <>
@@ -256,6 +246,7 @@ export function useTrackMenu({
         track={menu?.track ?? null}
         hidden={menu?.hidden}
         about={menu && aboutOf ? aboutOf(menu.track) : null}
+        takeOut={menu?.takeOut}
         onSelect={run}
         onClose={close}
       />
@@ -274,5 +265,5 @@ export function useTrackMenu({
     </>
   );
 
-  return { open, run, addToList, erase, element, veiled: addingTo != null && !inTab };
+  return { open, run, addToList, erase, element };
 }

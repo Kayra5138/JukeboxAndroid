@@ -33,7 +33,9 @@ import { dividerAt, queueIndex, queueMove, shownIndex } from '../lib/player/auto
 import { indexAfterMove, indexAfterRemove, rowShift } from '../lib/player/queue';
 import { useCurrentId } from '../lib/player/current';
 import { laid, makeStyles, outlined, useColours, withAlpha } from '../lib/theme/index';
-import { RADIUS, ROW_COVER_COMPACT, SPACE } from '../lib/theme/measures';
+import { useRemoveButtonShown, type CrossPlace } from '../lib/ui/removeButton';
+import { SwipeRow } from './SwipeRow';
+import { ROW_COVER_COMPACT, SPACE } from '../lib/theme/measures';
 import { glassOf } from '../lib/theme/Veil';
 import { PressRing, type PressRingFor } from './PressMenu';
 import { announce } from '../lib/ui/announce';
@@ -80,10 +82,12 @@ const QueueRow = memo(function QueueRow({
   onLift,
   onMenu,
   onRemove,
+  crossIn,
   onStep,
   first,
   last,
 }: {
+  crossIn: CrossPlace;
   track: Track;
   index: number;
   playing: boolean;
@@ -103,6 +107,7 @@ const QueueRow = memo(function QueueRow({
 }) {
   const artwork = useTrackArtwork(track);
   const t = useT();
+  const c = useColours();
   const styles = useStyles();
   // A part of a tape says whether it was heard, or how much of it is left: see `lib/tapes`.
   const place = useTapePlace(track.id);
@@ -134,8 +139,10 @@ const QueueRow = memo(function QueueRow({
         if (event) onLift(index, event.nativeEvent.pageY);
       }
     : undefined;
+  // The cross only where it is wanted (`removeButton.ts`); the row swiped to the left takes the song out either way.
+  const cross = useRemoveButtonShown(crossIn);
 
-  return (
+  const row = (
     <MediaRow
       size="compact"
       lead={<Artwork uri={artwork} size={ROW_COVER_COMPACT} />}
@@ -168,14 +175,12 @@ const QueueRow = memo(function QueueRow({
             that does nothing and a handle that will not lift are two promises
             the screen cannot keep.
           */}
-          {onRemove ? (
+          {onRemove && cross ? (
             <RowControl
               // Named with the track: every row has one of these, and "remove" alone does not say what from.
               accessibilityLabel={t.player.queue.remove(track.title)}
-              onPress={() => {
-                haptic('holds', 'tick');
-                onRemove(index);
-              }}>
+              // Felt where it is taken out (`takeOutOfQueue`), whichever way it was asked for.
+              onPress={() => onRemove(index)}>
               <Text style={styles.removeLabel}>×</Text>
             </RowControl>
           ) : null}
@@ -193,6 +198,21 @@ const QueueRow = memo(function QueueRow({
         </>
       }
     />
+  );
+  if (!onRemove) return row;
+  return (
+    <SwipeRow
+      // Not while it is in the hand: that is a drag up or down, and the row is somewhere else.
+      enabled={!lifted}
+      // To the left, in the colour of a thing let go, as a song is turned away in Discover (24 Nov, Kayra).
+      right={{
+        label: t.common.remove,
+        colour: c.dangerSoft,
+        tint: c.danger,
+        onAct: () => onRemove(index),
+      }}>
+      {row}
+    </SwipeRow>
   );
 });
 
@@ -327,6 +347,7 @@ export function QueueList({
   header,
   footer,
   plate = false,
+  crossIn = 'lists',
   divider,
   inset = 0,
   foot = 0,
@@ -357,6 +378,8 @@ export function QueueList({
   footer?: ReactNode;
   /** Stand the rows on a plate, where screens are glass: see `PlateContext`. Nothing in any other theme. */
   plate?: boolean;
+  /** Which setting says whether the rows have their cross: the player's queue's or the lists' (`removeButton.ts`). */
+  crossIn?: CrossPlace;
   /**
    * A heading drawn above the row at queue position `at`, the height of a
    * row: the songs picked to keep the music going. Every position handed back
@@ -871,6 +894,7 @@ export function QueueList({
                 last={position === queue.length - 1}
                 onMenu={onLongPress ? menu : undefined}
                 onRemove={onRemove ? remove : undefined}
+                crossIn={crossIn}
               />
             );
             const held = ring ? (
@@ -917,6 +941,7 @@ export function QueueList({
             playing={marksPlaying ? rows[from]?.id === playingId : queueIndex(from, shownDivider) === currentIndex}
             lifted
             onPress={nothing}
+            crossIn={crossIn}
           />
         </Animated.View>
       ) : null}
@@ -943,8 +968,8 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     marginHorizontal: SPACE.s,
     backgroundColor: withAlpha(laid(c.surfaceRaised, c.bg), 0.66),
   },
-  plateTop: { borderTopLeftRadius: RADIUS.card, borderTopRightRadius: RADIUS.card },
-  plateFoot: { borderBottomLeftRadius: RADIUS.card, borderBottomRightRadius: RADIUS.card },
+  plateTop: { borderTopLeftRadius: c.radius.card, borderTopRightRadius: c.radius.card },
+  plateFoot: { borderBottomLeftRadius: c.radius.card, borderBottomRightRadius: c.radius.card },
   // Its line, coloured on the sides it is drawn on and no other.
   plateEdge: {
     position: 'absolute',
@@ -958,14 +983,14 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     borderLeftWidth: StyleSheet.hairlineWidth,
     borderRightWidth: StyleSheet.hairlineWidth,
   },
-  plateEdgeTop: { borderTopLeftRadius: RADIUS.card, borderTopRightRadius: RADIUS.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.borderStrong },
-  plateEdgeFoot: { borderBottomLeftRadius: RADIUS.card, borderBottomRightRadius: RADIUS.card, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.borderStrong },
+  plateEdgeTop: { borderTopLeftRadius: c.radius.card, borderTopRightRadius: c.radius.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.borderStrong },
+  plateEdgeFoot: { borderBottomLeftRadius: c.radius.card, borderBottomRightRadius: c.radius.card, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.borderStrong },
   /*
     One flat colour, whatever the theme writes its surfaces in. The rows it is
     carried over go on sliding about underneath, and through a fill of glass
     every one of them would be read through the row in the hand.
   */
-  rowLifted: { backgroundColor: laid(c.surfaceRaised, c.bg), borderRadius: RADIUS.control, ...outlined(c) },
+  rowLifted: { backgroundColor: laid(c.surfaceRaised, c.bg), borderRadius: c.radius.control, ...outlined(c) },
   removeLabel: { color: c.textFaint, fontSize: 18, lineHeight: 20 },
   grip: { color: c.textDisabled, fontSize: 18 },
 }));

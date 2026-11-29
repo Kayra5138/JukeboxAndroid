@@ -64,6 +64,14 @@ export function setHaptics(next: HapticSettings): void {
   writeSetting(SETTINGS.haptics, JSON.stringify(next));
 }
 
+/** When anything was last felt, and how soon after it a menu opening is not. */
+let lastFelt = 0;
+const MENU_QUIET_MS = 400;
+
+/** When a step or a stop was last felt, and how soon another may be: twelve a second. */
+let lastStep = 0;
+const STEP_GAP_MS = 83;
+
 /**
  * A [feel] of [group], if that group is felt; at the strength chosen, and
  * not at all where the phone's touch feedback is off. Never throws, never
@@ -74,6 +82,25 @@ export function haptic(group: HapticGroup, feel: Feel): void {
   try {
     const settings = current();
     if (!feels(settings, group)) return;
+    const now = Date.now();
+    /*
+      A menu or a card opening is felt only where nothing was felt just
+      before it: one opened by holding something has been felt as the hold,
+      and a second buzz on its heels is one too many (28 Nov).
+    */
+    if (group === 'menus' && now - lastFelt < MENU_QUIET_MS) return;
+    /*
+      What comes many times a second -- a letter passed on the fast scroller,
+      a column of a chart, a record of the flow, a row stepped over in a
+      drag -- at most twelve times a second, all of them together (28 Nov,
+      Kayra): unchecked a finger run along them was a buzz, and a drag could
+      ask some twenty-five a second.
+    */
+    if (group === 'notches' || feel === 'step') {
+      if (now - lastStep < STEP_GAP_MS) return;
+      lastStep = now;
+    }
+    lastFelt = now;
     if (JukeboxAudio.feel) JukeboxAudio.feel(feel, settings.strength);
     else if (feel === 'heavy') JukeboxAudio.thump?.();
     else JukeboxAudio.tick?.();

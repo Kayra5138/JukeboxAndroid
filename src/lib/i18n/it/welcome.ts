@@ -33,12 +33,12 @@ export const welcome: Strings['welcome'] = {
       heading: 'Scegli un aspetto',
       note: 'Toccane uno per provarlo.',
       more:
-        'Altri temi, e quali due usare quando si segue il sistema, sono in Impostazioni → Aspetto e tatto.',
+        'Altri temi, e quali due usare quando si segue il sistema, sono in Impostazioni → Tema.',
     },
     views: {
       heading: 'Cosa mostra la libreria',
       note: 'I modi di guardare la tua musica, come un selettore sopra la libreria. Attiva quelli che vuoi.',
-      more: 'Puoi cambiarli quando vuoi in Impostazioni → Aspetto e tatto.',
+      more: 'Puoi cambiarli quando vuoi in Impostazioni → Libreria.',
     },
     discover: {
       heading: 'Scopri',

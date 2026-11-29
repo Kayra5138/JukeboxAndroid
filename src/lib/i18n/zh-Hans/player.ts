@@ -4,6 +4,8 @@ import type { Strings } from '../en/index.ts';
 export const player: Strings['player'] = {
   bar: {
     opensPlayer: '打开播放器',
+    /** While the bar is pulled to set the volume: how loud, as a share. */
+    volume: (share: string) => `音量 ${share}`,
     upNext: (title: string) => `下一首：${title}`,
     lastInQueue: '队列中的最后一首',
     timeLeft: (clock: string) => `剩余 ${clock}`,

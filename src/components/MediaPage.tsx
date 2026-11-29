@@ -14,7 +14,7 @@ import { Pressable } from './Pressable';
 import { ScreenState } from './ScreenState';
 import { useT } from '../lib/i18n/index';
 import { makeStyles, outlinedClip, scene, useColours, usePressed } from '../lib/theme/index';
-import { HEAD_COVER, ICON, LEADING, PAGE, RADIUS, ROW, SPACE, TOUCH, TYPE } from '../lib/theme/measures';
+import { coverAtStep, HEAD_COVER, ICON, LEADING, PAGE, ROUND, ROW, SPACE, TOUCH, TYPE } from '../lib/theme/measures';
 import { Behind } from '../lib/theme/Veil';
 import { useLandscape } from '../lib/ui/layout';
 import { CLIP_SUBVIEWS } from '../lib/ui/lists';
@@ -64,7 +64,7 @@ export function HeadCover({ uri, size = HEAD_COVER }: { uri?: string | null; siz
  * the rest; [about], what the thing says of itself, three lines of it and
  * the rest a press away; [note], something that just went wrong; then
  * [carryOn], the one thing to go on with (`ContinueCard`); [actions], the
- * app's own buttons in a row; [links] under them; and
+ * app's own buttons in a row, or [buttons], a row made elsewhere (`PlayButtons`); [links] under them; and
  * [children], anything else the page has to say before its rows.
  *
  * [side] is the head down a column beside the rows, sideways: the cover over
@@ -78,6 +78,7 @@ export function MediaHead({
   note,
   carryOn,
   actions,
+  buttons,
   links,
   side = false,
   children,
@@ -90,6 +91,7 @@ export function MediaHead({
   note?: ReactNode;
   carryOn?: ReactNode;
   actions?: CardAction[];
+  buttons?: ReactNode;
   links?: HeadLink[];
   side?: boolean;
   children?: ReactNode;
@@ -114,6 +116,7 @@ export function MediaHead({
       </View>
       {about ? <About text={about} /> : null}
       {carryOn}
+      {buttons}
       {actions && actions.length > 0 ? (
         <View style={styles.actions}>
           {actions.map((action) => (
@@ -350,7 +353,8 @@ const useStyles = makeStyles((c) =>
     list: { flex: 1 },
     content: { flexGrow: 1 },
 
-    cover: { borderRadius: RADIUS.control },
+    // The covers' own corners (28 Nov): ten at their middle step, as the control's was.
+    cover: { borderRadius: coverAtStep(c.radius, 10) },
     coverEmpty: { backgroundColor: c.surfaceRaised },
     head: { gap: SPACE.l, paddingBottom: SPACE.s },
     identity: { flexDirection: 'row', alignItems: 'center', gap: SPACE.l },
@@ -368,7 +372,7 @@ const useStyles = makeStyles((c) =>
       gap: SPACE.m,
       paddingHorizontal: ROW.horizontal,
       paddingVertical: ROW.vertical,
-      borderRadius: RADIUS.card,
+      borderRadius: c.radius.card,
       overflow: 'hidden',
       backgroundColor: c.surface,
       ...outlinedClip(c),
@@ -380,7 +384,7 @@ const useStyles = makeStyles((c) =>
     continuePlay: {
       width: TOUCH.normal,
       height: TOUCH.normal,
-      borderRadius: RADIUS.pill,
+      borderRadius: ROUND,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: c.primary,

@@ -6,6 +6,7 @@ import { RowControl } from './MediaRow';
 import { Pressable } from './Pressable';
 import { makeStyles, useColours, usePressed } from '../lib/theme/index';
 import { LEADING, SPACE, TIME_COLUMN, TYPE } from '../lib/theme/measures';
+import { haptic } from '../lib/ui/haptics';
 
 /**
  * A point in something long, to go to: a mark in a tape, a chapter of a
@@ -64,6 +65,7 @@ export function TimedRow({
       onLongPress={
         onHold
           ? () => {
+              haptic('holds', 'hold');
               held.current = true;
             }
           : undefined

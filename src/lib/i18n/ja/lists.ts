@@ -2,7 +2,7 @@ import { format } from './format.ts';
 import type { Strings } from '../en/index.ts';
 
 export const lists: Strings['lists'] = {
-  favorites: { name: "お気に入り", kept: "お気に入りは削除できません。名前の変更、空にすること、設定 → プレーヤーでの非表示はできます。" },
+  favorites: { name: "お気に入り", kept: "お気に入りは削除できません。名前の変更、空にすること、設定 → リストでの非表示はできます。" },
   naming: {
     heading: 'リスト名を入力',
     placeholder: 'リスト名',
@@ -15,12 +15,40 @@ export const lists: Strings['lists'] = {
     empty: 'まだ何もありません。リストには、タグでは保存できない「自分で決めた曲順」を保存できます。',
     followingTag: (count, tag) => `${format.number(count)}曲 · 「${tag}」に連動`,
     fromListening: '再生履歴から',
-    discover: 'ディスカバー',
-    discoverHint: '再生した曲をもとに、まだ持っていない曲を紹介',
     count: (count) => `${format.number(count)}件のリスト`,
     more: 'その他',
     files: 'プレイリストファイル',
     yours: 'あなたのリスト',
+    /** Over the lists pinned to the head of the tab. */
+    pinned: 'ピン留め',
+    /** Over the plus on the bar at the top of the tab, as the order's name is over the order. */
+    newShort: '新規',
+    /** Where the lists made from listening would be, before there is listening enough for any. */
+    heardEmpty: '聴くほど、聴いた曲からリストが作られます。',
+    /** What a screen reader calls the hold on a list's row, which opens its menu. */
+    listMenu: 'リストのオプション',
+    /** The box the round search button opens over the lists, and what it says when nothing matches. */
+    search: 'リストを検索',
+    noMatch: 'その名前のリストはありません',
+    /** Said when a list is to be made of the queue and there is nothing in it. */
+    queueEmpty: 'キューは空です',
+    /** The plus at the top of the tab: every way a list is made. */
+    new: {
+      heading: '新しいリスト',
+      list: { label: '空のリスト', detail: '曲は自分で追加' },
+      smart: { label: 'スマートリスト', detail: 'ルールで自動的に集まる' },
+      tag: { label: 'タグから', detail: '1つのタグが付いた曲すべて' },
+      queue: { label: 'キューから', detail: 'いま再生中のものをリストに' },
+      importFiles: { label: 'プレイリストを読み込む…', detail: 'ほかのプレーヤーやサービスから' },
+    },
+    /** Over the bar along the foot while lists are ticked. */
+    chosen: (count: number) => `${format.number(count)}件を選択`,
+    /** What the button over the lists says they are in, short; read out whole; and what pressing it does. */
+    order: {
+      short: { played: '再生日', name: 'A–Z', made: '新着', songs: '曲数', length: '長さ', manual: '手動' },
+      spoken: { played: '最後に再生した順', name: '名前順', made: '作成日順', songs: '曲数順', length: '長さ順', manual: '自分で決めた順' },
+      hint: 'リストの並び順を変更します',
+    },
     showAll: (count) => `すべて表示（${format.number(count)}件）`,
     showFewer: '表示を減らす',
     shuffleList: (list) => `「${list}」をシャッフル再生`,
@@ -38,11 +66,38 @@ export const lists: Strings['lists'] = {
     },
   },
 
+  /** What can be done to a list from the tab, held or by its dots. */
+  menu: {
+    select: { label: '選択', hint: 'ほかも選んで、まとめて結合・書き出し・削除' },
+    copy: { label: 'コピーを作る', hint: '同じ曲、または同じルールの新しいリスト' },
+    copyName: (name: string) => `${name}（コピー）`,
+    merge: '結合',
+    mergeHeading: '結合したリストの名前',
+    merged: (count: number, name: string) => `${format.number(count)}件のリストを「${name}」に結合しました`,
+    deleteMany: (count: number) => `${format.number(count)}件のリストを削除しますか？`,
+    deleted: (count: number) => `${format.number(count)}件のリストを削除しました`,
+  },
+
   auto: {
     mostPlayed: { name: 'よく聴く曲', hint: '何度も聴いている曲' },
+    recentlyPlayed: { name: '最近再生した曲', hint: '最後に聴いたもの' },
     recentlyFound: { name: '今月の新顔', hint: '今月になって初めて聴いた曲' },
+    neverPlayed: { name: '未再生', hint: 'ライブラリにあって、まだ聴いていない曲' },
     forgotten: { name: '忘れかけの曲', hint: 'かつてよく聴いていて、半年間聴いていない曲' },
     skipped: { name: 'よくスキップする曲', hint: 'つい「次へ」を押してしまう曲' },
+    thisHour: { name: 'この時間帯', hint: '一日のこの時間に聴く曲' },
+    morning: { name: '朝', hint: '朝に聴く曲' },
+    evening: { name: '夕方', hint: '夕方に聴く曲' },
+    night: { name: '夜', hint: '深夜に聴く曲' },
+    weekend: { name: '週末', hint: '土日に聴く曲' },
+    recentlyAdded: { name: '最近追加', hint: 'ライブラリの新着' },
+    downloaded: { name: 'ダウンロード', hint: 'YouTubeとディスカバーから来た曲' },
+    lastYearThisMonth: { name: '1年前', hint: '去年の今月に聴いた曲' },
+    thisYear: { name: '今年', hint: '1月からいちばん聴いた曲' },
+    notLately: { name: '最近聴いていない', hint: 'ひと月ほど前までよく聴いた曲' },
+    neverSkipped: { name: 'スキップなし', hint: '毎回最後まで聴いた曲' },
+    heardOnce: { name: '一度だけ', hint: '一度再生したきりの曲' },
+    lovedRarely: { name: 'お気に入りなのに', hint: 'お気に入りだけどほとんど再生しない曲' },
   },
 
   picker: {
@@ -74,6 +129,9 @@ export const lists: Strings['lists'] = {
 
     addTracks: '曲を追加',
     cover: 'カバー画像',
+    /** Pinning the list to the head of the Lists tab, and taking it off there. */
+    pin: 'ピン留め',
+    unpin: 'ピン留めを外す',
     deleteList: 'リストを削除',
 
     albums: 'アルバム',

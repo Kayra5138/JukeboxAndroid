@@ -2,8 +2,8 @@ import type { Strings } from '../en/index.ts';
 
 export const themes: Strings['themes'] = {
   system: 'Sistema',
-  light: 'Chiaro',
-  dark: 'Scuro',
+  light: 'Base',
+  dark: 'Base',
 
   pastel: 'Pastello dolce',
   sepia: 'Seppia',
@@ -11,6 +11,7 @@ export const themes: Strings['themes'] = {
   mint: 'Menta',
   lavender: 'Lavanda',
   peach: 'Pesca',
+  coverLight: 'Copertina piatta',
 
   black: 'Nero puro',
   midnight: 'Blu notte',
@@ -20,7 +21,7 @@ export const themes: Strings['themes'] = {
   plum: 'Prugna',
 
   contrast: 'Contrasto elevato',
-  cover: 'Dalla copertina',
+  cover: 'Copertina piatta',
   material: 'Colori di sistema',
   custom: 'Personalizzato',
 
@@ -28,12 +29,14 @@ export const themes: Strings['themes'] = {
   frost: 'Vetro smerigliato',
   aero: 'Aero',
   aurora: 'Vetro copertina',
-  auroraLight: 'Vetro copertina, chiaro',
-  sundown: 'Vetro al tramonto',
+  auroraLight: 'Vetro copertina',
+  sundown: 'Sundown',
+  dorfic: 'DORFic',
 
-  lightGroup: 'Chiari',
-  darkGroup: 'Scuri',
-  effectsGroup: 'Vetro e riflessi',
+  flatLightGroup: 'Semplici chiari',
+  flatDarkGroup: 'Semplici scuri',
+  glassLightGroup: 'Vetro chiaro',
+  glassDarkGroup: 'Vetro scuro',
   effectsNote: 'Sfocatura in tempo reale: più lavoro dei temi semplici.',
   specialGroup: 'Speciali',
 };

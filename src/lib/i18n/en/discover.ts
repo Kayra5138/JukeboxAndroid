@@ -3,7 +3,6 @@ import { format } from './format.ts';
 /** Discover, and what is fetched from YouTube. */
 export const discover = {
   panel: {
-    heading: 'Made for your next listen',
     refresh: 'Refresh',
     /** On the knob's track, in the line of status while there is a list: a new one comes by sliding the knob along, not by a touch that could be a slip. */
     slideToRefresh: 'Slide to refresh',

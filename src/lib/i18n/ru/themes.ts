@@ -2,8 +2,8 @@ import type { Strings } from '../en/index.ts';
 
 export const themes: Strings['themes'] = {
   system: 'Системная',
-  light: 'Светлая',
-  dark: 'Тёмная',
+  light: 'Базовая',
+  dark: 'Базовая',
 
   pastel: 'Нежная пастель',
   sepia: 'Сепия',
@@ -11,6 +11,7 @@ export const themes: Strings['themes'] = {
   mint: 'Мята',
   lavender: 'Лаванда',
   peach: 'Персик',
+  coverLight: 'Плоская обложка',
 
   black: 'Чёрная',
   midnight: 'Тёмно-синяя',
@@ -20,7 +21,7 @@ export const themes: Strings['themes'] = {
   plum: 'Слива',
 
   contrast: 'Высокий контраст',
-  cover: 'По обложке',
+  cover: 'Плоская обложка',
   material: 'Цвета системы',
   custom: 'Своя',
 
@@ -28,12 +29,14 @@ export const themes: Strings['themes'] = {
   frost: 'Матовое стекло',
   aero: 'Aero',
   aurora: 'Стекло обложки',
-  auroraLight: 'Стекло обложки, светлое',
-  sundown: 'Закатное стекло',
+  auroraLight: 'Стекло обложки',
+  sundown: 'Sundown',
+  dorfic: 'DORFic',
 
-  lightGroup: 'Светлые',
-  darkGroup: 'Тёмные',
-  effectsGroup: 'Стекло и блеск',
+  flatLightGroup: 'Плоские светлые',
+  flatDarkGroup: 'Плоские тёмные',
+  glassLightGroup: 'Стекло светлое',
+  glassDarkGroup: 'Стекло тёмное',
   effectsNote: 'Живое размытие: больше работы, чем у плоских тем.',
   specialGroup: 'Особые',
 };

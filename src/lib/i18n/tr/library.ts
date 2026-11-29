@@ -259,6 +259,8 @@ export const library: Strings['library'] = {
     asideWith: { label: 'Başkalarıyla kenarda', hint: 'Albümü, sanatçısı, klasörü ya da bir etiketiyle: Kenara ayrılanlar’dan geri getirilir' },
     favoriteAdd: { label: "Favorilere ekle", hint: "Kalbin doldurduğu liste, en yeni en üstte" },
     favoriteRemove: { label: "Favorilerden çıkar", hint: "Kalbin doldurduğu listeden çıkar" },
+    takeOutQueue: { label: 'Kuyruktan çıkar', hint: 'Sıradakilerden çıkar' },
+    takeOutList: { label: 'Bu listeden çıkar', hint: 'Şarkı kütüphanende kalır' },
     tiles: { label: 'Piyano karoları oyna', hint: 'Bu parçanın ritmiyle düşen tuşlar' },
     details: {
       label: 'Ayrıntıları gör ve düzenle',

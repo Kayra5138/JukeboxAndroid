@@ -15,7 +15,7 @@ import type { Theme } from '../tokens.ts';
 export const ice: Theme = {
   id: 'ice',
   nameKey: 'ice',
-  group: 'light',
+  group: 'flatLight',
   base: 'light',
   colours: {
     bg: '#eceff4',

@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { formatSpeed } from '../../../lib/player/playback';
 import { useFocusEffect } from 'expo-router';
 import { View } from 'react-native';
 import { Text } from '../../../components/settings/Find';
@@ -8,8 +7,7 @@ import { Switch } from '../../../components/Switch';
 import JukeboxAudio from '../../../../modules/jukebox-audio';
 import { SettingsPage, useRows, LinkRow } from '../../../components/settings/rows';
 import { useT } from '../../../lib/i18n/index';
-import { useSpeed } from '../../../lib/player/current';
-import { useLandscape } from '../../../lib/ui/layout';
+import { SoundSettings } from '../../../components/PlayerSettings';
 import { haptic } from '../../../lib/ui/haptics';
 
 /**
@@ -17,14 +15,12 @@ import { haptic } from '../../../lib/ui/haptics';
  * evening-out of loud and quiet, how one track gives way to the next, and
  * how fast and how high it is all played.
  *
- * The rows are the ones that were on the Settings tab, as they were, with the
- * page of playback settings that the last of them opens (`playback`).
+ * The equalizer, the effects and the crossfade are each a page of their own
+ * behind a row; speed and pitch are under them, the player's own part.
  */
 export default function SoundSettingsScreen() {
   const t = useT();
   const styles = useRows();
-  const landscape = useLandscape();
-  const speed = useSpeed();
   /**
    * Whether tracks are evened out, or null where this build cannot say.
    *
@@ -95,45 +91,29 @@ export default function SoundSettingsScreen() {
     </>
   );
   const pacing = (
-    <>
-      <LinkRow
-        title={t.nav.crossfade}
-        hint={t.settings.crossfade.note}
-        href="/transitions"
-      />
-      <View style={styles.rule} />
-      {/* A page of its own, as everything Settings opens is: it was a sheet laid over this one. */}
-      <LinkRow
-        title={t.settings.playback.title}
-        hint={t.settings.playback.note(formatSpeed(speed, t).replace(/×$/, ''))}
-        href="/playback"
-      />
-    </>
+    <LinkRow
+      title={t.nav.crossfade}
+      hint={t.settings.crossfade.note}
+      href="/transitions"
+    />
   );
 
   return (
     <SettingsPage>
+      <View style={styles.card}>
+        {shaping}
+        <View style={styles.rule} />
+        {pacing}
+      </View>
       {/*
-        One card upright. Sideways it is five rows in a frame that shows two,
-        so it is cut in two where the subject changes — what shapes the sound,
-        and what paces it — and the halves stand beside each other.
+        Speed and pitch, as the player's card of settings has them, under the
+        rows that open the rest: they were a page of their own behind the
+        last row, with the equalizer, the effects and the crossfade over
+        again on it and the sleep timer, which is the player's (28 Nov).
       */}
-      {landscape ? (
-        <View style={[styles.columns, styles.columnsWide]}>
-          <View style={styles.column}>
-            <View style={styles.card}>{shaping}</View>
-          </View>
-          <View style={styles.column}>
-            <View style={styles.card}>{pacing}</View>
-          </View>
-        </View>
-      ) : (
-        <View style={styles.card}>
-          {shaping}
-          <View style={styles.rule} />
-          {pacing}
-        </View>
-      )}
+      <View style={styles.sectionAfter}>
+        <SoundSettings paced />
+      </View>
     </SettingsPage>
   );
 }

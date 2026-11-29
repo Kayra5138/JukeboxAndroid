@@ -75,8 +75,15 @@ export const MINI_LINES = ['artist', 'album', 'both', 'left', 'next'] as const;
 export type MiniLine = (typeof MINI_LINES)[number];
 export const miniLine = choiceSetting<MiniLine>(SETTINGS.miniLine, MINI_LINES, 'artist');
 
-/** Whether it is pulled sideways for the song before or after. */
-export const miniSwipe = switchSetting(SETTINGS.miniSwipe, true);
+/**
+ * What pulling it sideways does: nothing, the song before or after, through
+ * the song (faster the faster it is pulled), or the phone's volume for music
+ * (27 Nov, Kayra). Kept where the switch for the song before or after was,
+ * which it reads as either of the first two.
+ */
+export const MINI_SWIPES = ['none', 'track', 'seek', 'volume'] as const;
+export type MiniSwipe = (typeof MINI_SWIPES)[number];
+export const miniSwipe = choiceSetting<MiniSwipe>(SETTINGS.miniSwipe, MINI_SWIPES, 'track', { true: 'track', false: 'none' });
 
 /** What holding it opens. */
 export const MINI_HOLDS = ['none', 'menu', 'queue', 'lyrics'] as const;
@@ -88,8 +95,8 @@ export const MINI_COVERS = ['square', 'round', 'record'] as const;
 export type MiniCover = (typeof MINI_COVERS)[number];
 export const miniCover = choiceSetting<MiniCover>(SETTINGS.miniCover, MINI_COVERS, 'square');
 
-/** Standing clear of the edges with its corners rounded, rather than across the foot from side to side. */
-export const miniFloating = switchSetting(SETTINGS.miniFloating, false);
+/** Standing clear of the edges with its corners rounded, rather than across the foot from side to side, where the bars are set apart: read through `useFloats` (`ui/floatingBars.ts`). */
+export const miniFloating = switchSetting(SETTINGS.miniFloating, true);
 
 /** Washed with the colour of the cover of what is playing. */
 export const miniTint = switchSetting(SETTINGS.miniTint, false);

@@ -7,7 +7,7 @@ import { Segmented } from '../../../components/Segmented';
 import { Switch } from '../../../components/Switch';
 import { OrderButtons } from '../../../components/settings/OrderButtons';
 import { Text } from '../../../components/settings/Find';
-import { SettingsPage, useRows, Chevron } from '../../../components/settings/rows';
+import { Half, Halves, SettingsPage, useRows, Chevron, LinkRow } from '../../../components/settings/rows';
 import { useT } from '../../../lib/i18n/index';
 import { usePressed } from '../../../lib/theme/index';
 import { useLandscape } from '../../../lib/ui/layout';
@@ -17,12 +17,12 @@ import {
   MOST_MINI_BUTTONS,
   miniButtonOrder,
   miniCover,
-  miniFloating,
   miniHold,
   miniLeftHanded,
   miniLine,
   miniProgress,
   miniSwipe,
+  MINI_SWIPES,
   miniTint,
   setMiniButtonShown,
   useMiniButtonsShown,
@@ -45,16 +45,16 @@ export default function MiniPlayerSettingsScreen() {
   const cover = miniCover.useChoice();
   const order = miniButtonOrder.useOrder();
   const shown = useMiniButtonsShown();
-  const swipe = miniSwipe.useOn();
+  const swipe = miniSwipe.useChoice();
   const hold = miniHold.useChoice();
-  const floating = miniFloating.useOn();
   const tint = miniTint.useOn();
   const leftHanded = miniLeftHanded.useOn();
-  const [asking, setAsking] = useState<'line' | 'hold' | null>(null);
+  const [asking, setAsking] = useState<'line' | 'hold' | 'swipe' | null>(null);
   const full = shown.size >= MOST_MINI_BUTTONS;
 
   const lineNames: Record<(typeof MINI_LINES)[number], string> = said.line;
   const holdNames: Record<(typeof MINI_HOLDS)[number], string> = said.hold;
+  const swipeNames: Record<(typeof MINI_SWIPES)[number], string> = said.swipe;
 
   /** A switch with its name and a line under it. */
   const toggle = (title: string, note: string, on: boolean, set: (on: boolean) => void) => (
@@ -107,10 +107,20 @@ export default function MiniPlayerSettingsScreen() {
             onChoose={miniHold.set}
             onClose={() => setAsking(null)}
           />
+          <OptionSheet
+            page
+            visible={asking === 'swipe'}
+            heading={said.swipe.title}
+            note={said.swipe.note}
+            options={MINI_SWIPES.map((value) => ({ value, label: swipeNames[value] }))}
+            chosen={swipe}
+            onChoose={miniSwipe.set}
+            onClose={() => setAsking(null)}
+          />
         </>
       }>
-      <View style={[styles.columns, landscape && styles.columnsWide]}>
-        <View style={styles.column}>
+      <Halves wide={landscape}>
+        <Half>
           {/* What is on it: how far into the song, the line under the name, and the cover. */}
           <Text accessibilityRole="header" style={styles.section}>
             {t.format.upper(said.shows)}
@@ -191,15 +201,15 @@ export default function MiniPlayerSettingsScreen() {
             })}
           </View>
           <Text style={styles.aside}>{said.buttons.aside}</Text>
-        </View>
+        </Half>
 
-        <View style={styles.column}>
+        <Half>
           {/* How it answers a finger. */}
           <Text accessibilityRole="header" style={styles.section}>
             {t.format.upper(said.handling)}
           </Text>
           <View style={styles.card}>
-            {toggle(said.swipe.title, said.swipe.note, swipe, miniSwipe.set)}
+            {chooser(said.swipe.title, swipeNames[swipe], said.swipe.note, () => setAsking('swipe'))}
             <View style={styles.rule} />
             {chooser(said.hold.title, holdNames[hold], said.hold.note, () => setAsking('hold'))}
           </View>
@@ -209,14 +219,15 @@ export default function MiniPlayerSettingsScreen() {
             {t.format.upper(said.look)}
           </Text>
           <View style={styles.card}>
-            {toggle(said.floating.title, said.floating.note, floating, miniFloating.set)}
-            <View style={styles.rule} />
             {toggle(said.tint.title, said.tint.note, tint, miniTint.set)}
             <View style={styles.rule} />
             {toggle(said.leftHanded.title, said.leftHanded.note, leftHanded, miniLeftHanded.set)}
+            <View style={styles.rule} />
+            {/* Floating is set with the other bars that float, whose switches hang on each other (26 Nov, Kayra); looked for here too. */}
+            <LinkRow title={t.settings.tabs.miniFloating} elsewhere={t.settings.sections.layout} href="/settings-layout" />
           </View>
-        </View>
-      </View>
+        </Half>
+      </Halves>
     </SettingsPage>
   );
 }

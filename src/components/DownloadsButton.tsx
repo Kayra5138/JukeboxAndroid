@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { LEADING, RADIUS, SPACE, TYPE, TOUCH } from '../lib/theme/measures';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { LEADING, SPACE, TYPE, TOUCH } from '../lib/theme/measures';
 import { ProgressBar } from './ProgressBar';
 import { usePathname, useRouter } from 'expo-router';
 import { Animated, AppState, Easing, Keyboard, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBatch } from './downloads/useBatch';
@@ -10,18 +11,21 @@ import { useDiscoverPreview } from './discover/hooks';
 import { DownloadIcon } from './Icons';
 import { NOW_PLAYING_WIDTH, nowPlayingHeight } from './NowPlayingBar';
 import { Pressable } from './Pressable';
-import { tabBarHeight } from './TabBar';
+import { railWidth, tabBarHeight } from './TabBar';
+import { useTabBarLaid } from './UnderBars';
 import { useT } from '../lib/i18n/index';
 import { usePlayerState } from '../lib/player/PlayerProvider';
 import { laid, makeStyles, outlined, useColours, usePressed } from '../lib/theme/index';
 import { useSheetOpen } from '../lib/theme/Veil';
 import { usePlayerUp } from '../lib/player/NowPlayingSheet';
-import { FLOATING_MARGIN, miniFloating } from '../lib/ui/miniPlayer';
-import { downloadsLookedAt, useDownloadsButtonWanted } from '../lib/ui/downloadsButton';
+import { FLOATING_MARGIN } from '../lib/ui/miniPlayer';
+import { useFloats, useMiniFloats } from '../lib/ui/floatingBars';
+import { downloadsLookedAt, setDownloadsButtonPlace, useDownloadsButtonPlace, useDownloadsButtonWanted } from '../lib/ui/downloadsButton';
+import { landing } from '../lib/ui/buttonPlace';
 import { announce } from '../lib/ui/announce';
 import { haptic } from '../lib/ui/haptics';
 import { useLandscape } from '../lib/ui/layout';
-import { useMotionReduced } from '../lib/ui/motion';
+import { motionReduced, useMotionReduced } from '../lib/ui/motion';
 import { useDownloads } from '../lib/youtube/DownloadsProvider';
 import { namesOf, type Batch } from '../lib/youtube/queueView';
 import { statusLabel } from '../lib/youtube/types';
@@ -36,6 +40,12 @@ const RING = 3;
 /** How far what floats along the foot keeps from the edges: this button, and what lies beside it (`Snack`). */
 export const FLOAT_MARGIN = 14;
 const MARGIN = FLOAT_MARGIN;
+/** How far above the bars along the foot it stands: as far as the bar of what is playing floats above the tab bar. */
+const ABOVE = FLOATING_MARGIN;
+/** How long it is held before it can be moved. */
+const HOLD_MS = 350;
+/** How long it takes to go to its side once let go. */
+const SETTLE_MS = 180;
 
 /**
  * Where the button would be in the way: the game, which is the whole screen
@@ -114,9 +124,64 @@ function Floating({ batch, pathname }: { batch: Batch; pathname: string }) {
   const styles = useStyles();
   const pressed = usePressed();
   const router = useRouter();
-  const spot = useSpot(pathname);
-  const { width } = useWindowDimensions();
+  const foot = useSpot(pathname);
+  const place = useDownloadsButtonPlace();
+  const insets = useSafeAreaInsets();
+  const landscape = useLandscape();
+  const { width, height } = useWindowDimensions();
   const [open, setOpen] = useState(false);
+  /*
+    Where it stands: against the side it was put at, as high over its place
+    at the foot as it was put, and never higher than under the clock with the
+    whole of it in sight, whatever the screen has been turned to since.
+  */
+  const railFloats = useFloats().tabs;
+  const leftEdge = (landscape ? railWidth(insets.left, railFloats) : insets.left) + MARGIN;
+  const rightEdge = width - foot.right - SIZE;
+  const highest = Math.max(0, height - insets.top - MARGIN - SIZE - foot.bottom);
+  const up = Math.min(place.up, highest);
+  const spot = place.side === 'right' ? { right: foot.right, bottom: foot.bottom + up } : { left: leftEdge, bottom: foot.bottom + up };
+  // The bubble on its side, and over it while there is room above, under it once it stands high.
+  const over = foot.bottom + up + SIZE / 2 < height / 2;
+
+  /*
+    Held, it comes up off the screen and goes where the finger takes it; let
+    go, it goes to the nearer side, at that height (`landing`), and is kept
+    there. A touch is still a touch, and a finger moving off it before it is
+    held is not taken.
+  */
+  const [drag] = useState(() => new Animated.ValueXY());
+  const [held, setHeld] = useState(false);
+  const move = Gesture.Pan()
+    .runOnJS(true)
+    .activateAfterLongPress(HOLD_MS)
+    .onStart(() => {
+      // Lifted to be dragged, as a row is.
+      haptic('holds', 'lift');
+      setOpen(false);
+      setHeld(true);
+    })
+    .onUpdate((event) => drag.setValue({ x: event.translationX, y: event.translationY }))
+    .onEnd((event) => {
+      const to = landing({ from: { side: place.side, up }, leftEdge, rightEdge, size: SIZE, width, dx: event.translationX, dy: event.translationY, highest, catchAt: SIZE / 2 });
+      const startX = place.side === 'right' ? rightEdge : leftEdge;
+      const endX = to.side === 'right' ? rightEdge : leftEdge;
+      haptic('choices', 'tick');
+      Animated.timing(drag, {
+        toValue: { x: endX - startX, y: up - to.up },
+        duration: motionReduced() ? 0 : SETTLE_MS,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start(() => {
+        if (to.side === place.side && to.up === up) drag.setValue({ x: 0, y: 0 });
+        else setDownloadsButtonPlace(to);
+      });
+    })
+    .onFinalize(() => setHeld(false));
+  // Drawn at its new place, it is no longer moved from the old one.
+  useLayoutEffect(() => {
+    drag.setValue({ x: 0, y: 0 });
+  }, [drag, place.side, up]);
   const said = t.downloads.button;
 
   const left = batch.underWay + batch.waiting;
@@ -168,11 +233,9 @@ function Floating({ batch, pathname }: { batch: Batch; pathname: string }) {
           <View
             style={[
               styles.bubble,
-              {
-                right: spot.right,
-                bottom: spot.bottom + SIZE + 10,
-                width: Math.min(288, width - spot.right - 16),
-              },
+              place.side === 'right' ? { right: foot.right } : { left: leftEdge },
+              over ? { bottom: spot.bottom + SIZE + 10 } : { top: height - spot.bottom + 10 },
+              { width: Math.min(288, width - (place.side === 'right' ? foot.right : leftEdge) - 16) },
             ]}>
             <Text style={styles.heading}>{t.format.upper(said.heading)}</Text>
             {current ? (
@@ -209,7 +272,14 @@ function Floating({ batch, pathname }: { batch: Batch; pathname: string }) {
         </>
       ) : null}
 
-      <View style={[styles.spot, spot]}>
+      <GestureDetector gesture={move}>
+      <Animated.View
+        style={[
+          styles.spot,
+          spot,
+          held && styles.held,
+          { transform: [...drag.getTranslateTransform(), { scale: held ? 1.12 : 1 }] },
+        ]}>
         <Pressable
           android_ripple={pressed}
           accessibilityRole="button"
@@ -234,7 +304,8 @@ function Floating({ batch, pathname }: { batch: Batch; pathname: string }) {
             </Text>
           </View>
         ) : null}
-      </View>
+      </Animated.View>
+      </GestureDetector>
     </View>
   );
 }
@@ -256,11 +327,12 @@ function Floating({ batch, pathname }: { batch: Batch; pathname: string }) {
  */
 export function useSpot(pathname: string): { right: number; bottom: number } {
   const insets = useSafeAreaInsets();
+  const laid = useTabBarLaid();
   const landscape = useLandscape();
   const { fontScale } = useWindowDimensions();
   // A preview of a Discover song has the bar too, with nothing in the player.
   const previewing = useDiscoverPreview() != null;
-  const floating = miniFloating.useOn();
+  const floating = useMiniFloats();
   // Every page of every tab has the bar beside it (see the tabs' layout); the game is not in a tab.
   const playing = (usePlayerState().current != null || previewing) && pathname !== '/tiles';
   if (landscape) {
@@ -270,15 +342,21 @@ export function useSpot(pathname: string): { right: number; bottom: number } {
       bottom: insets.bottom + MARGIN,
     };
   }
+  /*
+    The tab bar as it was laid out, the bar of what is playing on it and all,
+    once it has been: a sum of their parts was a finger's width more than
+    they are, and the button stood that far above the bar (24 Nov, Kayra).
+    Before then, that sum. The tab bar is along the foot of every page it is
+    shown over: each is opened inside a tab.
+  */
+  const worked =
+    insets.bottom +
+    tabBarHeight(fontScale) +
+    // Floating, the bar stands that much clear of the tab bar (`ui/miniPlayer.ts`).
+    (playing ? nowPlayingHeight(fontScale) + (floating ? FLOATING_MARGIN : 0) : 0);
   return {
     right: insets.right + MARGIN,
-    bottom:
-      insets.bottom +
-      // The tab bar is along the foot of every page it is shown over: each is opened inside a tab.
-      tabBarHeight(fontScale) +
-      // Floating, the bar stands that much clear of the tab bar (`ui/miniPlayer.ts`).
-      (playing ? nowPlayingHeight(fontScale) + (floating ? FLOATING_MARGIN : 0) : 0) +
-      MARGIN,
+    bottom: (laid > 0 ? laid : worked) + ABOVE,
   };
 }
 
@@ -392,6 +470,8 @@ const useStyles = makeStyles((c) => {
   const raised = laid(c.surfaceRaised, c.bg);
   return StyleSheet.create({
     spot: { position: 'absolute', width: SIZE, height: SIZE },
+    // Lifted off the screen while it is held.
+    held: { elevation: 8 },
     button: {
       width: SIZE,
       height: SIZE,
@@ -407,7 +487,7 @@ const useStyles = makeStyles((c) => {
       minWidth: 20,
       height: 20,
       paddingHorizontal: SPACE.xs,
-      borderRadius: RADIUS.control,
+      borderRadius: c.radius.control,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: ground,
@@ -421,7 +501,7 @@ const useStyles = makeStyles((c) => {
     bubble: {
       position: 'absolute',
       backgroundColor: ground,
-      borderRadius: RADIUS.card,
+      borderRadius: c.radius.card,
       paddingTop: SPACE.m,
       paddingHorizontal: SPACE.l,
       paddingBottom: SPACE.xs,
@@ -443,7 +523,7 @@ const useStyles = makeStyles((c) => {
       minHeight: TOUCH.normal,
       marginHorizontal: -SPACE.s,
       paddingHorizontal: SPACE.s,
-      borderRadius: RADIUS.control,
+      borderRadius: c.radius.control,
     },
     openLabel: { color: c.text, fontSize: TYPE.small, fontWeight: '500' },
   });

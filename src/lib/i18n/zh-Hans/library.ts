@@ -253,6 +253,8 @@ export const library: Strings['library'] = {
     asideWith: { label: '随其他内容搁置', hint: '随专辑、艺人、文件夹或标签一起搁置，可在“已搁置”中恢复' },
     favoriteAdd: { label: "加入收藏", hint: "爱心填充的列表，最新的在最上面" },
     favoriteRemove: { label: "移出收藏", hint: "从爱心填充的列表中移出" },
+    takeOutQueue: { label: '从队列移除', hint: '从接下来播放的歌曲中' },
+    takeOutList: { label: '从此列表移除', hint: '歌曲仍保留在资料库中' },
     tiles: { label: '玩钢琴块', hint: '琴键随这首歌的节奏落下' },
     details: {
       label: '查看和编辑信息',

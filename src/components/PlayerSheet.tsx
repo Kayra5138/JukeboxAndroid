@@ -1,7 +1,7 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
-import { RADIUS, SPACE, TYPE, TOUCH } from '../lib/theme/measures';
+import { coverAtStep, ROUND, SPACE, TOUCH, TYPE, lineFor } from '../lib/theme/measures';
 import { PlayerPanel } from './PlayerSettings';
-import { BlurArea } from './Frosted';
+import { BlurArea, usePublishPlayerTarget } from './Frosted';
 import { panelPlace, type Box, type PanelTab } from '../lib/player/panelPlace';
 import { SleepCountdown } from './SleepCountdown';
 import { HeartButton } from './Heart';
@@ -13,6 +13,7 @@ import { CoverFace } from './CoverFace';
 import { roomTaken, Spectrum, SpectrumStage, type Place } from './Spectrum';
 import { FlyingWords, VinylFace, WaveTitle } from './PlayerFun';
 import { useSpinner } from '../lib/ui/spinner';
+import { offerUndo } from '../lib/ui/undo';
 import { useListButtonWanted } from '../lib/ui/listButton';
 import { Image } from './Picture';
 import { useRouter } from 'expo-router';
@@ -91,7 +92,6 @@ import {
 } from '../lib/player/PlayerProvider';
 import { useSpeed } from '../lib/player/current';
 import { makeStyles, outlined, outlinedClip, page, ringed, useColours, usePressed } from '../lib/theme/index';
-import { Behind } from '../lib/theme/Veil';
 import { isTape } from '../lib/tapes/tape';
 import { nextTapeSpeed, setTapeSpeed, tapeKeyOf } from '../lib/tapes/speed';
 import type { Track } from '../lib/types';
@@ -680,6 +680,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
     moveInQueue,
     removeFromQueue,
     removePicked,
+    addToQueue,
   } = usePlayerActions();
   const artwork = useTrackArtwork(current);
   const { width, height } = useWindowDimensions();
@@ -752,6 +753,8 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
   };
   // What the card's glass blurs: the whole of the player under it (`BlurArea`).
   const [behind, setBehind] = useState<RefObject<View | null> | null>(null);
+  // And what a card over the player from outside it blurs: a song's offer back, taken out of the queue here.
+  usePublishPlayerTarget(behind);
   // A tape's marks: the place a new one is being noted at, and whether its list is up.
   /** The place being marked, and in which tape: the one playing when Mark was pressed, should it have gone on to the next part while the note is written. */
   const [marking, setMarking] = useState<{ trackId: string; at: number } | null>(null);
@@ -1088,7 +1091,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
         onPanResponderRelease: (_event, gesture) => {
           const wanted = gesture.dy < -30 ? true : gesture.dy > 30 ? false : null;
           if (wanted === null) return;
-          if (wanted !== expandedNow.current) haptic('holds', 'tick');
+          if (wanted !== expandedNow.current) haptic('choices', 'tick');
           toggleQueue(wanted);
         },
       }),
@@ -1455,6 +1458,25 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
 
   const openBox = { height: queueHeight };
 
+  /*
+    A song taken out of the queue, by its cross, a swipe of its row or its
+    menu, offered back for a few seconds where it was, as one taken out of a
+    list is (24 Nov, Kayra): put back at the end and moved up to its place.
+  */
+  const takeOutOfQueue = (index: number) => {
+    const track = queue[index];
+    if (!track) return;
+    const count = queue.length;
+    // Taken out, which can be put back: a switch turned off, as everywhere a thing is taken out of a list (28 Nov); from the cross, the swipe and the menu alike.
+    haptic('results', 'toggleOff');
+    void removeFromQueue(index);
+    offerUndo(t.common.undone.removedFromQueue(track.title), () => {
+      void (async () => {
+        await addToQueue(track);
+        if (index < count - 1) await moveInQueue(count - 1, index);
+      })();
+    });
+  };
   const queueListWith = (inset: number, foot = 0) => (
     <Animated.View style={[styles.dealt, { opacity: dealtFade, transform: [{ translateX: dealtShake }] }]}>
     {/* An artist's name in a row leads to them, over the player (`OverPlayer`, which the names ask for themselves). */}
@@ -1466,10 +1488,12 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
       currentIndex={currentIndex}
       onSelect={(index) => void skipToIndex(index)}
       onMove={(from, to) => void moveInQueue(from, to)}
-      onRemove={(index) => void removeFromQueue(index)}
+      onRemove={takeOutOfQueue}
+      crossIn="queue"
       onLongPress={(index) => {
         const track = queue[index];
-        if (track) menu.open(track);
+        // With a way out of the queue, as its cross and a swipe of its row are (24 Nov, Kayra).
+        if (track) menu.open(track, undefined, { from: 'queue', run: () => takeOutOfQueue(index) });
       }}
       divider={
         autoFrom >= 0 && autoFrom < queue.length
@@ -1530,9 +1554,16 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
   );
 
 
-  // The sheets drawn in here and not in windows of their own: while one is
-  // up, the player under it is what goes out of focus.
-  const veiled = menu.veiled;
+  /*
+    The cover or the record held: the player's look, its card open at that
+    tab, as the gear opens it (24 Nov, Kayra). Not for a screen reader, which
+    has the gear; a finger that moves while it holds is dragging the player
+    down, and that is still what it does.
+  */
+  const holdForLook = () => {
+    haptic('holds', 'hold');
+    openPanel('look');
+  };
 
   const artPart = (
       <>
@@ -1587,6 +1618,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
             </View>
           ) : face ? (
             // Turned the faster while the repeat button is pressed and pressed again, a record already or not.
+            <Pressable accessible={false} onLongPress={holdForLook}>
             <Animated.View style={{ transform: [{ rotate: recordTurn }] }}>
               {withMotion(
                 face,
@@ -1600,8 +1632,10 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
                 />
               )}
             </Animated.View>
+            </Pressable>
           ) : artwork ? (
             // Turned as a record while the repeat button is pressed and pressed again; still, and square, otherwise.
+            <Pressable accessible={false} onLongPress={holdForLook}>
             <Animated.View style={{ transform: [{ rotate: recordTurn }] }}>
               {withMotion(
                 'cover',
@@ -1624,6 +1658,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
                 </>
               )}
             </Animated.View>
+            </Pressable>
           ) : (
             <View
               style={[
@@ -2072,11 +2107,17 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
         ref={playerRoot}
         style={[styles.screen, still && styles.solid, { transform: [{ translateY: slide }, { translateX: screenShake }, { rotate: screenTilt }, { rotate: screenRound }] }]}>
         <BlurArea style={styles.fill} onTarget={setBehind}>
-        <Animated.View ref={sliding} collapsable={false} style={[styles.fill, { transform: [{ translateY: shift }] }]}>
+        {/*
+          The cover's colour behind it all, the whole of the screen, and still
+          while what is over it moves up to make room for the card of
+          settings: moved with it, it left its foot across the screen as an
+          edge, and the card's glass dark under it (24 Nov, Kayra).
+        */}
         <CoverPage uri={artwork} />
+        <Animated.View ref={sliding} collapsable={false} style={[styles.fill, { transform: [{ translateY: shift }] }]}>
         {stage('behind')}
-        <Behind
-          veiled={veiled}
+        <View
+          collapsable={false}
           style={[
             styles.columns,
             /*
@@ -2134,7 +2175,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
               )}
             </View>
           </View>
-        </Behind>
+        </View>
         {stage('over')}
         </Animated.View>
         </BlurArea>
@@ -2150,10 +2191,11 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
   return (
     <Animated.View key="tall" ref={playerRoot} style={[styles.screen, still && styles.solid, { transform: [{ translateY: slide }, { translateX: screenShake }, { rotate: screenTilt }, { rotate: screenRound }] }]}>
       <BlurArea style={styles.fill} onTarget={setBehind}>
-      <Animated.View ref={sliding} collapsable={false} style={[styles.fill, { transform: [{ translateY: shift }] }]}>
+      {/* Still while what is over it moves: see sideways, above. */}
       <CoverPage uri={artwork} />
+      <Animated.View ref={sliding} collapsable={false} style={[styles.fill, { transform: [{ translateY: shift }] }]}>
         {stage('behind')}
-      <Behind veiled={veiled} style={styles.behind}>
+      <View collapsable={false} style={styles.behind}>
       {playerColumn}
 
       {/* Holds the queue at the bottom of the screen until it is pulled up. */}
@@ -2192,7 +2234,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
 
         <Animated.View style={openBox}>{queueUp || expanded ? queueListWith(0) : null}</Animated.View>
       </View>
-      </Behind>
+      </View>
       {stage('over')}
       </Animated.View>
       </BlurArea>
@@ -2269,19 +2311,20 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   },
   // Belt, braces, and a third: even given an impossible size the artwork stops
   // at the edge of the box holding it, so it can never push the controls down.
-  art: { borderRadius: RADIUS.control, maxWidth: '100%', maxHeight: '100%' },
+  // The covers' own corners (28 Nov): ten at their middle step, as the control's was; the glow round it follows (`Spectrum`).
+  art: { borderRadius: coverAtStep(c.radius, 10), maxWidth: '100%', maxHeight: '100%' },
   // Tighter than upright, where the gaps are the difference between fitting
   // and not on a short screen.
   playerWide: { flex: 1, minHeight: 0, gap: SPACE.s, paddingBottom: SPACE.l },
   artEmpty: { backgroundColor: c.surfaceRaised },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s },
   titles: { flex: 1, minWidth: 0, gap: SPACE.xxs, alignItems: 'center' },
-  titleWide: { fontSize: TYPE.heading },
-  artistWide: { fontSize: TYPE.hint },
-  title: { color: c.text, fontSize: TYPE.heading, fontWeight: '600' },
+  titleWide: { fontSize: TYPE.heading, lineHeight: lineFor(TYPE.heading) },
+  artistWide: { fontSize: TYPE.hint, lineHeight: lineFor(TYPE.hint) },
+  title: { color: c.text, fontSize: TYPE.heading, lineHeight: lineFor(TYPE.heading), fontWeight: '600' },
   // Underlined rather than coloured: it sits inside a line of ordinary text,
   // and a blue word in the middle of the subtitle reads as an error.
-  artist: { color: c.textMuted, fontSize: TYPE.small },
+  artist: { color: c.textMuted, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small) },
   error: { color: c.danger, fontSize: TYPE.small, textAlign: 'center' },
 
   scrubHitArea: { paddingVertical: SPACE.s, justifyContent: 'center' },
@@ -2290,16 +2333,16 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   marks: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'center' },
   chapterBreak: { position: 'absolute', width: 2, height: 7, marginLeft: -1, backgroundColor: c.bg, opacity: 0.85 },
   chapter: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, marginBottom: SPACE.xxs, minHeight: TOUCH.row },
-  chapterText: { flex: 1, color: c.textSecondary, fontSize: TYPE.small },
+  chapterText: { flex: 1, color: c.textSecondary, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small) },
   chapterChevron: { color: c.textMuted, fontSize: 18 },
   mark: { position: 'absolute', width: 3, height: 11, marginLeft: -1.5, borderRadius: 1.5, backgroundColor: c.accent },
   times: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACE.s },
-  time: { color: c.textFaint, fontSize: TYPE.label, fontVariant: ['tabular-nums'] },
+  time: { color: c.textFaint, fontSize: TYPE.label, lineHeight: lineFor(TYPE.label), fontVariant: ['tabular-nums'] },
   // How far into the whole of a tape in parts, under its bar.
   tapeWhole: { color: c.textMuted, fontSize: TYPE.hint, textAlign: 'center', marginTop: SPACE.xs },
   // The speed, as a word in a ring where the other buttons are icons.
   tapeChip: { paddingHorizontal: SPACE.s, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: c.borderStrong },
-  tapeChipLabel: { color: c.text, fontSize: TYPE.small, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  tapeChipLabel: { color: c.text, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small), fontWeight: '600', fontVariant: ['tabular-nums'] },
 
   /*
     Five buttons, so the gaps are what gives. Three of them sat comfortably at
@@ -2329,7 +2372,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     color: c.text,
     fontSize: TYPE.small,
     backgroundColor: c.surfaceRaised,
-    borderRadius: RADIUS.card,
+    borderRadius: c.radius.card,
     paddingHorizontal: SPACE.m,
     paddingVertical: SPACE.xs,
     overflow: 'hidden',
@@ -2343,7 +2386,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   translate: {
     width: 36,
     height: 36,
-    borderRadius: RADIUS.pill,
+    borderRadius: ROUND,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: c.surfaceRaised,
@@ -2362,7 +2405,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     minHeight: TOUCH.normal,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: RADIUS.pill,
+    borderRadius: c.radius.pill,
     ...outlined(c, 'transparent'),
   },
   modeOn: ringed(c, c.accent),
@@ -2386,7 +2429,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   queueGrip: { width: 36, height: 3, borderRadius: 2, backgroundColor: c.borderStrong },
   queueLabel: {
     color: c.textFaint,
-    fontSize: TYPE.label,
+    fontSize: TYPE.label, lineHeight: lineFor(TYPE.label),
     letterSpacing: 1,
   },
   muted: { color: c.textMuted, fontSize: TYPE.body },

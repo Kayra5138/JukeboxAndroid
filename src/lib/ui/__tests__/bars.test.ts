@@ -3,12 +3,17 @@ import { describe, it } from 'node:test';
 
 import { CLEAR, dockOf, nowPlayingHeight, overOf, tabBarHeight, tabBarOver } from '../bars.ts';
 
-const upright = { glass: true, landscape: false, top: 0, tabs: true, tabBar: 80, player: 60 };
+const upright = { topLaid: true, footLaid: true, landscape: false, top: 0, tabs: true, tabBar: 80, player: 60 };
 
 describe('what the bars of glass cover of a screen', () => {
-  it('is nothing at all in a theme not of glass, whatever bars there are', () => {
-    assert.equal(overOf({ ...upright, glass: false, top: 88 }), CLEAR);
-    assert.equal(overOf({ ...upright, glass: false, landscape: true }), CLEAR);
+  it('is nothing at all where the bars are neither glass nor floating, whatever bars there are', () => {
+    assert.equal(overOf({ ...upright, topLaid: false, footLaid: false, top: 88 }), CLEAR);
+    assert.equal(overOf({ ...upright, topLaid: false, footLaid: false, landscape: true }), CLEAR);
+  });
+
+  it('is each end alone where only the bars at that end are laid over it', () => {
+    assert.deepEqual(overOf({ ...upright, topLaid: false, top: 88 }), { top: 0, bottom: 140 });
+    assert.deepEqual(overOf({ ...upright, footLaid: false, top: 88 }), { top: 88, bottom: 0 });
   });
 
   it('is the tab bar and the bar of what is playing, one on the other, at the foot of a tab', () => {
@@ -58,12 +63,12 @@ describe('the tab bar as reckoned', () => {
 
 describe('where the bar of what is playing stands', () => {
   it('is on the tab bar along the foot of a tab, and at the foot of any other screen', () => {
-    assert.equal(dockOf({ glass: true, landscape: false, tabs: true, tabBar: 80 }), 80);
-    assert.equal(dockOf({ glass: true, landscape: false, tabs: false, tabBar: 80 }), 0);
+    assert.equal(dockOf({ footLaid: true, landscape: false, tabs: true, tabBar: 80 }), 80);
+    assert.equal(dockOf({ footLaid: true, landscape: false, tabs: false, tabBar: 80 }), 0);
   });
 
-  it('is in its own place in the page in a theme not of glass, and sideways', () => {
-    assert.equal(dockOf({ glass: false, landscape: false, tabs: true, tabBar: 80 }), null);
-    assert.equal(dockOf({ glass: true, landscape: true, tabs: true, tabBar: 80 }), null);
+  it('is in its own place in the page where the bars along the foot are neither glass nor floating, and sideways', () => {
+    assert.equal(dockOf({ footLaid: false, landscape: false, tabs: true, tabBar: 80 }), null);
+    assert.equal(dockOf({ footLaid: true, landscape: true, tabs: true, tabBar: 80 }), null);
   });
 });

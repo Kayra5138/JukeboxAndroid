@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import { SPACE, TYPE, RADIUS } from '../lib/theme/measures';
+import { SPACE, TYPE } from '../lib/theme/measures';
 import { Animated, BackHandler, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -218,7 +218,7 @@ export function PressListHost() {
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
     // Flat, whatever the theme, as the ring is: in one of glass what is under it would read through.
-    card: { position: 'absolute', borderRadius: RADIUS.card, overflow: 'hidden', ...outlinedClip(c) },
+    card: { position: 'absolute', borderRadius: c.radius.card, overflow: 'hidden', ...outlinedClip(c) },
     title: { height: LIST_HEADER, paddingHorizontal: SPACE.l, paddingTop: SPACE.m, color: c.textMuted, fontSize: TYPE.small, fontWeight: '600' },
     rows: { flex: 1, overflow: 'hidden' },
     row: { height: LIST_ROW, paddingHorizontal: SPACE.l, flexDirection: 'row', alignItems: 'center', gap: SPACE.m },

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Image } from './Picture';
 import { makeStyles } from '../lib/theme/index';
-import { RADIUS, ROW_COVER, SPACE } from '../lib/theme/measures';
+import { ROW_COVER, SPACE } from '../lib/theme/measures';
 
 /**
  * A cover in a row: the one the app has, where there were eleven sizes of
@@ -18,7 +18,18 @@ import { RADIUS, ROW_COVER, SPACE } from '../lib/theme/measures';
  * hands the picture from one parent to another, which a native picture does
  * not always come back from.
  */
-export function Artwork({ uri, size = ROW_COVER, progress = null }: { uri: string | null | undefined; size?: number; progress?: number | null }) {
+export function Artwork({
+  uri,
+  size = ROW_COVER,
+  progress = null,
+  onFail,
+}: {
+  uri: string | null | undefined;
+  size?: number;
+  progress?: number | null;
+  /** Told when [uri] cannot be drawn, gone or never there, for what has another picture to fall back on. */
+  onFail?: () => void;
+}) {
   const styles = useStyles();
   const shape = { width: size, height: size };
   return (
@@ -29,7 +40,7 @@ export function Artwork({ uri, size = ROW_COVER, progress = null }: { uri: strin
         pictures let go of what they showed and did not fetch it again. The
         colour behind a missing cover belongs to the empty box, a plain view.
       */}
-      {uri ? <Image source={{ uri }} style={[styles.art, shape]} contentFit="cover" transition={FADE_MS} drawnAt={size} /> : <View style={[styles.art, styles.empty, shape]} />}
+      {uri ? <Image source={{ uri }} style={[styles.art, shape]} contentFit="cover" transition={FADE_MS} drawnAt={size} onError={onFail} /> : <View style={[styles.art, styles.empty, shape]} />}
       {progress != null ? (
         <View style={styles.track} importantForAccessibility="no">
           <View style={[styles.done, { width: `${Math.round(progress * 100)}%` }]} />
@@ -44,7 +55,7 @@ const FADE_MS = 120;
 
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
-    art: { borderRadius: RADIUS.cover },
+    art: { borderRadius: c.radius.cover },
     empty: { backgroundColor: c.surfaceRaised },
     track: {
       position: 'absolute',

@@ -2,8 +2,8 @@ import type { Strings } from '../en/index.ts';
 
 export const themes: Strings['themes'] = {
   system: 'システム',
-  light: 'ライト',
-  dark: 'ダーク',
+  light: 'ベーシック',
+  dark: 'ベーシック',
 
   pastel: 'スイートパステル',
   sepia: 'セピア',
@@ -11,6 +11,7 @@ export const themes: Strings['themes'] = {
   mint: 'ミント',
   lavender: 'ラベンダー',
   peach: 'ピーチ',
+  coverLight: 'ジャケットフラット',
 
   black: 'ピュアブラック',
   midnight: 'ミッドナイトブルー',
@@ -20,7 +21,7 @@ export const themes: Strings['themes'] = {
   plum: 'プラム',
 
   contrast: 'ハイコントラスト',
-  cover: 'ジャケットから',
+  cover: 'ジャケットフラット',
   material: 'システムカラー',
   custom: 'カスタム',
 
@@ -28,12 +29,14 @@ export const themes: Strings['themes'] = {
   frost: 'すりガラス',
   aero: 'Aero',
   aurora: 'ジャケットグラス',
-  auroraLight: 'ジャケットグラス（ライト）',
-  sundown: 'サンセットガラス',
+  auroraLight: 'ジャケットグラス',
+  sundown: 'Sundown',
+  dorfic: 'DORFic',
 
-  lightGroup: 'ライト',
-  darkGroup: 'ダーク',
-  effectsGroup: 'グラスと光沢',
+  flatLightGroup: 'フラット・ライト',
+  flatDarkGroup: 'フラット・ダーク',
+  glassLightGroup: 'グラス・ライト',
+  glassDarkGroup: 'グラス・ダーク',
   effectsNote: 'リアルタイムのぼかし：フラットなテーマより負荷がかかります。',
   specialGroup: 'スペシャル',
 };

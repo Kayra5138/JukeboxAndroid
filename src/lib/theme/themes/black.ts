@@ -18,7 +18,7 @@ import type { Theme } from '../tokens.ts';
 export const black: Theme = {
   id: 'black',
   nameKey: 'black',
-  group: 'dark',
+  group: 'flatDark',
   base: 'dark',
   colours: {
     bg: '#000000',

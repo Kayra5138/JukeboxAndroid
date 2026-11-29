@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
+import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import android.view.View
@@ -52,8 +53,42 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
   /** Laid over the blur, as the library's tint was. */
   private var overlay = 0
 
+  /*
+    A lens at its edge ([Lens]), in pixels on the screen: its corners, how
+    far in from the edge it bends, and how far it bends there as a share of
+    that. Nought for none, the bar's glass as it always was. Where there is
+    one the strip is kept at its own size, not an eighth: bent at an eighth
+    it was a smear sliding, and the bending was not to be seen.
+  */
+  private var lensCorner = 0f
+  private var lensRim = 0f
+  private var lensStrength = 0f
+  private var lensZoom = 0f
+  private var lensAcross = 0f
+  private var lensFish = 0f
+  /** What the strip's lens was made for: made again only when that changes. */
+  private var lensMade = ""
+  /** The lens's program, made the first time it is wanted: see [Lens.shader]. */
+  private var lensShader: RuntimeShader? = null
+  /** The part of the strip that is on the screen, for the lens to take from: see [Lens.effect]. */
+  private val lensDrawn = FloatArray(4)
+
+  private fun lensOn() = Build.VERSION.SDK_INT >= 33 && lensRim > 0f
+
   private var targetId: Int? = null
   private var target: FrostTargetView? = null
+
+  /*
+    The page under the tabs where the theme has a picture or a light of its
+    own there (the root layout's sky), drawn behind the list in the strip as
+    the window's colour is: the list is only what a tab draws, and the sky is
+    drawn under all the tabs, outside it. Without it, where no row passed
+    under a bar, the bar blurred nothing and was only its wash, a blue over
+    a green field (26 Nov, Kayra).
+  */
+  private var behindId: Int? = null
+  private var behind: View? = null
+  private val far = IntArray(2)
   private val node = if (Build.VERSION.SDK_INT >= 29) RenderNode("frost") else null
   /** The strip at a quarter of its size and at an eighth, halved down to from [node]: see [shrink]. */
   private val quarter = if (Build.VERSION.SDK_INT >= 31) RenderNode("frost-quarter") else null
@@ -68,16 +103,29 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
   private val there = IntArray(2)
 
   /**
-   * Drawn again whenever the list is about to be, or the bar has moved over
-   * it, as the bar of what is playing does when it slides in: what is under
-   * the bar is something else. Only then: this is asked before every drawing
-   * of the window, this bar's own included, and drawing the bar again each
-   * time it was asked asked for another drawing, sixty a second with nothing
-   * on the screen moving.
+   * Drawn again whenever the bar has moved over the list, as the bar of what
+   * is playing does when it slides in, or the list has come into sight or
+   * gone out of it: what is under the bar is something else. The list says
+   * itself when it is drawn anew ([FrostTargetView.watch]). Only then: this is
+   * asked before every drawing of the window, this bar's own included, and
+   * drawing the bar again each time it was asked asked for another drawing,
+   * sixty a second with nothing on the screen moving.
    */
   private val redraw = ViewTreeObserver.OnPreDrawListener {
     val list = target
-    if (isShown && list != null && (list.isDirty || moved(list) || inSight(list) != drewShown)) invalidate()
+    val ref = list ?: behind
+    /*
+      Out of sight, what it blurs is not drawn and nothing of it is: the
+      glass is its tint alone, and where it is has not been written down.
+      Asked whether it had moved then, it always had, and every glass over a
+      list shut away (the shelves over the library's own list) was drawn again
+      with every frame of anything on the screen, a turning record, a
+      scroll: four of them, a frame's work twice over (29 Nov).
+    */
+    if (isShown && ref != null) {
+      val shown = inSight(ref)
+      if (shown != drewShown || (shown && moved(ref))) invalidate()
+    }
     true
   }
 
@@ -121,8 +169,28 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
     attachTarget()
   }
 
+  fun setBehindId(id: Int?) {
+    if (id == behindId) return
+    behindId = id
+    behind = id?.let { runCatching { appContext.findView<View>(it) }.getOrNull() }
+    listen(isAttachedToWindow && (target != null || behind != null))
+    invalidate()
+  }
+
   fun setRadius(pixels: Float) {
     radius = pixels
+    invalidate()
+  }
+
+  /** [corner], [rim], [strength], [zoom], [across] and [fish] of the lens, in that order, the first two in pixels on the screen; empty for none. */
+  fun setLens(lens: List<Float>?) {
+    val density = resources.displayMetrics.density
+    lensCorner = (lens?.getOrNull(0) ?: 0f) * density
+    lensRim = (lens?.getOrNull(1) ?: 0f) * density
+    lensStrength = lens?.getOrNull(2) ?: 0f
+    lensZoom = lens?.getOrNull(3) ?: 0f
+    lensAcross = lens?.getOrNull(4) ?: 0f
+    lensFish = lens?.getOrNull(5) ?: 0f
     invalidate()
   }
 
@@ -143,17 +211,21 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
     if (on == listening) return
     listening = on
     if (on) viewTreeObserver.addOnPreDrawListener(redraw) else viewTreeObserver.removeOnPreDrawListener(redraw)
+    target?.watch(this, on)
   }
 
   private fun attachTarget() {
+    target?.watch(this, false)
     target = targetId?.let { runCatching { appContext.findView<FrostTargetView>(it) }.getOrNull() }
-    listen(isAttachedToWindow && target != null)
+    if (listening) target?.watch(this, true)
+    if (behind == null) behind = behindId?.let { runCatching { appContext.findView<View>(it) }.getOrNull() }
+    listen(isAttachedToWindow && (target != null || behind != null))
     invalidate()
   }
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
-    if (target == null) attachTarget() else listen(true)
+    if (target == null || behind == null) attachTarget() else listen(true)
   }
 
   override fun onDetachedFromWindow() {
@@ -166,14 +238,31 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
     val strip = node
     val list = target
     val recorded = list?.recorded
-    drewShown = list != null && inSight(list)
-    if (strip != null && list != null && recorded != null && drewShown && canvas.isHardwareAccelerated && width > 0 && height > 0) {
+    /*
+      With no list to blur, the page behind alone (`behindId`): glass laid on
+      the page itself rather than over a list, a button among what scrolls,
+      which cannot blur the list it is in without drawing itself into it.
+    */
+    val ref: View? = list ?: behind
+    drewShown = ref != null && inSight(ref)
+    /*
+      Where it is over what it blurs, written down whenever it is drawn and
+      not only when the blur is: drawn without it, for a list not yet
+      recorded, it would otherwise have moved at every asking, and been drawn
+      again at every frame for it.
+    */
+    if (ref != null) {
       getLocationInWindow(here)
-      list.getLocationInWindow(there)
+      ref.getLocationInWindow(there)
       drawnAtX = here[0] - there[0]
       drawnAtY = here[1] - there[1]
+    }
+    if (strip != null && ref != null && (list == null || recorded != null) && drewShown && canvas.isHardwareAccelerated && width > 0 && height > 0) {
       // Room round the strip for the blur to draw from, as it would have had in the whole of the list.
-      val reach = radius
+      // A lens reaches further: what it bends in at the edge is from beyond it.
+      val lens = lensOn()
+      // A lens draws from inside itself, and needs room round it only for its blur and for the edge of its rim.
+      val reach = if (lens) maxOf(radius * 3f, lensRim * 0.25f) else radius
       val full = Build.VERSION.SDK_INT < 31
       /*
         The strip at half its size, to be halved further from 12 and softened
@@ -182,7 +271,14 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
         about it some three times what 12 draws for the same bar, every frame
         of a scroll, on the phones least able to.
       */
-      val scale = 2f
+      /*
+        With a lens, at its own size: drawn small and scaled up, the lens and
+        its blur were worked out where the picture had been scaled to, not in
+        the strip's own measures, and bent and blurred only the top and left
+        of the bar, the rest of it coming through sharp (26 Nov, Kayra). It is
+        one bar's strip, and the bending wants the detail.
+      */
+      val scale = if (lens) 1f else 2f
       val wideAt = ceil((width + reach * 2) / scale).toInt()
       val highAt = ceil((height + reach * 2) / scale).toInt()
       strip.setPosition(0, 0, wideAt, highAt)
@@ -205,20 +301,63 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
         behind.setBounds(
           minOf(0, fromX),
           minOf(0, fromY),
-          maxOf(list.width, fromX + width + 2 * reach.toInt()),
-          maxOf(list.height, fromY + height + 2 * reach.toInt())
+          maxOf(ref.width, fromX + width + 2 * reach.toInt()),
+          maxOf(ref.height, fromY + height + 2 * reach.toInt())
         )
         behind.draw(record)
         behind.bounds = kept
         behind.callback = view
       }
-      record.drawRenderNode(recorded)
+      behind?.takeIf { it.isShown && it.width > 0 }?.let { sky ->
+        sky.getLocationInWindow(far)
+        record.save()
+        record.translate((far[0] - there[0]).toFloat(), (far[1] - there[1]).toFloat())
+        sky.draw(record)
+        record.restore()
+      }
+      if (recorded != null) record.drawRenderNode(recorded)
       strip.endRecording()
       canvas.save()
       // Only the bar: the room round the strip is for the blur to draw from, not to be seen.
       canvas.clipRect(0, 0, width, height)
       canvas.translate(-reach, -reach)
-      if (full) {
+      if (!lens && lensMade.isNotEmpty()) {
+        // A lens taken off: the strip as it was, without it.
+        lensMade = ""
+        strip.setRenderEffect(null)
+      }
+      if (lens && Build.VERSION.SDK_INT >= 33) {
+        // At its own size, through the lens and then a light blur: see [Lens].
+        // The part of the strip on the screen: the bar's place in the window, less the room round it.
+        val screen = rootView
+        lensDrawn[0] = maxOf(0f, reach - here[0])
+        lensDrawn[1] = maxOf(0f, reach - here[1])
+        lensDrawn[2] = minOf(wideAt.toFloat(), reach + screen.width - here[0]) - 1f
+        lensDrawn[3] = minOf(highAt.toFloat(), reach + screen.height - here[1]) - 1f
+        val made = "$width:$height:$reach:$radius:$lensCorner:$lensRim:$lensStrength:$lensZoom:$lensAcross:$lensFish:${lensDrawn.joinToString(",")}"
+        if (lensMade != made) {
+          lensMade = made
+          val program = lensShader ?: Lens.shader().also { lensShader = it }
+          strip.setRenderEffect(
+            Lens.effect(
+              program,
+              width / scale,
+              height / scale,
+              reach / scale,
+              lensCorner / scale,
+              lensRim / scale,
+              lensStrength,
+              lensZoom,
+              lensAcross,
+              lensFish,
+              radius / scale,
+              lensDrawn
+            )
+          )
+        }
+        canvas.scale(scale, scale)
+        canvas.drawRenderNode(strip)
+      } else if (full) {
         // Drawn at its own size, which is half the bar's: twice that here, and half as far out of focus there.
         canvas.scale(scale, scale)
         softener!!.draw(canvas, strip, wideAt, highAt, radius / scale, null)

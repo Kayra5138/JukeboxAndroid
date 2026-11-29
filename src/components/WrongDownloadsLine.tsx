@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { LEADING, RADIUS, SPACE, TYPE } from '../lib/theme/measures';
+import { LEADING, SPACE, TYPE } from '../lib/theme/measures';
 import { StyleSheet, Text } from 'react-native';
 
 import { Pressable } from './Pressable';
@@ -46,7 +46,7 @@ export function WrongDownloadsLine({ confirmed }: { confirmed: boolean }) {
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  line: { paddingVertical: SPACE.xxs, borderRadius: RADIUS.cover },
+  line: { paddingVertical: SPACE.xxs, borderRadius: c.radius.check },
   text: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.hint },
   link: { color: c.accent, fontWeight: '600' },
 }));

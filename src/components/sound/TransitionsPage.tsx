@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LEADING, SPACE, TYPE, CARD_GAP, RADIUS } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE, CARD_GAP } from '../../lib/theme/measures';
 import { ScreenState } from '../ScreenState';
 import { SectionLabel } from '../settings/rows';
 import { StyleSheet, View } from 'react-native';
@@ -218,7 +218,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     alignItems: 'center',
     gap: SPACE.m,
     backgroundColor: c.surface,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     padding: SPACE.l,
     marginTop: SPACE.l,
     ...outlined(c),
@@ -228,7 +228,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   check: {
     width: 22,
     height: 22,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     borderWidth: 1.5,
     borderColor: c.textDisabled,
     alignItems: 'center',

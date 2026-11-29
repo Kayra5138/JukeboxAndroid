@@ -268,6 +268,8 @@ export const library: Strings['library'] = {
     asideWith: { label: 'Apartada con otras', hint: 'Con su álbum, artista, carpeta o una etiqueta: se recupera en Apartadas' },
     favoriteAdd: { label: "Añadir a Favoritos", hint: "La lista que llena el corazón, lo más nuevo arriba" },
     favoriteRemove: { label: "Quitar de Favoritos", hint: "Fuera de la lista que llena el corazón" },
+    takeOutQueue: { label: 'Quitar de la cola', hint: 'De lo que suena después' },
+    takeOutList: { label: 'Quitar de esta lista', hint: 'La canción sigue en tu biblioteca' },
     tiles: { label: 'Jugar a piano tiles', hint: 'Teclas que caen al ritmo de esta grabación' },
     details: {
       label: 'Ver y editar detalles',

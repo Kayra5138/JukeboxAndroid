@@ -20,7 +20,7 @@ import { dark } from './dark.ts';
 export const cover: Theme = {
   id: 'cover',
   nameKey: 'cover',
-  group: 'special',
+  group: 'flatDark',
   base: 'dark',
   colours: dark.colours,
   dynamic: {

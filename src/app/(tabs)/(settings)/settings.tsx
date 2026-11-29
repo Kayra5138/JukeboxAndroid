@@ -1,57 +1,51 @@
 import { WithNowPlaying } from '../../../components/NowPlayingBar';
-import { TabTitle, usePageRoom } from '../../../components/Page';
+import { usePageRoom } from '../../../components/Page';
+import { TopBar, useTopBar } from '../../../components/TopBar';
 import { SearchField } from '../../../components/SearchField';
-import { CARD_GAP, SPACE, TYPE } from '../../../lib/theme/measures';
+import { SPACE } from '../../../lib/theme/measures';
 import { useCallback, useDeferredValue, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused, useRouter, type Href } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { BlurArea, ClockGlass, GlassScene } from '../../../components/Frosted';
+import { BlurArea, GlassScene } from '../../../components/Frosted';
 import { FindIn, Text } from '../../../components/settings/Find';
 import { SearchResults } from '../../../components/settings/SearchResults';
 import { searchSettings, wayTo, type SettingsHit } from '../../../lib/settings/search';
 import { useBack } from '../../../lib/ui/back';
-import { Pressable } from '../../../components/Pressable';
-import JukeboxAudio from '../../../../modules/jukebox-audio';
 import Constants from 'expo-constants';
-import { ConfirmSheet } from '../../../components/ConfirmSheet';
-import { OptionSheet } from '../../../components/OptionSheet';
 import { DownloadsCategory } from '../../../components/downloads/SettingsRows';
-import { CategoryRow, useRows, Chevron } from '../../../components/settings/rows';
+import { Half, Halves, LinkRow, Rule, SectionLabel, useRows } from '../../../components/settings/rows';
 import { UpdateRow } from '../../../components/support/UpdateRows';
-import { chooseLanguage, LANGUAGES, useLanguage, useT } from '../../../lib/i18n/index';
+import { LANGUAGES, useLanguage, useT } from '../../../lib/i18n/index';
 import { pendingPairCount } from '../../../lib/identity/index';
 import { useLandscape } from '../../../lib/ui/layout';
-import { startOver } from '../../../lib/ui/welcomeStore';
-import { makeStyles, scene, usePressed, useThemeChoice } from '../../../lib/theme/index';
+import { makeStyles, scene, useThemeChoice } from '../../../lib/theme/index';
 import { themeOf } from '../../../lib/theme/registry';
 import { useLibraryViews } from '../../../lib/ui/libraryViews';
+import { useHaptics } from '../../../lib/ui/haptics';
 import { useTopOnReselect } from '../../../lib/ui/tabReselect';
 
 /**
  * Settings, as a menu of what there is to set.
  *
  * It was every setting on one page, and the longest screen in the app: what
- * was wanted was found by scrolling past everything that was not. Now the
- * tab is six categories, in the order they are gone to, and each opens a
- * page of its own holding the rows that were here. Two things are still done
- * on the tab itself: the language, first, and the first start again, last.
- * Two more come and go or lead elsewhere: word of a newer version, under the
- * version it is newer than, and the way to report a problem, near the end.
+ * was wanted was found by scrolling past everything that was not. Then it
+ * was ten categories in a column, some of them holding what nobody would
+ * look for there. Now it is the language alone and then sixteen categories
+ * under four headings, Look, Listening, Library and Other, each where
+ * somebody would expect it (28 Nov, Kayra); a setting looked for in two
+ * places is set in one, and the other has a way to it (`LinkRow`
+ * `elsewhere`). Word of a newer version comes first while there is one.
  */
 export default function SettingsScreen() {
   const t = useT();
   const styles = useStyles();
   const rows = useRows();
-  const pressed = usePressed();
   /*
     Not read on focus, because they are not this screen's to keep: each is
     held where everything that depends on it is watching, and changing one
     redraws the app — this screen with it — on the spot.
   */
   const language = useLanguage();
-  const [languagesOpen, setLanguagesOpen] = useState(false);
-  // Whether the first start again is being asked about: see the last row.
-  const [askingStart, setAskingStart] = useState(false);
   /** What is chosen, to be named on the row that opens how the app looks. */
   const themeChoice = useThemeChoice();
   const themeNameKey = themeChoice === 'system' ? 'system' : themeOf(themeChoice).nameKey;
@@ -73,93 +67,102 @@ export default function SettingsScreen() {
   const landscape = useLandscape();
   // The skeleton every page has, for the page a tab opens on: see `usePageRoom`.
   const room = usePageRoom({ root: true });
-  const built = JukeboxAudio.buildTimestamp;
+  // The bar along the top, with the search of Settings on it: see `TopBar`.
+  const bar = useTopBar();
   const version = Constants.expoConfig?.version;
-  const date = built ? new Date(built) : null;
   const said = t.settings.categories;
   const views = useLibraryViews();
+  const haptics = useHaptics();
 
   /*
-    First, because the language is the one setting somebody may have to
-    find without being able to read the rest. Each language is written
-    in itself for the same reason.
+    First and alone, because the language is the one setting somebody may
+    have to find without being able to read the rest: its name is said in
+    the language it is set to, in itself. Its page has the writing of
+    songs' names and the lyrics' language with it (28 Nov, Kayra).
   */
   const speaking = (
     <View style={rows.card}>
-      <Pressable
-        android_ripple={pressed}
-        accessibilityRole="button"
-        style={rows.row}
-        onPress={() => setLanguagesOpen(true)}>
-        <View style={rows.line}>
-          <Text style={rows.title}>{t.settings.language.title}</Text>
-          <View style={rows.choices}>
-            <Text style={rows.value} numberOfLines={1}>
-              {LANGUAGES.find((entry) => entry.id === language)?.name ?? language}
-            </Text>
-            <Chevron />
-          </View>
-        </View>
-        <Text style={rows.muted}>{t.settings.language.note}</Text>
-      </Pressable>
+      <LinkRow
+        title={t.settings.language.title}
+        value={LANGUAGES.find((entry) => entry.id === language)?.name ?? language}
+        href="/settings-language"
+      />
     </View>
   );
   /*
-    The six, by how often each is gone to, in two halves so that sideways
-    they can stand in two columns.
+    The categories under four headings, each a card with a row apiece, by
+    what somebody would expect to find where rather than by how the app is
+    built (28 Nov, Kayra). Beside a name is how things stand there, where
+    that is worth saying; the pages say the rest.
   */
-  const former = (
-    <>
-      <CategoryRow href="/settings-look" title={t.settings.sections.look} note={said.look} value={t.themes[themeNameKey]} />
-      <CategoryRow href="/settings-sound" title={t.settings.sections.sound} note={said.sound} />
-      <CategoryRow href="/settings-player" title={t.settings.sections.player} note={said.player} />
-      <CategoryRow href="/settings-miniplayer" title={t.settings.sections.miniPlayer} note={said.miniPlayer} />
-      {/* Only while the library offers tapes: there is nothing for it to set otherwise. */}
-      {views.includes('tapes') ? <CategoryRow href="/settings-tapes" title={t.settings.sections.tapes} note={said.tapes} /> : null}
-    </>
-  );
-  const latter = (
-    <>
-      <CategoryRow
-        href="/settings-library"
-        title={t.settings.sections.library}
-        note={said.library}
-        value={pairs > 0 ? said.waiting(pairs) : undefined}
-      />
-      {/*
-        A component of its own, because it says how the queue stands and so
-        is drawn again as often as the queue is read — which this screen
-        should not be.
-      */}
-      <DownloadsCategory />
-      <CategoryRow href="/settings-data" title={t.settings.sections.data} note={said.data} />
-      {/*
-        A way to say something is wrong, from inside the app and with the
-        details somebody would otherwise be asked for. Its screen shows all of
-        what would be sent before anything is, and sends nothing itself.
-      */}
-      <CategoryRow href="/report" title={t.support.report.row.title} note={t.support.report.row.note} />
-      {/*
-        Last, being the least often wanted: the app as it was on its first
-        start, setup, offer and tips. For whoever wants the tour
-        again, put a tip away unread, or is handing the phone to somebody new.
-      */}
-      <View style={[rows.card, styles.after]}>
-        <Pressable
-          android_ripple={pressed}
-          accessibilityRole="button"
-          accessibilityHint={t.welcome.settings.note}
-          style={rows.row}
-          // Asked first: it takes the whole screen over, and one touch too many on a row this low brought it up unasked.
-          onPress={() => setAskingStart(true)}>
-          <View style={rows.line}>
-            <Text style={rows.title}>{t.welcome.settings.title}</Text>
-            <Text style={rows.value} numberOfLines={1}>{t.welcome.settings.again}</Text>
-          </View>
-          <Text style={rows.muted}>{t.welcome.settings.note}</Text>
-        </Pressable>
+  const look = (grow = false) => (
+    <View style={grow ? styles.grow : undefined}>
+      <SectionLabel>{t.settings.groups.look}</SectionLabel>
+      <View style={[rows.card, grow && styles.grow]}>
+        <LinkRow title={t.settings.theme.title} value={t.themes[themeNameKey]} href="/settings-look" />
+        <Rule />
+        <LinkRow title={t.settings.sections.layout} href="/settings-layout" />
+        <Rule />
+        <LinkRow title={t.settings.sections.rows} href="/settings-rows" />
+        <Rule />
+        <LinkRow title={t.settings.sections.motion} value={t.settings.haptics.modes[haptics.mode]} href="/settings-haptics" />
       </View>
-    </>
+    </View>
+  );
+  const listening = (grow = false) => (
+    <View style={grow ? styles.grow : undefined}>
+      {/* Sideways it heads the second column, level with the language at the top of the first. */}
+      <SectionLabel after={!landscape}>{t.settings.groups.listening}</SectionLabel>
+      <View style={[rows.card, grow && styles.grow]}>
+        <LinkRow title={t.settings.sections.sound} href="/settings-sound" />
+        <Rule />
+        <LinkRow title={t.settings.sections.player} href="/settings-player" />
+        <Rule />
+        <LinkRow title={t.settings.sections.miniPlayer} href="/settings-miniplayer" />
+        <Rule />
+        <LinkRow title={t.settings.sections.queue} href="/settings-queue" />
+        {/* Only while the library offers tapes: there is nothing for it to set otherwise. */}
+        {views.includes('tapes') ? (
+          <>
+            <Rule />
+            <LinkRow title={t.settings.sections.tapes} href="/settings-tapes" />
+          </>
+        ) : null}
+      </View>
+    </View>
+  );
+  const library = (grow = false) => (
+    <View style={grow ? styles.grow : undefined}>
+      <SectionLabel>{t.settings.sections.library}</SectionLabel>
+      <View style={[rows.card, grow && styles.grow]}>
+        <LinkRow
+          title={t.settings.sections.library}
+          value={pairs > 0 ? said.waiting(pairs) : undefined}
+          href="/settings-library"
+        />
+        <Rule />
+        <LinkRow title={t.settings.sections.lists} href="/settings-lists" />
+        <Rule />
+        <LinkRow title={t.settings.sections.storage} href="/settings-storage" />
+      </View>
+    </View>
+  );
+  const other = (grow = false) => (
+    <View style={grow ? styles.grow : undefined}>
+      <SectionLabel>{t.settings.groups.other}</SectionLabel>
+      <View style={[rows.card, grow && styles.grow]}>
+        {/*
+          A component of its own, because it says how the queue stands and so
+          is drawn again as often as the queue is read — which this screen
+          should not be.
+        */}
+        <DownloadsCategory />
+        <Rule />
+        <LinkRow title={t.settings.sections.data} href="/settings-data" />
+        <Rule />
+        <LinkRow title={t.settings.sections.about} value={version} href="/settings-about" />
+      </View>
+    </View>
   );
 
   /*
@@ -200,8 +203,21 @@ export default function SettingsScreen() {
   return <View style={styles.screen}>
     <WithNowPlaying>
     <FindIn scroller={findScroller}>
-    {/* The page an area the glass behind the clock blurs: see `ClockGlass`. */}
-    <GlassScene>
+    {/* The page an area the bar over it blurs, in a theme of glass: see `TopBar`. */}
+    <GlassScene scene={bar.scene}>
+    {/*
+      Settings searched, from the bar along the top, held there while the page
+      scrolls under it as the lists' and the stats' are (24 Nov, Kayra): the
+      page's own name no longer over it. See `open` above.
+    */}
+    <TopBar bar={bar}>
+      <SearchField
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t.settings.search.open}
+        accessibilityLabel={t.settings.search.title}
+      />
+    </TopBar>
     <BlurArea style={styles.fill}>
     <ScrollView
       {...backUp}
@@ -211,101 +227,57 @@ export default function SettingsScreen() {
         findScroller.current = view;
         backUp.ref(view);
       }}
-      contentContainerStyle={room}>
-      <TabTitle title={t.nav.settings} />
+      contentContainerStyle={[room, { paddingTop: bar.room }]}>
       {/* Word of a newer version, at the top while there is one. */}
       <UpdateRow />
-      {/* Settings searched: see `open` above. */}
-      <SearchField
-        value={query}
-        onChangeText={setQuery}
-        placeholder={t.settings.search.open}
-        accessibilityLabel={t.settings.search.title}
-      />
       {searching ? (
         <View style={styles.groups}>
           <SearchResults hits={hits} query={looked.trim()} onOpen={open} />
         </View>
       ) : null}
       {/*
-        Upright it is one column of boxes, each category its own: short enough
-        to be taken in, with a line or two under each name to choose by.
-        Sideways the frame is a third as tall
-        and one column cannot fit it, so there are two — the language over
-        the first three categories, the other three over the last switch —
-        and reading down one and then the other is still the same order.
+        Upright, one column: the language, then the four headings. Sideways
+        the frame is a third as tall, so there are two columns of as many
+        rows each, the language, Look and Library in the first and Listening
+        and Other in the second, and the last card of each runs down to the
+        same line as the other's (28 Nov, Kayra: two of one length).
       */}
       {searching ? null : landscape ? (
-        <View style={[styles.groups, styles.groupsWide]}>
-          <View style={styles.group}>
+        // Each column exactly half, measured, and as long as the other: see `Halves`.
+        <Halves wide stretch gap={SPACE.xl}>
+          <Half>
             {speaking}
-            {former}
-          </View>
-          <View style={[styles.group, styles.beside]}>
-            {latter}
-          </View>
-        </View>
+            {look()}
+            {library(true)}
+          </Half>
+          <Half>
+            {listening()}
+            {other(true)}
+          </Half>
+        </Halves>
       ) : (
         <View style={styles.groups}>
           {speaking}
-          {former}
-          {latter}
+          {look()}
+          {listening()}
+          {library()}
+          {other()}
         </View>
-      )}
-      {/*
-        Which build this is, at the foot, with the name of the app: what an
-        issue asks for, and a number that needs no words.
-      */}
-      {searching ? null : (
-        <Text style={styles.built} selectable>
-          {`Jukebox ${version ?? ''} · `}
-          {date && Number.isFinite(date.getTime()) ? t.settings.lastBuilt(t.format.dateTime(date)) : t.settings.lastBuiltUnknown}
-        </Text>
       )}
     </ScrollView>
     </BlurArea>
-    <ClockGlass />
     </GlassScene>
     </FindIn>
     </WithNowPlaying>
-    {/*
-      Each language written in itself, as it was when they were chips: this
-      is the one setting somebody may have to find without being able to
-      read the rest. A list and not chips, because two fit beside the word
-      Language and the third would not.
-    */}
-    <ConfirmSheet
-      visible={askingStart}
-      title={t.welcome.settings.ask.title}
-      body={t.welcome.settings.ask.body}
-      confirmLabel={t.welcome.settings.again}
-      onConfirm={startOver}
-      onCancel={() => setAskingStart(false)}
-    />
-    <OptionSheet
-      page
-      visible={languagesOpen}
-      heading={t.settings.language.title}
-      note={`${t.settings.language.note} ${t.welcome.language.made}`}
-      options={LANGUAGES.map((entry) => ({ value: entry.id, label: entry.name }))}
-      chosen={language}
-      onChoose={chooseLanguage}
-      onClose={() => setLanguagesOpen(false)}
-    />
   </View>;
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
   screen: { flex: 1, ...scene(c) },
   fill: { flex: 1 },
-  built: { color: c.textMuted, fontSize: TYPE.hint, textAlign: 'center', marginTop: CARD_GAP },
 
-  groups: { marginTop: CARD_GAP },
-  // Side by side only where there is width for it.
-  groupsWide: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.xl },
-  group: { flex: 1, minWidth: 0 },
-  // Between one card and the next, as on the themes' screen: there are no headings here to part them.
-  after: { marginTop: SPACE.m },
-  // Each box brings the room above itself; the column that begins with one gives that room back, to start level with the other.
-  beside: { marginTop: -SPACE.m },
+  // Straight under the bar, where the lists' and the stats' begin; the card of a newer version keeps its own distance.
+  groups: {},
+  // The last group of a column, and its card, run down to the foot of the longer column.
+  grow: { flexGrow: 1 },
 }));

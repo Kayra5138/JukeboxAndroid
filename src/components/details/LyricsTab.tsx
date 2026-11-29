@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Note } from '../Note';
-import { LEADING, RADIUS, SPACE, TYPE } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE, ROUND } from '../../lib/theme/measures';
 import {
   StyleSheet,
   Text,
@@ -446,7 +446,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     color: c.text,
     fontSize: TYPE.body,
     backgroundColor: c.surface,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     paddingHorizontal: SPACE.m,
     paddingVertical: SPACE.m,
     ...outlined(c),
@@ -460,7 +460,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     right: 8,
     width: 30,
     height: 30,
-    borderRadius: RADIUS.pill,
+    borderRadius: ROUND,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: c.surfaceRaised,

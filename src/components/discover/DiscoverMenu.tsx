@@ -3,8 +3,7 @@ import { LEADING, SPACE, TYPE } from '../../lib/theme/measures';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { CrossIcon, MinusIcon, PlayOutlineIcon, PlusIcon } from '../Icons';
-import { MenuEntry, MenuHeader } from '../MenuSheet';
-import { Sheet } from './Sheet';
+import { MenuEntry, MenuHeader, MenuCard } from '../MenuSheet';
 import { whyLines } from './show';
 import { useDiscoverActions, useDiscoverEntry, type DiscoverEntryView } from '../../lib/discover/DiscoverProvider';
 import { useT } from '../../lib/i18n/index';
@@ -33,9 +32,10 @@ export function DiscoverMenu({ id, onClose }: { id: string | null; onClose: () =
     if (gone) onClose();
   }, [gone, onClose]);
   return (
-    <Sheet visible={entry !== null} title={entry?.title ?? ''} onClose={onClose}>
+    // A card over the page, as every menu is (`MenuCard`, 24 Nov, Kayra).
+    <MenuCard visible={entry !== null} onClose={onClose}>
       {entry ? <Entries entry={entry} onClose={onClose} /> : null}
-    </Sheet>
+    </MenuCard>
   );
 }
 

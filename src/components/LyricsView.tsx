@@ -1,5 +1,5 @@
 import { useScreenReader } from '../lib/ui/screenReader';
-import { LEADING, SPACE, TYPE, RADIUS } from '../lib/theme/measures';
+import { LEADING, SPACE, TYPE, ROUND } from '../lib/theme/measures';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Busy } from './Busy';
@@ -422,7 +422,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     left: 6,
     width: 36,
     height: 36,
-    borderRadius: RADIUS.pill,
+    borderRadius: ROUND,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: c.surfaceRaised,

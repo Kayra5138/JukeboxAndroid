@@ -259,6 +259,8 @@ export const library: Strings['library'] = {
     asideWith: { label: 'ほかと一緒に保留中', hint: 'アルバム・アーティスト・フォルダ・タグごと保留中。「保留中」から戻せます' },
     favoriteAdd: { label: "お気に入りに追加", hint: "ハートで追加されるリスト、新しい順" },
     favoriteRemove: { label: "お気に入りから削除", hint: "ハートで追加されるリストから外す" },
+    takeOutQueue: { label: 'キューから外す', hint: '次に再生する曲から' },
+    takeOutList: { label: 'このリストから外す', hint: '曲はライブラリに残ります' },
     tiles: { label: 'ピアノタイルで遊ぶ', hint: 'この曲に合わせてタイルが落ちてきます' },
     details: {
       label: '詳細の表示と編集',

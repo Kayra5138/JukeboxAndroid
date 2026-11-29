@@ -2,8 +2,8 @@ import type { Strings } from '../en/index.ts';
 
 export const themes: Strings['themes'] = {
   system: 'Sistem',
-  light: 'Açık',
-  dark: 'Koyu',
+  light: 'Temel',
+  dark: 'Temel',
 
   pastel: 'Tatlı pastel',
   sepia: 'Sepya',
@@ -11,6 +11,7 @@ export const themes: Strings['themes'] = {
   mint: 'Nane',
   lavender: 'Lavanta',
   peach: 'Şeftali',
+  coverLight: 'Düz kapak',
 
   black: 'Tam siyah',
   midnight: 'Gece mavisi',
@@ -20,7 +21,7 @@ export const themes: Strings['themes'] = {
   plum: 'Erik',
 
   contrast: 'Yüksek kontrast',
-  cover: 'Kapaktan',
+  cover: 'Düz kapak',
   material: 'Sistem renkleri',
   custom: 'Özel',
 
@@ -28,12 +29,14 @@ export const themes: Strings['themes'] = {
   frost: 'Buzlu cam',
   aero: 'Aero',
   aurora: 'Kapak camı',
-  auroraLight: 'Kapak camı, açık',
-  sundown: 'Gün batımı camı',
+  auroraLight: 'Kapak camı',
+  sundown: 'Sundown',
+  dorfic: 'DORFic',
 
-  lightGroup: 'Açık',
-  darkGroup: 'Koyu',
-  effectsGroup: 'Cam ve parlaklık',
+  flatLightGroup: 'Düz açık',
+  flatDarkGroup: 'Düz koyu',
+  glassLightGroup: 'Cam açık',
+  glassDarkGroup: 'Cam koyu',
   effectsNote: 'Canlı bulanıklık: düz temalardan daha fazla iş.',
   specialGroup: 'Özel',
 };

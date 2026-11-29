@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { useAlbumArtwork, useTrackArtwork } from '../lib/media/artwork';
 import { spreadCovers } from '../lib/media/coverSpread';
-import { makeStyles } from '../lib/theme/index';
+import { makeStyles, useColours } from '../lib/theme/index';
+import { coverCorner } from '../lib/theme/measures';
 import type { Track } from '../lib/types';
 
 /**
@@ -55,7 +56,7 @@ export function PlaylistCover({
   const third = useTrackArtwork(single ? null : (tracks[2] ?? null));
   const fourth = useTrackArtwork(single ? null : (tracks[3] ?? null));
 
-  const radius = Math.max(6, size * 0.09);
+  const radius = coverCorner(useColours().radius, size);
 
   // One picture whenever there is only one to show — a chosen cover, or a list
   // too short to fill a square. Four tiles where one of them is blank reads as
@@ -69,7 +70,8 @@ export function PlaylistCover({
   }
 
   return (
-    <View style={[styles.grid, { width: size, height: size, borderRadius: radius }]}>
+    // Clipped only where it has corners to clip to: see `withSquareCovers`.
+    <View style={[styles.grid, radius > 0 && styles.clipped, { width: size, height: size, borderRadius: radius }]}>
       {corners.map((uri, index) => (
         <Tile key={index} uri={uri} size={size / 2} radius={0} />
       ))}
@@ -109,6 +111,7 @@ function Tile({
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  clipped: { overflow: 'hidden' },
   empty: { backgroundColor: c.surfaceRaised },
 }));

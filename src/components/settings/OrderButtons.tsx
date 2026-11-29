@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { SPACE, RADIUS } from '../../lib/theme/measures';
+import { SPACE } from '../../lib/theme/measures';
 
 import { Pressable } from '../Pressable';
 import { Text } from './Find';
@@ -54,7 +54,7 @@ export function OrderButtons({ name, first, last, onMove }: { name: string; firs
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
     pair: { flexDirection: 'row', gap: SPACE.xxs },
-    button: { width: 34, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: RADIUS.cover },
+    button: { width: 34, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: c.radius.check },
     arrow: { color: c.textSecondary, fontSize: 18, fontWeight: '600' },
     off: { color: c.textDisabled },
   })

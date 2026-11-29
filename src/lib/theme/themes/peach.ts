@@ -21,7 +21,7 @@ import type { Theme } from '../tokens.ts';
 export const peach: Theme = {
   id: 'peach',
   nameKey: 'peach',
-  group: 'light',
+  group: 'flatLight',
   base: 'light',
   colours: {
     bg: '#fff4ec',

@@ -16,9 +16,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.PlayerMessage
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.extractor.DefaultExtractorsFactory
-import androidx.media3.extractor.mp3.Mp3Extractor
 import kotlin.math.abs
 
 /**
@@ -112,6 +109,26 @@ class Crossfader(
    * milliseconds out and heard to.
    */
   private val CLOSE_ENOUGH_MS = 4L
+
+  /**
+   * How far out of step a tail can be at the end of a song and still be
+   * handed the rest of it, in milliseconds. A single reading at the moment of
+   * the swap, good to ten or so either way. Further out than this, the join
+   * is heard as the music going back or skipping on; behind by most of a
+   * second, the last of the song was heard again (27 Nov, Kayra).
+   */
+  private val SPLICE_AT_MOST_MS = 120L
+
+  /**
+   * How long before the swap the tail is left as it is, in milliseconds on
+   * the clock: neither nudged nor moved. A change of speed is heard a
+   * buffer late, a fifth of a second or so, and a nudge made in the last
+   * moments was still being played out at its own speed after the join, the
+   * end of the song heard to slow as it went (27 Nov, Kayra). A few
+   * milliseconds out at the join is blended by the splice; a song slowed is
+   * not.
+   */
+  private val STILL_BEFORE_SWAP_MS = 1_000L
 
   /** How many readings are taken together for one look; see `look`. */
   private val READINGS = 9
@@ -345,22 +362,8 @@ class Crossfader(
       // Named, so that the tail is levelled as the track it is the end of and
       // not as the one the main player has by then moved on to.
       ExoPlayer.Builder(context, FadingRenderersFactory(context, fade, item.mediaId.takeIf { it.isNotEmpty() }))
-        /*
-          An MP3 is found its way around by a table of a hundred entries, or
-          by assuming every frame is the same size, and either lands a seek
-          near the place rather than on it. The player then calls wherever it
-          landed by the name it was asked for. The main player came here by
-          playing, so its positions are true; the tail comes by a seek, and
-          has to land on the same sample or the two are the same music a few
-          hundredths apart. Reading the file through to count its frames makes
-          the seek exact, and for a file on the phone costs next to nothing.
-        */
-        .setMediaSourceFactory(
-          DefaultMediaSourceFactory(
-            context,
-            DefaultExtractorsFactory().setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
-          )
-        )
+        // Exactly to the place, as the main player is: see [ExactSeeking].
+        .setMediaSourceFactory(ExactSeeking.songs(context))
         .setLoadControl(Buffering.loadControl())
         .setAudioAttributes(
           AudioAttributes.Builder()
@@ -492,6 +495,8 @@ class Crossfader(
       return
     }
 
+    // In the last moments, left as it is: see [STILL_BEFORE_SWAP_MS].
+    if (clockMs(left, speed) < STILL_BEFORE_SWAP_MS) return
     if (abs(late) <= NUDGE_UNDER_MS && nudge(player, behind, left, speed)) return
     if (corrections >= MOST_CORRECTIONS) return
     // No room to move it and see it settle. Left where it is: a little out is
@@ -522,10 +527,10 @@ class Crossfader(
    * enough, and the caller falls back on what it would have done anyway.
    */
   private fun nudge(player: ExoPlayer, behind: Long, left: Long, speed: Float): Boolean {
-    // Time on the clock to spend on it: most of what is left, and no more
-    // than the better part of a second, with a moment kept to look again
-    // afterwards and put right whatever the first go left over.
-    val room = (clockMs(left, speed) - 150).coerceAtMost(700)
+    // Time on the clock to spend on it: what is left before the last moments,
+    // which it must be over and heard to be over by (see
+    // [STILL_BEFORE_SWAP_MS]), and no more than the better part of a second.
+    val room = (clockMs(left, speed) - STILL_BEFORE_SWAP_MS).coerceAtMost(700)
     if (room < 80) return false
     // The tail gains on the main player by this share of the clock.
     val share = clockMs(abs(behind), speed).toFloat() / room
@@ -589,12 +594,29 @@ class Crossfader(
       return
     }
 
+    val behind = main.currentPosition - player.currentPosition
     Log.i(
       TAG,
       "handing over ${if (automatic) "at the end" else "on a press"}: tail " +
-        "${main.currentPosition - player.currentPosition} ms behind, " +
+        "$behind ms behind, " +
         "${if (player.isPlaying) "running" else "not running yet"}, $corrections moved"
     )
+    /*
+      At the end of a song, with a tail not making a sound yet, or out of step
+      by more than can be blended: not handed over at all. Not running, it
+      would start from where it was opened, before the place, and the end of
+      the song be heard again from there; out of step, the music would go
+      back or skip on at the join. The song plays to its end on the main
+      player instead, and the next follows with no overlap, which is heard as
+      no fault at all. A press is a skip, and goes ahead, the overlap cut short
+      being what was asked for.
+    */
+    if (automatic && (!player.isPlaying || abs(clockMs(behind, main.playbackParameters.speed)) > SPLICE_AT_MOST_MS)) {
+      Log.w(TAG, "not handed over: the song plays to its end")
+      releaseTail()
+      handingOver = false
+      return
+    }
     tailWarm = false
     // Caught mid-nudge, it goes back to the speed of the music before it is heard.
     nudgeEnd?.let {

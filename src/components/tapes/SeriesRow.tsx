@@ -14,7 +14,7 @@ import { usePlayingId } from '../../lib/player/current';
 import { nextToPlay } from '../../lib/tapes/order';
 import { progressOf, type TapePlace } from '../../lib/tapes/places';
 import { makeStyles, useColours, usePressed } from '../../lib/theme/index';
-import { ICON_SMALL, RADIUS, ROW_COVER_COMPACT, TOUCH } from '../../lib/theme/measures';
+import { ICON_SMALL, ROW_COVER_COMPACT, TOUCH, ROUND } from '../../lib/theme/measures';
 import { durationLabel } from '../../lib/youtube/types';
 
 /**
@@ -151,6 +151,6 @@ export const SeriesRow = memo(function SeriesRow({
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
-    expand: { width: TOUCH.small, height: TOUCH.small, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    expand: { width: TOUCH.small, height: TOUCH.small, borderRadius: ROUND, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   })
 );

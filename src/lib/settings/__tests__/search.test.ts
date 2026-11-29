@@ -22,13 +22,13 @@ describe('finding a setting', () => {
     const hits = searchSettings(en, en.settings.coverLook.motion);
     const hit = hits.find((one) => one.page === 'player-look');
     assert.ok(hit, 'the player look page has its own motion row');
-    assert.deepEqual(hit.trail, [en.nav.settings, en.settings.sections.look, en.nav.playerLook]);
+    assert.deepEqual(hit.trail, [en.nav.settings, en.settings.sections.player, en.nav.playerLook]);
   });
 
   it('reads the words in the language the app is in, without regard to case or accents', () => {
-    const plain = searchSettings(tr, 'gorunum');
-    const marked = searchSettings(tr, 'GÖRÜNÜM');
-    assert.ok(plain.some((hit) => hit.page === 'settings-look' && hit.isPage));
+    const plain = searchSettings(tr, 'duzen');
+    const marked = searchSettings(tr, 'DÜZEN');
+    assert.ok(plain.some((hit) => hit.page === 'settings-layout' && hit.isPage));
     assert.deepEqual(plain, marked);
   });
 
@@ -44,13 +44,13 @@ describe('finding a setting', () => {
     assert.deepEqual(searchSettings(en, '   '), []);
   });
 
-  it('finds the names of the themes, which the page reads by a key it works out', () => {
+  it('finds the names of the themes, which the shelves read by a key they work out, on the page of the theme where the shelves are', () => {
     const hits = searchSettings(en, en.themes.midnight);
-    assert.ok(hits.some((hit) => hit.page === 'themes'));
+    assert.ok(hits.some((hit) => hit.page === 'settings-look'));
   });
 
   it('opens the pages on the way, in order', () => {
-    assert.deepEqual(wayTo('theme'), ['settings-look', 'themes', 'theme']);
+    assert.deepEqual(wayTo('theme'), ['settings-look', 'theme']);
     assert.deepEqual(wayTo('settings-sound'), ['settings-sound']);
     assert.deepEqual(wayTo('settings'), []);
   });

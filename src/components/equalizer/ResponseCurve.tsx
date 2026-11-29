@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RADIUS } from '../../lib/theme/measures';
+
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -183,7 +183,7 @@ export function ResponseCurve({
 
 const useStyles = makeStyles((c) => StyleSheet.create({
   chart: {
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     backgroundColor: c.surface,
     // The line of a curve past the top of the scale stops at the edge rather
     // than running out over whatever is above the chart.

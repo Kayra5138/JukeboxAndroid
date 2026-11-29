@@ -1,3 +1,4 @@
+import type { Radii } from './measures.ts';
 import type { CustomSeeds } from './custom.ts';
 import type { Strings } from '../i18n/languages.ts';
 
@@ -13,6 +14,9 @@ import type { Strings } from '../i18n/languages.ts';
  * back, a card on it, a chip on the card — which is the one rule about how
  * these relate that a new theme should keep, since screens lean on it.
  */
+/** The colours of the theme in use, with how round its corners are: what is drawn with (`useColours`, `makeStyles`). */
+export type Colours = Palette & { readonly radius: Radii };
+
 export type Palette = {
   /** The page: what a screen is drawn on. Also a field set into a sheet. */
   bg: string;
@@ -120,11 +124,21 @@ export type SystemPalette = {
  * came from. The next thing a theme might follow — the hour, the battery — is
  * a line here and somebody to keep it up to date.
  */
+/** A family of colour on a cover: its hue in degrees, how colourful it is there (OKLCH's chroma), and its share of the cover's colour. */
+export type CoverHue = { hue: number; chroma: number; weight: number };
+
 export type Surroundings = {
   /** Whether the phone is in its light mode or its dark one. */
   scheme: 'light' | 'dark';
   /** The colours of the cover of what is playing, dark to light; null with nothing playing or no cover. */
   cover: readonly string[] | null;
+  /**
+   * The families of colour on the cover of what is playing, by its colourful
+   * pixels, most telling first (`CoverHues.kt`); empty for a wholly grey
+   * cover, null with nothing playing or no cover, or on a build that cannot
+   * read them. What Cover glass's sky is made of.
+   */
+  coverHues?: readonly CoverHue[] | null;
   /** Null before Android 12, and on a build from before the app could ask. */
   system: SystemPalette | null;
   /** The colours somebody chose for a theme of their own; null where none have been, and the theme is its default. */
@@ -133,19 +147,21 @@ export type Surroundings = {
 
 /**
  * The parts of the surroundings that have to be fetched, and so are only
- * fetched for a theme that says it wants them. `custom` is not fetched — it
+ * fetched for a theme that says it wants them. `coverSky` is the cover's
+ * families of colour fetched for the page's sky alone (`useCoverSky`), the
+ * theme itself not made again for them. `custom` is not fetched — it
  * is read with the choice of theme, before anything is drawn — but it is
  * asked for the same way, so that only the theme made from it is made again
  * when it changes.
  */
-export type Need = 'cover' | 'system' | 'custom';
+export type Need = 'cover' | 'coverSky' | 'system' | 'custom';
 
 /**
- * Where a theme is put in the picker. `basic` is the two the app is by
- * default; `effects` is the ones that are more than their colours, whichever
- * way up they are.
+ * The shelf a theme is put on in Look & feel (28 Nov, Kayra): flat or glass,
+ * each light or dark, and the ones that are something else besides. Glass is
+ * the themes that are more than their colours (`Effects`).
  */
-export type ThemeGroup = 'basic' | 'light' | 'dark' | 'effects' | 'special';
+export type ThemeGroup = 'flatLight' | 'flatDark' | 'glassLight' | 'glassDark' | 'special';
 
 /** A theme's name: any line of the `themes` section that is not a heading or the word for following the phone. */
 export type ThemeNameKey = Exclude<keyof Strings['themes'], 'system' | `${string}Group`>;
@@ -166,6 +182,13 @@ export type Theme = {
   group: ThemeGroup;
   base: 'light' | 'dark';
   colours: Palette;
+  /**
+   * Made for bars that float: chosen, it switches on the floating tab bar,
+   * the floating top bar and the floating bar of what is playing, which can
+   * be switched off again as ever. Aero, whose glass is beads and capsules
+   * over a sky.
+   */
+  floats?: true;
   /**
    * For a theme whose colours are not all known until the app is running.
    *

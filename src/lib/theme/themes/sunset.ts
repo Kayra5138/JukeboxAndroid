@@ -15,7 +15,7 @@ import type { Theme } from '../tokens.ts';
 export const sunset: Theme = {
   id: 'sunset',
   nameKey: 'sunset',
-  group: 'dark',
+  group: 'flatDark',
   base: 'dark',
   colours: {
     bg: '#1d1418',

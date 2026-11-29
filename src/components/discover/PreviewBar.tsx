@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { RADIUS, SPACE, TYPE } from '../../lib/theme/measures';
+import { SPACE, TYPE, ROUND, lineFor } from '../../lib/theme/measures';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Frost, useFrosted, useSceneTarget } from '../Frosted';
+import { BarGlass, useSceneTarget } from '../Frosted';
 
 import { PauseIcon } from '../Icons';
 import { Image } from '../Picture';
@@ -10,7 +10,6 @@ import { useDiscoverActions } from '../../lib/discover/DiscoverProvider';
 import type { DiscoverPreview } from '../../lib/discover/view';
 import { useT } from '../../lib/i18n/index';
 import { makeStyles, outlineWidth, usePressed } from '../../lib/theme/index';
-import { barGlass } from '../UnderBars';
 
 /**
  * What is coming out of the speaker when it is a preview.
@@ -43,16 +42,15 @@ export function PreviewBar({
   const said = t.discover.preview;
   // As the bar it stands in for: what scrolls under it, out of focus. See `Frosted`.
   const target = useSceneTarget();
-  const frosted = useFrosted(column ? null : target);
   return (
     <View
       style={[
         column ? styles.column : styles.bar,
-        frosted && styles.clear,
         column && { width, paddingTop: insets.top + 14, paddingBottom: insets.bottom + 14, paddingRight: SPACE.m + insets.right },
       ]}
       accessibilityLiveRegion="polite">
-      {frosted && target ? <Frost target={target} edge="top" /> : null}
+      {/* Its back, every bar's (`BarGlass`): along the foot over the pages, down the side the frame's colour. */}
+      <BarGlass over={!column} target={column ? null : target} edge="top" />
       {preview.coverUrl ? (
         <Image source={{ uri: preview.coverUrl }} style={column ? styles.artWide : styles.art} contentFit="cover" />
       ) : (
@@ -92,34 +90,29 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     gap: SPACE.s,
     borderTopWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
     borderTopColor: c.border,
-    backgroundColor: c.surface,
-    // As the bar's, in a theme of glass: laid over a list, and washed to be read over it.
-    ...barGlass(c),
+    // Its back is `BarGlass`'s, as every bar's is.
     paddingHorizontal: SPACE.m,
     paddingVertical: SPACE.s,
   },
-  /** Its fill left to `Frost`, which draws it over the blur. */
-  clear: { backgroundColor: 'transparent' },
   column: {
     // As long as the panel's room, as the bar of what is playing is (`NowPlayingBar`).
     flexGrow: 1,
     justifyContent: 'center',
     borderLeftWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
     borderLeftColor: c.border,
-    backgroundColor: c.surface,
     paddingHorizontal: SPACE.m,
     paddingTop: SPACE.m,
     gap: SPACE.s,
   },
-  art: { width: 40, height: 40, borderRadius: RADIUS.cover },
-  artWide: { width: '100%', aspectRatio: 1, borderRadius: RADIUS.cover },
+  art: { width: 40, height: 40, borderRadius: c.radius.cover },
+  artWide: { width: '100%', aspectRatio: 1, borderRadius: c.radius.cover },
   artEmpty: { backgroundColor: c.surfaceRaised },
   text: { flex: 1, minWidth: 0, gap: SPACE.xxs },
   columnText: { gap: SPACE.xxs },
   heading: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s },
   // The one word that matters here, where the eye lands first and in the colour the app keeps for what is chosen.
-  label: { color: c.accent, fontSize: TYPE.label, fontWeight: '700', letterSpacing: 0.8 },
-  title: { color: c.text, fontSize: TYPE.body, flexShrink: 1 },
-  note: { color: c.textMuted, fontSize: TYPE.hint },
-  stop: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: RADIUS.pill },
+  label: { color: c.accent, fontSize: TYPE.label, lineHeight: lineFor(TYPE.label), fontWeight: '700', letterSpacing: 0.8 },
+  title: { color: c.text, fontSize: TYPE.body, lineHeight: lineFor(TYPE.body), flexShrink: 1 },
+  note: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: lineFor(TYPE.hint) },
+  stop: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: ROUND },
 }));

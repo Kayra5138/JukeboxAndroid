@@ -10,7 +10,7 @@ import { fromLch, toLch, type Lch } from '../../lib/theme/colour.ts';
 import { SEED_PRESETS, seedColour, type SeedRole } from '../../lib/theme/custom.ts';
 import { hintKey, makeStyles, useColours, usePressed } from '../../lib/theme/index';
 import { haptic } from '../../lib/ui/haptics';
-import { RADIUS, SPACE, TYPE } from '../../lib/theme/measures';
+import { SPACE, TYPE, ROUND } from '../../lib/theme/measures';
 
 /**
  * As strong as the slider goes. About the strongest colour a screen can
@@ -217,13 +217,13 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     The mark of the one in use, and room for it round the ones that are not,
     so that choosing does not move anything: as the picker rings its themes.
   */
-  ring: { borderRadius: RADIUS.pill, borderWidth: 2, borderColor: 'transparent', padding: SPACE.xxs },
+  ring: { borderRadius: ROUND, borderWidth: 2, borderColor: 'transparent', padding: SPACE.xxs },
   ringOn: { borderColor: c.accent },
   // An edge in this theme's colours, for the suggestion that is the colour of the card it is offered on.
   preset: {
     width: 30,
     height: 30,
-    borderRadius: RADIUS.pill,
+    borderRadius: ROUND,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.borderStrong,
   },

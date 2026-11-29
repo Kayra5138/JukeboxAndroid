@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { LEADING, RADIUS, SPACE, TYPE, TOUCH } from '../../../lib/theme/measures';
+import { LEADING, SPACE, TYPE, TOUCH } from '../../../lib/theme/measures';
 import { Note } from '../../../components/Note';
 import { RowControl } from '../../../components/MediaRow';
 import { usePreventRemove } from 'expo-router/build/react-navigation/core';
@@ -394,14 +394,14 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     gap: SPACE.s,
     minHeight: TOUCH.normal,
     paddingHorizontal: SPACE.m,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     overflow: 'hidden',
     backgroundColor: c.surfaceRaised,
     ...outlinedClip(c),
   },
   fieldLabel: { color: c.text, fontSize: TYPE.body, fontWeight: '600', flexShrink: 1 },
   words: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s },
-  choose: { paddingHorizontal: SPACE.s, minHeight: TOUCH.normal, justifyContent: 'center', borderRadius: RADIUS.cover, overflow: 'hidden' },
+  choose: { paddingHorizontal: SPACE.s, minHeight: TOUCH.normal, justifyContent: 'center', borderRadius: c.radius.check, overflow: 'hidden' },
   chooseLabel: { color: c.accent, fontSize: TYPE.small },
   between: { gap: SPACE.s },
   and: { color: c.textMuted, fontSize: TYPE.small },
@@ -413,7 +413,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     justifyContent: 'center',
     gap: SPACE.s,
     minHeight: TOUCH.normal,
-    borderRadius: RADIUS.card,
+    borderRadius: c.radius.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.border,
     borderStyle: 'dashed',

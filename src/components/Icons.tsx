@@ -1,7 +1,9 @@
-import { Animated, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Image } from './Picture';
 
 import { useColours } from '../lib/theme/index';
+import { useMotionReduced } from '../lib/ui/motion';
 
 /**
  * Transport icons drawn from plain views rather than written as characters.
@@ -162,6 +164,72 @@ function VectorIcon({ source, size, color }: { source: number; size: number; col
     contentFit="contain" transition={0} accessible={false} />;
 }
 
+/** A clock turned back: what was played last. */
+export function HistoryIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/history.svg')} size={size} color={color} />;
+}
+
+/** The sun: the morning. */
+export function SunIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/sun.svg')} size={size} color={color} />;
+}
+
+/** The sun going down: the evening. */
+export function SunsetIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/sunset.svg')} size={size} color={color} />;
+}
+
+/** A page of a calendar: days of the week. */
+export function CalendarIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/calendar.svg')} size={size} color={color} />;
+}
+
+/** A star: what has stood out this year. */
+export function StarIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/star.svg')} size={size} color={color} />;
+}
+
+/** A one in a ring: heard once. */
+export function OnceIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/one.svg')} size={size} color={color} />;
+}
+
+/** A pin: a list pinned to the head of the Lists tab. */
+export function PinIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/pin.svg')} size={size} color={color} />;
+}
+
+/** One sheet over another: a copy. */
+export function CopyIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/copy.svg')} size={size} color={color} />;
+}
+
+/** Two lines running into one: lists put together into one. */
+export function MergeIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/merge.svg')} size={size} color={color} />;
+}
+
+/** A clock: what was played last. */
+export function ClockIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/clock.svg')} size={size} color={color} />;
+}
+
+/** Play inside a ring not yet drawn whole: what has never been played. */
+export function UnplayedIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/unplayed.svg')} size={size} color={color} />;
+}
+
 /** Lines of a list and a plus beside them: putting something into a list. */
 export function ListAddIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
   const color = useInk(asked);
@@ -210,6 +278,12 @@ export function LookIcon({ look, size = 14, color: asked }: { look: 'list' | 'sh
 export function LassoIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
   const color = useInk(asked);
   return <VectorIcon source={require('../../assets/icons/lasso.svg')} size={size} color={color} />;
+}
+
+/** An arrow out and up: a setting whose own place is another page, which this leads to. */
+export function ElsewhereIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/elsewhere.svg')} size={size} color={color} />;
 }
 
 /** A pencil: its details, to be changed. */
@@ -666,6 +740,21 @@ export function TickIcon({ size = 20, color: asked }: { size?: number; color?: s
 }
 
 /** Put this away: a notice, a sheet. */
+/**
+ * A square drawn as its edge, its corners as round as [round] says, from
+ * nought, square, to one, a circle: a step of the corners' roundness, a
+ * picture of each in place of a word (26 Nov, Kayra).
+ */
+export function CornerIcon({ size = 20, round, color: asked }: { size?: number; round: number; color?: string }) {
+  const color = useInk(asked);
+  const side = size * 0.8;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: side, height: side, borderWidth: strokeOf(size), borderColor: color, borderRadius: (side / 2) * Math.max(0, Math.min(1, round)) }} />
+    </View>
+  );
+}
+
 export function CrossIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
   const color = useInk(asked);
   const stroke = strokeOf(size);
@@ -716,15 +805,54 @@ export function AlertIcon({ size = 20, color: asked }: { size?: number; color?: 
   return <Ringed size={size} color={color} alert />;
 }
 
-/** Three bars of a level meter, held still: this is the one that is playing. */
-export function PlayingIcon({ size = 16, color: asked }: { size?: number; color?: string }) {
+/**
+ * Three bars of a level meter: this is the one that is playing. [moving] while
+ * it plays, each bar rising and falling out of step with the others, and still
+ * at its old heights while it is paused, or where the decoration is to hold
+ * still (24 Nov, Kayra). One loop for the three, run by the phone.
+ */
+export function PlayingIcon({ size = 16, color: asked, moving = false }: { size?: number; color?: string; moving?: boolean }) {
   const color = useInk(asked);
+  const still = useMotionReduced();
+  const [beat] = useState(() => new Animated.Value(0));
+  const live = moving && !still;
+  useEffect(() => {
+    if (!live) {
+      beat.stopAnimation();
+      Animated.timing(beat, { toValue: 0, duration: 160, useNativeDriver: true }).start();
+      return;
+    }
+    beat.setValue(0);
+    const loop = Animated.loop(Animated.timing(beat, { toValue: 1, duration: BEAT_MS, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [beat, live]);
   const width = size * 0.2;
   return (
     <View style={[styles.row, { width: size, height: size, alignItems: 'flex-end', justifyContent: 'space-between' }]}>
-      {[0.55, 1, 0.75].map((tall) => (
-        <View key={tall} style={{ width, height: size * tall, borderRadius: 1, backgroundColor: color }} />
+      {BEATS.map((heights, at) => (
+        <Animated.View
+          key={at}
+          style={{
+            width,
+            height: size,
+            borderRadius: 1,
+            backgroundColor: color,
+            transformOrigin: 'bottom',
+            transform: [{ scaleY: beat.interpolate({ inputRange: BEAT_STEPS, outputRange: heights }) }],
+          }}
+        />
       ))}
     </View>
   );
 }
+
+/** How long the bars take to go round once. */
+const BEAT_MS = 1100;
+const BEAT_STEPS = [0, 0.25, 0.5, 0.75, 1];
+/** Each bar's height through one round, as a share of the whole: starting and ending where it stands still. */
+const BEATS = [
+  [0.55, 0.9, 0.35, 0.75, 0.55],
+  [1, 0.45, 0.85, 0.3, 1],
+  [0.75, 0.35, 1, 0.55, 0.75],
+];

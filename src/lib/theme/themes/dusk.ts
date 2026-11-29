@@ -21,7 +21,7 @@ import type { Theme } from '../tokens.ts';
 export const dusk: Theme = {
   id: 'dusk',
   nameKey: 'dusk',
-  group: 'dark',
+  group: 'flatDark',
   base: 'dark',
   colours: {
     bg: '#1e2128',

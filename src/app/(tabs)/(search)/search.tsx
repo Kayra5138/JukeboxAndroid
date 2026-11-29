@@ -1,4 +1,6 @@
-import { BlurArea, Frost, GlassScene, useFrosted, useOwnScene } from '../../../components/Frosted';
+import { BlurArea, GlassScene } from '../../../components/Frosted';
+import { TopBar, useTopBar } from '../../../components/TopBar';
+import { ControlRow } from '../../../components/ControlBar';
 import { Note } from '../../../components/Note';
 import { ScreenState } from '../../../components/ScreenState';
 import { SectionLabel } from '../../../components/settings/rows';
@@ -7,18 +9,19 @@ import { Button, TextButton } from '../../../components/Button';
 import { jobState, Searching, VideoRow } from '../../../components/downloads/VideoResults';
 import { DownloadIcon, PlayIcon } from '../../../components/Icons';
 import { usePageSides, WithNowPlaying } from '../../../components/NowPlayingBar';
-import { BarsOver, topGlass, useLaidOver, useUnderBars } from '../../../components/UnderBars';
+import { BarsOver, useUnderBars } from '../../../components/UnderBars';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DiscoverPanel } from '../../../components/DiscoverPanel';
+import { DiscoverSettingsCard } from '../../../components/DiscoverSettings';
+import { DiscoverAbout } from '../../../components/discover/DiscoverAbout';
+import { DiscoverBar } from '../../../components/discover/DiscoverHeader';
 import { QueueLink } from '../../../components/downloads/QueueLink';
 import { useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlatList, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { Segmented } from '../../../components/Segmented';
 import { useT } from '../../../lib/i18n/index';
 import { makeStyles, scene } from '../../../lib/theme/index';
 import { LEADING, SPACE, TYPE } from '../../../lib/theme/measures';
-import { useLandscape } from '../../../lib/ui/layout';
 import { useColumnsInSight, useTabOpen } from '../../../lib/ui/tabOpen';
 import { youtubeError } from '../../../lib/youtube/errors';
 import { noteError } from '../../../lib/support/errorLogStore';
@@ -54,19 +57,13 @@ export default function YouTubeScreen() {
   const listenJobs = jobs.filter((job) => isListenJob(job));
   const listeningTo = useSyncExternalStore(listening.subscribe, listening.get);
   const libraryTracks = useLibraryTracks();
-  const insets = useSafeAreaInsets();
-  const landscape = useLandscape();
   const sides = usePageSides();
   /*
-    In a theme of glass the switches along the top are laid over what is
-    below them, which runs on under them, and the bars at the foot over the
-    foot of it: both lists keep clear of the two by that much.
+    The bar along the top, as every tab's own is (`TopBar`): in a theme of
+    glass laid over what is below it, which runs on under it, and the bars
+    at the foot over the foot of it, both lists keeping clear of the two.
   */
-  // Upright, on up behind the clock: see `useLaidOver`.
-  const top = useLaidOver({ clock: true });
-  // The results out of focus behind the row of modes, where it is laid over them: see `Frosted`.
-  const scene = useOwnScene();
-  const frosted = useFrosted(top.laid ? scene.target : null);
+  const bar = useTopBar();
   const under = useUnderBars({ player: true });
   const columns = useColumnsInSight();
   const t = useT();
@@ -74,6 +71,7 @@ export default function YouTubeScreen() {
   const said = t.search;
   const params = useLocalSearchParams<{ mode?: string; q?: string; run?: string }>();
   const [mode, setMode] = useState<'discover' | 'videos' | 'playlist'>('discover');
+  const [discoverCard, setDiscoverCard] = useState<'about' | 'settings' | null>(null);
   useEffect(() => { if (params.mode === 'discover') setMode('discover'); }, [params.mode]);
   const [query, setQuery] = useState('');
   // Its tab pressed again: back to the top of the results, and from there into the box.
@@ -245,55 +243,64 @@ export default function YouTubeScreen() {
 
   return (
     <WithNowPlaying style={styles.screen}>
-    <View style={[styles.inside, { paddingTop: landscape || top.clock > 0 ? 0 : insets.top, paddingLeft: sides.left, paddingRight: sides.right }]}>
-      <GlassScene scene={scene}>
-      <View
-        style={[
-          styles.modeRow,
-          // Sideways, hard under the strip across the top, with the little room under it inside: no band of another colour between.
-          landscape && { paddingTop: insets.top + SPACE.s },
-          top.clock > 0 && { paddingTop: top.clock + SPACE.m },
-          top.laid && [styles.modeRowOver, { top: landscape || top.clock > 0 ? 0 : insets.top, left: sides.left, right: sides.right }],
-          frosted && styles.clear,
-        ]}
-        onLayout={top.onLayout}>
-        {frosted && scene.target ? <Frost target={scene.target} edge="bottom" /> : null}
-        {/*
-          A tab apart from the two beside it, standing for a screen of its own
-          rather than a way of searching: a tray of its own, marked while it is
-          open, the size of the two it stands with.
-        */}
-        <Segmented
-          role="tab"
-          // As wide as its word: alone in its tray, sharing the row would have it take all of it.
-          layout="fit"
-          options={[{ value: 'discover', label: said.modes.discover }]}
-          value={mode === 'discover' ? 'discover' : null}
-          onChange={() => { stopSearch(); setOpenedFrom(null); setMode('discover'); }}
-        />
-        <View style={styles.downloadModes}>
-          <Text style={styles.downloadHeading}>{said.modes.download}</Text>
+    <View style={[styles.inside, { paddingLeft: sides.left, paddingRight: sides.right }]}>
+      <GlassScene scene={bar.scene}>
+      {/*
+        Which screen, and for the two that download, the box to look with:
+        on the bar along the top, held there while what is under it scrolls,
+        every control one height as on every tab (24 Nov, Kayra).
+      */}
+      <TopBar bar={bar}>
+        <ControlRow>
           {/*
-            One tray with the choices inside it, rather than a row of separate
-            pills: two pills side by side read as two buttons that happen to be
-            near each other, and one tray as one setting with two positions.
-            Without a mark while Discover is open, since neither is.
+            A tab apart from the two beside it, standing for a screen of its
+            own rather than a way of searching: a tray of its own, marked while
+            it is open, as wide as its word.
           */}
           <Segmented
             role="tab"
-            options={[
-              { value: 'videos', label: said.modes.videos },
-              { value: 'playlist', label: said.modes.playlists },
-            ]}
-            value={mode === 'discover' ? null : mode}
-            disabled={adding !== null}
-            onChange={(choice) => { stopSearch(); setOpenedFrom(null); setMode(choice); setResults([]); setSearched(false); setMessage(null); }}
+            layout="fit"
+            options={[{ value: 'discover', label: said.modes.discover }]}
+            value={mode === 'discover' ? 'discover' : null}
+            onChange={() => { stopSearch(); setOpenedFrom(null); setMode('discover'); }}
           />
-        </View>
-      </View>
+          {/*
+            One tray with the two ways of downloading inside it, rather than
+            separate pills, which read as two buttons near each other: one
+            setting with two positions. Without a mark while Discover is open.
+          */}
+          <View style={styles.grow}>
+            <Segmented
+              role="tab"
+              options={[
+                { value: 'videos', label: said.modes.videos },
+                { value: 'playlist', label: said.modes.playlists },
+              ]}
+              value={mode === 'discover' ? null : mode}
+              disabled={adding !== null}
+              onChange={(choice) => { stopSearch(); setOpenedFrom(null); setMode(choice); setResults([]); setSearched(false); setMessage(null); }}
+            />
+          </View>
+        </ControlRow>
+        {mode === 'discover' ? (
+          // When the list was made, the way to a new one, and what it is and its settings, each a card over the list.
+          <DiscoverBar onAbout={() => setDiscoverCard('about')} onSettings={() => setDiscoverCard('settings')} />
+        ) : (
+          // The library's own box, cross and all, and its button beside it.
+          <SearchField
+            ref={searchBox}
+            accessibilityLabel={mode === 'playlist' ? said.inputLabel.playlist : said.inputLabel.videos}
+            value={query}
+            onChangeText={setQuery}
+            placeholder={mode === 'playlist' ? said.placeholder.playlist : said.placeholder.videos}
+            maxLength={500}
+            go={{ label: t.common.search, onPress: () => void search() }}
+          />
+        )}
+      </TopBar>
       {/* What scrolls under the row of modes, which blurs it: see `Frosted`. */}
       <BlurArea style={styles.fill}>
-      <BarsOver top={top.height}>
+      <BarsOver top={bar.top.height}>
       {mode === 'discover' ? <DiscoverPanel /> : <FlatList
               removeClippedSubviews={CLIP_SUBVIEWS}
               windowSize={LIST_WINDOW}
@@ -306,22 +313,12 @@ export default function YouTubeScreen() {
         columnWrapperStyle={columns > 1 ? styles.resultColumns : undefined}
         keyExtractor={(video) => video.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, { paddingTop: SPACE.l + top.height, paddingBottom: 32 + under.bottom }]}
+        contentContainerStyle={[styles.content, { paddingTop: bar.room, paddingBottom: 32 + under.bottom }]}
         ListHeaderComponent={<>
           {openedFrom ? (
             <TextButton label={`‹ ${said.backToResults}`} size="body" onPress={() => backTo(openedFrom)} style={styles.backLink} />
           ) : null}
           <Text style={styles.intro}>{mode === 'playlist' ? said.intro.playlist : said.intro.videos}</Text>
-          {/* The library's own box, cross and all. */}
-          <SearchField
-            ref={searchBox}
-            accessibilityLabel={mode === 'playlist' ? said.inputLabel.playlist : said.inputLabel.videos}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={mode === 'playlist' ? said.placeholder.playlist : said.placeholder.videos}
-            maxLength={500}
-            go={{ label: t.common.search, onPress: () => void search() }}
-          />
           <Segmented
             style={styles.formats}
             options={(['mp3', 'original'] as const).map((choice) => ({ value: choice, label: said.formats[choice] }))}
@@ -381,22 +378,18 @@ export default function YouTubeScreen() {
       </BarsOver>
       </BlurArea>
       </GlassScene>
+      <DiscoverAbout visible={discoverCard === 'about'} onClose={() => setDiscoverCard(null)} />
+      <DiscoverSettingsCard visible={discoverCard === 'settings'} onClose={() => setDiscoverCard(null)} />
     </View>
     </WithNowPlaying>
   );
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  modeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.xl, paddingHorizontal: SPACE.l, paddingTop: SPACE.m, paddingBottom: SPACE.xs },
-  // Laid over the list in a theme of glass, with a little more room above its edge.
-  modeRowOver: { ...topGlass(c), paddingBottom: SPACE.s },
-  /** Its fill left to `Frost`, which draws it over the blur. */
-  clear: { backgroundColor: 'transparent' },
   fill: { flex: 1 },
-  downloadModes: { flex: 1, maxWidth: 270, marginLeft: 'auto', gap: SPACE.xs },
-  downloadHeading: { color: c.textFaint, fontSize: TYPE.label, textAlign: 'center', letterSpacing: 1 },
   screen: { flex: 1, ...scene(c) },
   inside: { flex: 1 },
+  grow: { flex: 1, minWidth: 0 },
   resultColumns: { gap: SPACE.s },
   content: { padding: SPACE.l, paddingBottom: 32 },
   intro: { color: c.textMuted, fontSize: TYPE.small, lineHeight: LEADING.small, marginTop: SPACE.m, marginBottom: SPACE.l },

@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
-import { SPACE, TYPE, RADIUS } from '../lib/theme/measures';
+import { createContext, use, type ReactNode } from 'react';
+import { SPACE, TYPE, lineFor } from '../lib/theme/measures';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { About } from './About';
+import { CardCross, CardFrame, CardScroll } from './Dialog';
+import { Floating } from './Floating';
 import { Image } from './Picture';
 import { Pressable } from './Pressable';
 import { makeStyles, useColours, usePressed } from '../lib/theme/index';
@@ -18,16 +20,53 @@ import { makeStyles, useColours, usePressed } from '../lib/theme/index';
 /** What can be drawn for an entry, in the colour it is given. */
 export type MenuIcon = (props: { size: number; color: string }) => ReactNode;
 
+/** How big the picture at the top of a menu is, for [art] drawn there. */
+export const MENU_ART = 48;
+
 /**
  * The top of the sheet. [picture] is left out where the thing has no picture
- * of its own; [accessory] goes at the end; [about], what the thing says of
+ * of its own, and [art] stands in its place where the picture is drawn by
+ * something of its own (a list's square of four); [accessory] goes at the end; [about], what the thing says of
  * itself, under all of it, its first lines and the rest a press away
  * (`About`): an episode's summary, which its row has no room for.
  */
+/**
+ * A menu, as a card floating over the page, short of the bars (`Floating`): a
+ * song's, held, a list's, what to do with what is ticked, where to add a song.
+ * Every menu is one of these, in a tab and in the player alike (24 Nov,
+ * Kayra): a page of its own was too much for a play next or a heart, and a
+ * sheet from the foot of the screen was a third kind of thing.
+ *
+ * In the frame every floating card has (`CardFrame`), its rows to its sides,
+ * its heading (`MenuHeader`) with the cross that puts it away, and what is
+ * more than it has room for scrolling (`CardScroll`).
+ */
+export function MenuCard({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+  const styles = useStyles();
+  return (
+    <Floating visible={visible} onClose={onClose}>
+      <CardFrame onClose={onClose}>
+        <MenuClose value={onClose}>
+          <CardScroll contentStyle={styles.menuBody}>{children}</CardScroll>
+        </MenuClose>
+      </CardFrame>
+    </Floating>
+  );
+}
+
+/**
+ * How the menu a heading is in is put away, where it is a card over the page
+ * (`MenuCard`): the heading then has the cross every card has at its top
+ * right (`CardCross`), by itself, rather than each menu remembering to give
+ * it one (24 Nov, Kayra). A page has its own way back and gives none.
+ */
+export const MenuClose = createContext<(() => void) | null>(null);
+
 export function MenuHeader({
   title,
   detail,
   picture,
+  art,
   accessory,
   under,
   about,
@@ -36,15 +75,20 @@ export function MenuHeader({
   /** A line of words, or of words some of which lead somewhere (`NameLinks`). */
   detail?: ReactNode;
   picture?: string | null | false;
+  /** Drawn where the picture goes, the picture's size: see `MENU_ART`. */
+  art?: ReactNode;
   accessory?: ReactNode;
   /** A line under the rest, for something the thing is in the middle of. */
   under?: ReactNode;
   about?: string | null;
 }) {
   const styles = useStyles();
+  const close = use(MenuClose);
   const head = (
     <View style={styles.header}>
-      {picture !== false ? (
+      {art ? (
+        <View style={styles.cover}>{art}</View>
+      ) : picture !== false ? (
         <View style={styles.cover}>
           {picture ? <Image source={{ uri: picture }} style={styles.coverPicture} contentFit="cover" transition={0} /> : null}
         </View>
@@ -61,6 +105,7 @@ export function MenuHeader({
         {under}
       </View>
       {accessory}
+      {close ? <CardCross onPress={close} /> : null}
     </View>
   );
   if (!about) return head;
@@ -157,14 +202,15 @@ const HEADER_SIDE = 20;
 
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
+    menuBody: { paddingBottom: SPACE.m },
     header: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m, paddingHorizontal: HEADER_SIDE, paddingTop: SPACE.l, paddingBottom: SPACE.m },
     // Under the name, at its margins, before what can be done.
     about: { paddingHorizontal: HEADER_SIDE, paddingBottom: SPACE.m },
-    cover: { width: 48, height: 48, borderRadius: RADIUS.cover, overflow: 'hidden', backgroundColor: c.surfaceRaised },
-    coverPicture: { width: 48, height: 48 },
+    cover: { width: MENU_ART, height: MENU_ART, borderRadius: c.radius.cover, overflow: 'hidden', backgroundColor: c.surfaceRaised },
+    coverPicture: { width: MENU_ART, height: MENU_ART },
     named: { flex: 1, gap: SPACE.xxs },
-    title: { color: c.text, fontSize: TYPE.heading, fontWeight: '600' },
-    detail: { color: c.textMuted, fontSize: TYPE.small },
+    title: { color: c.text, fontSize: TYPE.heading, lineHeight: lineFor(TYPE.heading), fontWeight: '600' },
+    detail: { color: c.textMuted, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small) },
     quick: {
       flexDirection: 'row',
       paddingHorizontal: SPACE.s,
@@ -174,10 +220,10 @@ const useStyles = makeStyles((c) =>
       borderBottomColor: c.border,
     },
     quickEntry: { flex: 1, alignItems: 'center', gap: SPACE.xs, paddingVertical: SPACE.s, paddingHorizontal: SPACE.xxs },
-    quickLabel: { color: c.text, fontSize: TYPE.hint, textAlign: 'center' },
+    quickLabel: { color: c.text, fontSize: TYPE.hint, lineHeight: lineFor(TYPE.hint), textAlign: 'center' },
     action: { flexDirection: 'row', alignItems: 'center', gap: SPACE.l, paddingHorizontal: SPACE.l, paddingVertical: SPACE.m },
-    actionLabel: { flex: 1, color: c.text, fontSize: TYPE.body },
-    destructive: { flex: 1, color: c.danger, fontSize: TYPE.body },
+    actionLabel: { flex: 1, color: c.text, fontSize: TYPE.body, lineHeight: lineFor(TYPE.body) },
+    destructive: { flex: 1, color: c.danger, fontSize: TYPE.body, lineHeight: lineFor(TYPE.body) },
     off: { opacity: 0.4 },
   })
 );

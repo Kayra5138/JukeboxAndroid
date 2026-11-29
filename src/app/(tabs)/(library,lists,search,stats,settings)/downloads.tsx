@@ -194,7 +194,8 @@ export default function DownloadsScreen() {
         danger
         onCancel={() => setAsking(false)}
         onConfirm={() => {
-          haptic('results', 'reject');
+          // Every download stopped, which nothing brings back: felt with weight (28 Nov, Kayra).
+          haptic('results', 'heavy');
           setMessage(null);
           cancelAll().catch((failure: unknown) => setMessage(youtubeError(failure, t.search.failed.cancel, t)));
         }}

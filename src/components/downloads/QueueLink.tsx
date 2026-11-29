@@ -1,5 +1,5 @@
 import { Link } from 'expo-router';
-import { RADIUS, SPACE, TYPE } from '../../lib/theme/measures';
+import { SPACE, TYPE } from '../../lib/theme/measures';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useBatch } from './useBatch';
@@ -64,7 +64,7 @@ const useStyles = makeStyles((c) =>
       marginTop: SPACE.xl,
       marginBottom: SPACE.xl,
       backgroundColor: c.surface,
-      borderRadius: RADIUS.card,
+      borderRadius: c.radius.card,
       overflow: 'hidden',
       ...outlinedClip(c),
     },

@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
-import { LEADING, RADIUS, SPACE, TYPE, PAGE } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE, PAGE, ROUND } from '../../lib/theme/measures';
 import { Note } from '../Note';
 import { SectionLabel } from '../settings/rows';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useLeave } from '../PageCard';
 import { FlatList, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { Busy } from '../Busy';
 
@@ -69,7 +70,8 @@ export function PodcastsPane({ query: shared, onQuery }: { query?: string; onQue
     setWifiOnly(podcastsWifiOnly());
   }, []));
 
-  const open = (feedUrl: string) => router.push({ pathname: '/podcast', params: { feed: feedUrl } });
+  const leave = useLeave();
+  const open = (feedUrl: string) => leave(() => router.push({ pathname: '/podcast', params: { feed: feedUrl } }));
 
   // A YouTube channel's page, followed by the feed YouTube keeps of it, which is what stays the same.
   const openChannel = async (address: string) => {
@@ -222,16 +224,16 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   searching: { marginVertical: SPACE.l },
   note: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.hint, marginTop: SPACE.m },
   noteRoom: { marginTop: SPACE.m },
-  card: { marginTop: SPACE.l, padding: SPACE.l, gap: SPACE.s, borderRadius: RADIUS.card, backgroundColor: c.surface, ...outlined(c) },
+  card: { marginTop: SPACE.l, padding: SPACE.l, gap: SPACE.s, borderRadius: c.radius.card, backgroundColor: c.surface, ...outlined(c) },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.m },
   rowTitle: { color: c.text, fontSize: TYPE.body, flexShrink: 1 },
   muted: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.hint },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m, paddingVertical: SPACE.s },
   // No colour of the theme's on the picture itself; see TrackRow's `art`.
-  cover: { width: 56, height: 56, borderRadius: RADIUS.cover },
+  cover: { width: 56, height: 56, borderRadius: c.radius.cover },
   coverEmpty: { backgroundColor: c.surfaceRaised },
   // A channel's picture, round as YouTube shows it, to tell it from a podcast's.
-  round: { borderRadius: RADIUS.pill },
+  round: { borderRadius: ROUND },
   looking: { marginVertical: SPACE.m, alignSelf: 'flex-start', marginLeft: SPACE.l },
   rowText: { flex: 1, minWidth: 0, gap: SPACE.xxs },
   title: { color: c.text, fontSize: TYPE.body, fontWeight: '500' },

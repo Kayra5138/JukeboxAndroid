@@ -1,14 +1,15 @@
 import { Link, type Href } from 'expo-router';
-import { type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { createContext, use, useState, type ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { PageScroll } from '../Page';
 import { Pressable } from '../Pressable';
 import { Switch } from '../Switch';
 import { Text } from './Find';
 import { useT } from '../../lib/i18n/index';
-import { makeStyles, outlinedClip, usePressed } from '../../lib/theme/index';
-import { CARD_GAP, LEADING, RADIUS, ROW, SPACE, TYPE, TOUCH } from '../../lib/theme/measures';
+import { makeStyles, outlinedClip, useColours, usePressed } from '../../lib/theme/index';
+import { ElsewhereIcon } from '../Icons';
+import { CARD_GAP, LEADING, ROW, SPACE, TYPE, TOUCH, lineFor } from '../../lib/theme/measures';
 
 /**
  * What a row of Settings is made of, for the tab and for the page each of its
@@ -24,7 +25,7 @@ export const useRows = makeStyles((c) => StyleSheet.create({
     top and bottom rows are cut to the card's own corners and no row has to
     know whether it is at an end.
   */
-  card: { backgroundColor: c.surface, borderRadius: RADIUS.card, overflow: 'hidden', ...outlinedClip(c) },
+  card: { backgroundColor: c.surface, borderRadius: c.radius.card, overflow: 'hidden', ...outlinedClip(c) },
   row: { paddingHorizontal: ROW.horizontal, paddingVertical: ROW.vertical, gap: SPACE.xs },
   /*
     A line of its own between the rows rather than a border on them. As a
@@ -38,7 +39,7 @@ export const useRows = makeStyles((c) => StyleSheet.create({
 
   section: {
     color: c.textFaint,
-    fontSize: TYPE.label,
+    fontSize: TYPE.label, lineHeight: lineFor(TYPE.label),
     fontWeight: '600',
     letterSpacing: 0.8,
     marginBottom: SPACE.s,
@@ -57,21 +58,15 @@ export const useRows = makeStyles((c) => StyleSheet.create({
   */
   choices: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
 
-  title: { color: c.text, fontSize: TYPE.body, flexShrink: 1 },
+  title: { color: c.text, fontSize: TYPE.body, lineHeight: lineFor(TYPE.body), flexShrink: 1 },
+  /** A row's name with a small sign after it, the two kept together (`LinkRow` `elsewhere`). */
+  named: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, flexShrink: 1 },
   /** What a row that opens a list is set to at the moment, beside its chevron. */
-  value: { color: c.textSecondary, fontSize: TYPE.small, flexShrink: 1 },
+  value: { color: c.textSecondary, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small), flexShrink: 1 },
   muted: { color: c.textMuted, fontSize: TYPE.small, lineHeight: LEADING.small },
   // A mark drawn as a letter, at the size the letter has to be to be seen as one.
   chevron: { color: c.textDisabled, fontSize: 20, lineHeight: 22, textAlign: 'center' },
 
-  /*
-    Two groups, beside each other where there is width for it and the page is
-    long enough to be worth halving. The gap does for both ways round, being
-    the space between them either way.
-  */
-  columns: { gap: CARD_GAP },
-  columnsWide: { flexDirection: 'row', alignItems: 'flex-start' },
-  column: { flex: 1, minWidth: 0 },
 }));
 
 /**
@@ -192,6 +187,12 @@ export function SwitchRow({
  * A row that opens something more: a page ([href]) or a list of choices
  * ([onPress]). Its name, what it is set to ([value]) beside the chevron that
  * says there is more, and [hint] under them.
+ *
+ * [elsewhere] is for a setting looked for here whose own place is another
+ * page: the name of that page, said beside the chevron, and a small arrow
+ * out beside the row's name, so that the row is read as a way there and not
+ * as the setting itself (28 Nov, Kayra). A setting is set in one place; every
+ * other place it is expected in has this row instead of a copy of it.
  */
 export function LinkRow({
   title,
@@ -199,23 +200,40 @@ export function LinkRow({
   hint,
   href,
   onPress,
+  elsewhere,
 }: {
   title: string;
   value?: string | null;
   hint?: ReactNode;
   href?: Href;
   onPress?: () => void;
+  elsewhere?: string;
 }) {
+  const t = useT();
   const rows = useRows();
+  const c = useColours();
   const pressed = usePressed();
+  const shown = value ?? elsewhere;
   const row = (
-    <Pressable android_ripple={pressed} accessibilityRole="button" style={rows.row} onPress={href ? undefined : onPress}>
+    <Pressable
+      android_ripple={pressed}
+      accessibilityRole="button"
+      accessibilityHint={elsewhere ? t.settings.elsewhere(elsewhere) : undefined}
+      style={rows.row}
+      onPress={href ? undefined : onPress}>
       <View style={rows.line}>
-        <Text style={rows.title}>{title}</Text>
+        {elsewhere ? (
+          <View style={rows.named}>
+            <Text style={rows.title}>{title}</Text>
+            <ElsewhereIcon size={TYPE.body} color={c.accent} />
+          </View>
+        ) : (
+          <Text style={rows.title}>{title}</Text>
+        )}
         <View style={rows.choices}>
-          {value ? (
+          {shown ? (
             <Text style={rows.value} numberOfLines={1}>
-              {value}
+              {shown}
             </Text>
           ) : null}
           <Chevron />
@@ -234,41 +252,94 @@ export function LinkRow({
 }
 
 /**
- * A row of the tab that opens a category: its name, and under it one line of
- * what is inside, or of how things stand there where that is worth more.
- *
- * Closer set than the rows it leads to. There are six of these and they are
- * the whole of the tab, which is meant to be seen at once and not scrolled;
- * at a full row's height the sixth was under the bar of what is playing.
+ * A row that folds open onto more rows under it: its name and a chevron
+ * turned down while it is open, [hint] under them, and [children] beneath
+ * it while open, each a row of the same card, a line before the first. For
+ * what most never need and some want, kept out of sight until asked for:
+ * each bar's own floating (Screen layout), Discover's lists (29 Nov).
  */
-export function CategoryRow({ href, title, note, value }: { href: Href; title: string; note: string; value?: string }) {
+export function FoldRow({
+  title,
+  hint,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  hint?: ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
   const rows = useRows();
-  const styles = usePage();
   const pressed = usePressed();
   return (
-    // A box to itself. Six of them in one card, a line between each, read as one thing with six
-    // parts; apart, each is a door, which is what it is.
-    <View style={[rows.card, styles.category]}>
-      <Link href={href} asChild>
-        <Pressable android_ripple={pressed} accessibilityRole="button" style={rows.row}>
-          <View style={rows.line}>
-            <Text style={rows.title}>{title}</Text>
-            <View style={rows.choices}>
-              {value ? (
-                <Text style={rows.value} numberOfLines={1}>
-                  {value}
-                </Text>
-              ) : null}
-              <Chevron />
-            </View>
-          </View>
-          <Text style={rows.muted}>{note}</Text>
-        </Pressable>
-      </Link>
+    <>
+      <Pressable
+        android_ripple={pressed}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={rows.row}
+        onPress={onToggle}>
+        <View style={rows.line}>
+          <Text style={rows.title}>{title}</Text>
+          <Chevron turned={open ? 'down' : null} />
+        </View>
+        {hint ? <Text style={rows.muted}>{hint}</Text> : null}
+      </Pressable>
+      {open ? children : null}
+    </>
+  );
+}
+
+/** How wide each of two [Halves] is, measured; null before it is, or one under the other. */
+const HalfWidth = createContext<number | null>(null);
+
+/**
+ * Two groups of a page beside each other sideways, each exactly half of the
+ * width less [gap], and one under the other upright: `<Halves wide><Half>…
+ * </Half><Half>…</Half></Halves>`. The width is measured and handed down,
+ * not left to the layout to share out: from nothing and grown alike
+ * (`flexBasis: 0`), the two came out halves as the page was first drawn
+ * sideways, but turned from upright to sideways they were shared by how much
+ * each held, the one with the longer words the wider (28 Nov, Kayra). Before
+ * the first measure, shared out as before. [stretch] runs the shorter down to
+ * the foot of the longer.
+ */
+export function Halves({
+  wide,
+  gap = CARD_GAP,
+  stretch = false,
+  style,
+  children,
+}: {
+  wide: boolean;
+  gap?: number;
+  stretch?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const [across, setAcross] = useState(0);
+  const half = wide && across > 0 ? (across - gap) / 2 : null;
+  return (
+    <View
+      style={[{ gap }, wide && { flexDirection: 'row', alignItems: stretch ? 'stretch' : 'flex-start' }, style]}
+      onLayout={(event) => {
+        const width = event.nativeEvent.layout.width;
+        setAcross((was) => (Math.abs(was - width) < 0.5 ? was : width));
+      }}>
+      <HalfWidth value={wide ? (half ?? -1) : null}>{children}</HalfWidth>
     </View>
   );
 }
 
-const usePage = makeStyles(() => StyleSheet.create({
-  category: { marginTop: SPACE.m },
-}));
+/** One of two [Halves]: half the width sideways, the whole of it upright. */
+export function Half({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const width = use(HalfWidth);
+  return <View style={[width == null ? null : width < 0 ? halves.shared : { width }, style]}>{children}</View>;
+}
+
+const halves = StyleSheet.create({
+  // Not yet measured: shared out from nothing, which is right as the page is first drawn sideways.
+  shared: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
+});

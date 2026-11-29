@@ -22,7 +22,7 @@ export function listMemberIds<T extends SmartTrack & { folder?: string | null }>
   /** What has been listened to, for a smart list's rules, from a caller asking about many lists: read once for all of them, rather than once a list. */
   stats?: () => SmartStats
 ): { name: string; ids: string[] } | null {
-  if (source.kind === 'auto') return { name: source.name, ids: autoListTrackIds(source.id, Date.now()) };
+  if (source.kind === 'auto') return { name: source.name, ids: autoListTrackIds(source.id, Date.now(), library) };
   const details = playlist(source.id);
   if (!details) return null;
   if (details.kind === 'smart') {

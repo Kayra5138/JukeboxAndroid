@@ -3,6 +3,7 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { Image } from '../Picture';
 import { useTrackArtwork } from '../../lib/media/artwork';
 import { useColours } from '../../lib/theme/index';
+import { coverCorner } from '../../lib/theme/measures';
 import type { EnrichedTrack } from '../../lib/media/merge';
 
 /**
@@ -44,8 +45,10 @@ export function TrackCover({ track, size, style }: { track: EnrichedTrack | null
   const uri = useTrackArtwork(track);
   // The tile in the theme's own raised colour, as an empty cover is everywhere else: a fixed grey stood out on a light page.
   const c = useColours();
+  const corner = coverCorner(c.radius, size, 0.06, 3);
   return (
-    <View style={[styles.cover, { width: size, height: size, borderRadius: Math.max(3, size * 0.06), backgroundColor: c.surfaceRaised }, style]}>
+    // Clipped only where it has corners to clip to: see `withSquareCovers`.
+    <View style={[corner > 0 && styles.cover, { width: size, height: size, borderRadius: corner, backgroundColor: c.surfaceRaised }, style]}>
       {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={100} drawnAt={size} /> : null}
     </View>
   );

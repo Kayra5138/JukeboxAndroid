@@ -7,7 +7,6 @@ export const settings: Strings['settings'] = {
   lastBuiltUnknown: 'Дата сборки: появится после установки нового APK',
 
   sections: {
-    look: 'Оформление и отклик',
     sound: 'Звук',
     player: 'Плеер',
     miniPlayer: 'Мини-плеер',
@@ -17,26 +16,44 @@ export const settings: Strings['settings'] = {
     data: 'Твои данные',
     views: 'Разделы медиатеки',
     experimental: 'Эксперименты',
+    credits: 'Благодарности',
+    layout: 'Устройство экрана',
+    rows: 'Списки и строки',
+    motion: 'Движение и вибрация',
+    queue: 'Что играет дальше',
+    lists: 'Списки',
+    storage: 'Хранилище',
+    about: 'О приложении',
+  },
+  /** The headings the categories stand under on the tab: Language stands alone over them, Library is the category's own name. */
+  groups: { look: 'Внешний вид', listening: 'Прослушивание', other: 'Другое' },
+  /** A row that stands for a setting whose own place is another page, to a screen reader: what it opens. */
+  elsewhere: (where: string) => `Открывает «${where}», где это настраивается.`,
+  /** The heading over the library's tools for putting it in order, under its settings. */
+  tidy: 'Навести порядок',
+  /** On the Player page, the way to a tape's own jump buttons, which are set with the tapes. */
+  tapeJumps: 'Перемотка кассеты',
+  /** About: which build this is. */
+  version: 'Версия',
+  /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
+  credits: {
+    note: 'Сделано другими и входит в приложение, с источником. Строка открывает его страницу.',
+    uses: { aero: 'Фон Aero', sundown: 'Фон Sundown', dorfic: 'Фон DORFic', frost: 'Фон «Матовое стекло»', night: 'Фон «Ночное стекло»' },
+    /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
+    licences: { CC0: 'CC0', permission: 'С разрешения' },
+    edited: 'изменено здесь',
   },
   categories: {
-    look: 'Тема, анимация, вибрация и разделы медиатеки.',
-    sound: 'Эквалайзер и эффекты, выравнивание громкости, плавный переход, скорость и высота тона.',
-    player: 'Шаг кнопок перемотки, что играет после конца очереди, и язык, на который переводятся тексты песен.',
-    miniPlayer: 'Что показывает панель текущего трека, её кнопки, вид и управление.',
-    tapes: 'Умная перемотка назад, шаг кнопок перемотки для кассет и загрузка подкастов только по Wi‑Fi.',
-    library: 'Папка с музыкой, теги и обложки, а также файлы, которые могут оказаться одной песней.',
     /* Kept as a label and a figure, so that the count never has to agree with a verb. */
     waiting: (count) => `Ждут решения: ${format.number(count)}`,
-    downloads: 'Очередь загрузок и её плавающая кнопка, Открытия и обновление загрузчика YouTube.',
-    data: 'Резервная копия всего и её восстановление, проверка обновлений, а также ListenBrainz (экспериментально).',
   },
 
   /** Finding a setting by a word it is shown with, on any page however far in: the field over Settings and its page. */
-  /** Settings → Look & feel: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
+  /** Settings → Lists and rows: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
   scrollBar: { title: 'Полоса прокрутки', note: 'Полоса рядом с длинным списком: потяните за неё, чтобы быстро перейти далеко.', always: 'Всегда', moving: 'При прокрутке', never: 'Никогда' },
   /** Settings → Library: whether a list's page says what else might belong in it. */
   listSuggestions: { title: 'Подсказки под списком', note: 'Под песнями списка — другие из медиатеки, которые могут подойти, по тегам, на которые опирается список.' },
-  /** Settings → Look & feel: whether a song taken out can be had back for a moment after. */
+  /** Settings → Lists and rows: whether a song taken out can be had back for a moment after. */
   undoOffers: { title: 'Отмена после удаления', note: 'Несколько секунд после того, как песню убрали из списка, отпустили в плеере или отклонили в «Открытиях», — кнопка, чтобы вернуть её.' },
   search: {
     open: 'Поиск по настройкам',
@@ -57,12 +74,41 @@ export const settings: Strings['settings'] = {
       dark: 'В тёмном режиме',
       note: 'Две темы, между которыми переключается «Системная» — вслед за телефоном.',
     },
+    corners: {
+      title: 'Углы',
+      note: 'Насколько скруглены карточки, кнопки и панели. У обложек своя настройка ниже; круглые кнопки и картинки остаются круглыми.',
+      steps: { sharp: 'Прямые', slight: 'Слегка', normal: 'Обычные', round: 'Круглые', rounder: 'Очень круглые', roundest: 'Ещё круглее', fullest: 'Максимально круглые' },
+    },
+    /** The covers' own corners, a step of the same seven, apart from everything else's (28 Nov). */
+    coverCorners: {
+      title: 'Углы обложек',
+      note: 'Насколько скруглены обложки и другие картинки того, что играет, отдельно от карточек и кнопок.',
+    },
+    /** The shelves of themes on the page of the theme, folded to the one in use or shown whole. */
+    shelves: { hide: 'Показать только текущую тему', show: 'Показать все темы' },
+    /** Following the phone's light and dark: a switch under the shelves, and which side a tapped theme is for. */
+    follow: {
+      title: 'Следовать светлому и тёмному режиму телефона',
+      note: 'Выберите сторону, затем коснитесь темы для неё.',
+      side: { light: 'Для светлого', dark: 'Для тёмного' },
+      /** Under the switch where a side is the other way up: said, not stopped (28 Nov, Kayra). */
+      crossed: 'Тёмная тема днём или светлая ночью: никто не мешает, мы просто предупреждаем.',
+      /** What a screen reader says of a theme on a side. */
+      used: { light: 'В светлом режиме', dark: 'В тёмном режиме' },
+    },
+    /** The pencil on the Custom theme's tile, to a screen reader. */
+    edit: 'Изменить свою тему',
+    /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'Новая тема при каждом запуске',
-      on: 'Вкл.',
-      toggle: 'Выбирать случайную тему при каждом запуске приложения',
-      note: 'Отметь темы, из которых выбирать. Выбранная тема остаётся до следующего запуска, а до тех пор её можно сменить вручную.',
-      empty: 'Отметь хотя бы одну тему, иначе эта настройка ничего не делает.',
+      note: 'При каждом запуске — случайная тема из отмеченных.',
+      tick: 'Отметить темы',
+      done: 'Готово',
+      all: 'Все',
+      none: 'Ни одной',
+      now: 'Сменить сейчас',
+      split: (light: number, dark: number) => `${light} светлых · ${dark} тёмных`,
+      empty: 'Отметьте хотя бы одну тему, чтобы это работало.',
     },
   },
   customTheme: {
@@ -147,7 +193,7 @@ export const settings: Strings['settings'] = {
   },
   discover: { note: 'Длина подборки, как часто она обновляется и что из неё убрано.' },
   /** What stands where the cover is in the player: Settings → Player. See `ui/coverLook.ts`. */
-  /** Settings → Look & feel, under the theme: the row that opens how the player looks. */
+  /** Settings → Player: the row that opens how the player looks. */
   playerLook: { title: 'Вид плеера', open: 'Что показывается вместо обложки и что движется под музыку.' },
   coverLook: {
     songs: 'Песни',
@@ -188,13 +234,13 @@ export const settings: Strings['settings'] = {
   scriptNames: { title: 'Названия в других письменностях', latin: 'Латиница', original: 'Оригинал', note: 'Если поиск нашёл название песни и латиницей, и в её собственной письменности (японской, китайской, корейской), какое показывает медиатека. Песни, найденные раньше, дополнятся при следующем поиске.' },
   haptics: {
     title: "Вибрация",
-    open: "Насколько и как сильно приложение вибрирует под пальцем.",
     mode: "Вибрация",
-    modes: { off: "Выкл.", essential: "Главное", all: "Всё", custom: "Своё" },
+    modes: { off: "Выкл.", essential: "Главное", balanced: "Сбалансированно", all: "Всё", custom: "Своё" },
     modeNotes: {
       off: "Приложение не вибрирует.",
       essential: "Только там, где это важнее всего: долгое нажатие, получилось ли действие, и игра.",
-      all: "Нажатия и перетаскивание, переключатели и выбор, деления ползунка, результаты, кнопки плеера и игра.",
+      balanced: "Как в приложении по умолчанию: долгие нажатия, переключатели и выбор, результаты, кнопки плеера и игра; без делений ползунка и открытия меню.",
+      all: "Всё: долгие нажатия и перетаскивание, переключатели и выбор, деления ползунка, результаты, кнопки плеера, открытие меню и карточек, и игра.",
       custom: "Выберите ниже, какие моменты вибрируют.",
     },
     strength: "Сила",
@@ -208,6 +254,7 @@ export const settings: Strings['settings'] = {
       notches: { title: "Деления и шаги", note: "Обычная скорость, 0 дБ, середина ползунка, столбцы графика." },
       results: { title: "Результаты", note: "Получилось или нет: найдено, записано, добавлено, импортировано." },
       player: { title: "Кнопки плеера", note: "Воспроизведение, пропуск, повтор, сердце, нажатие на строку текста." },
+      menus: { title: "Меню и карточки", note: "Открытие меню или карточки. Только в режиме «Всё»." },
       fun: { title: "Игра и развлечения", note: "Клавиши Piano Tiles и не только." },
     },
     phone: "Если в настройках телефона виброотклик выключен, приложение тоже не вибрирует.",
@@ -216,6 +263,11 @@ export const settings: Strings['settings'] = {
     title: 'Три точки в строках',
     note:
       'Стоят в конце каждой строки с треком или альбомом и открывают то же меню, что и долгое нажатие. Долгое нажатие работает и без них.',
+  },
+  removeButton: {
+    queue: 'Крестик в каждой строке очереди',
+    lists: 'Крестик в каждой строке списка',
+    note: 'Убирает трек одним касанием. Без него проведите строку влево или откройте её меню.',
   },
   miniPlayer: {
     shows: 'Что она показывает',
@@ -258,8 +310,12 @@ export const settings: Strings['settings'] = {
     },
     handling: 'Касание',
     swipe: {
-      title: 'Смахивание для другого трека',
-      note: 'Если потянуть в сторону, переходит к предыдущему или следующему треку. Выключено — только открывает плеер.',
+      title: 'Смахивание',
+      none: 'Ничего',
+      track: 'Другой трек',
+      seek: 'Перемотка',
+      volume: 'Громкость',
+      note: 'Если потянуть в сторону: предыдущий или следующий трек; место в треке там, где палец на полосе, левый край — начало, правый — конец; или громче и тише.',
     },
     hold: {
       title: 'Долгое нажатие открывает',
@@ -295,6 +351,22 @@ export const settings: Strings['settings'] = {
     aside: 'Медиатека и настройки видны всегда.',
     names: 'Названия под значками',
     namesNote: 'Если выключено, на панели только значки, и она чуть ниже. В горизонтальном положении всегда так.',
+    /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
+    floatingBars: 'Плавающие панели',
+    floatingBarsNote: 'Верхняя панель, панель вкладок и мини-плеер стоят на стеклянных панелях в стороне от краёв, а не тянутся во всю ширину.',
+    floatingApart: 'Каждая панель отдельно',
+    floatingApartNote: 'Отдельный переключатель для верхней панели, панели вкладок и мини-плеера, а также то, как они объединяются. В горизонтальном положении они плавают все вместе: если плавает одна, плавают все.',
+    floating: 'Плавающая панель вкладок',
+    floatingNote: 'Капсула с отступом от краёв вместо полосы во всю ширину. С плавающим мини-плеером они становятся одной стеклянной панелью.',
+    topFloating: 'Плавающая верхняя панель',
+    topFloatingNote: 'Элементы управления вверху каждой вкладки стоят на одной стеклянной панели с отступом от краёв, а не на полосе во всю ширину.',
+    miniFloating: 'Плавающий мини-плеер',
+    miniFloatingNote: 'Скруглённый и с отступом от краёв, а не во всю ширину.',
+    miniLocked: 'Плавает, пока плавает панель вкладок: они — одна панель.',
+        topMerged: 'Одна верхняя панель',
+    topMergedNote: 'Вкладки, поиск и всё под ним на одной стеклянной панели. Если выключено, вкладки на отдельной панели. Только пока верхняя панель плавает.',
+    bottomMerged: 'Одна нижняя панель',
+    bottomMergedNote: 'Панель вкладок и мини-плеер на одной стеклянной панели. Если выключено, у каждого своя капсула. Только пока панель вкладок плавает.',
   },
 
   views: {
@@ -350,10 +422,6 @@ export const settings: Strings['settings'] = {
     refused: (reason) => `${reason} На телефоне ничего не изменено.`,
   },
 
-  playback: {
-    title: 'Воспроизведение',
-    note: (speed) => `Скорость и высота тона · ${speed}×`,
-  },
   equalizer: { note: 'Полосы, бас, объёмный звук и усиление громкости' },
   effects: { note: 'Ширина, кроссфид, вращение и уровень' },
   /** The tape settings, apart from the music's: see `app/settings-tapes.tsx`. */

@@ -9,6 +9,8 @@ const minutes = (count: number) => `${count} ${plural(count, 'минуту', 'м
 export const player: Strings['player'] = {
   bar: {
     opensPlayer: 'Открывает плеер',
+    /** While the bar is pulled to set the volume: how loud, as a share. */
+    volume: (share: string) => `Громкость ${share}`,
     upNext: (title: string) => `Далее: ${title}`,
     lastInQueue: 'Последний в очереди',
     timeLeft: (clock: string) => `Осталось ${clock}`,

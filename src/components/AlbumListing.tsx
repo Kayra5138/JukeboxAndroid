@@ -22,7 +22,7 @@ import { useAlbumArtwork } from '../lib/media/artwork';
 import type { EnrichedTrack } from '../lib/media/merge';
 import { shuffled } from '../lib/media/shuffle';
 import { makeStyles, page } from '../lib/theme/index';
-import { PAGE, RADIUS } from '../lib/theme/measures';
+import { coverAtStep, PAGE } from '../lib/theme/measures';
 import { motionReduced, useMotionReduced } from '../lib/ui/motion';
 import { useBack } from '../lib/ui/back';
 
@@ -418,7 +418,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-    borderRadius: RADIUS.check,
+    borderRadius: coverAtStep(c.radius, 5),
     overflow: 'hidden',
     backgroundColor: c.surfaceRaised,
   },

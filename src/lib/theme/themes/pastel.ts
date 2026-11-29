@@ -17,7 +17,7 @@ import type { Theme } from '../tokens.ts';
 export const pastel: Theme = {
   id: 'pastel',
   nameKey: 'pastel',
-  group: 'light',
+  group: 'flatLight',
   base: 'light',
   colours: {
     bg: '#fbf3f6',

@@ -1,19 +1,18 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { CARD_GAP, PAGE, ROW, SPACE, TYPE, RADIUS } from '../../lib/theme/measures';
-import { Rule, useRows } from '../settings/rows';
+import { CARD_GAP, ICON, PAGE, SHELF_COVER, SPACE, TYPE, lineFor } from '../../lib/theme/measures';
 import { FadingScroll } from '../FadingScroll';
 import { PressRing, type PressRingFor } from '../PressMenu';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { PlayIcon, QueueIcon, ShuffleIcon, TickIcon } from '../Icons';
+import { ClockIcon, FlameIcon, HourglassIcon, PlusIcon, TagIcon, UnplayedIcon } from '../Icons';
+import { PlayButtons } from '../PlayButtons';
 import { TrackCover } from './shared';
 import { playsMark, shelfListens } from '../../lib/db/history';
 import { useT } from '../../lib/i18n/index';
 import type { EnrichedTrack } from '../../lib/media/merge';
 import { artistKey, spreadShuffle } from '../../lib/media/shuffle';
-import { usePlayerActions } from '../../lib/player/PlayerProvider';
+import { formatDuration } from '../../lib/stats/period';
 import { makeStyles, useColours } from '../../lib/theme/index';
-import { announce } from '../../lib/ui/announce';
 
 /**
  * Over the Tracks view, rows of covers to choose from without knowing what
@@ -65,8 +64,6 @@ export const Shelves = memo(function Shelves({
   ring?: PressRingFor<EnrichedTrack>;
 }) {
   const styles = useStyles();
-  const rows = useRows();
-  const c = useColours();
   const t = useT();
   const [listens, setListens] = useState<ReturnType<typeof shelfListens> | null>(null);
   /*
@@ -128,20 +125,27 @@ export const Shelves = memo(function Shelves({
   return (
     <View style={styles.box}>
       {/*
-        Each shelf a card of its own, its name and buttons over a line and its
-        covers under it (24 Nov, Kayra): over the page and apart from the
-        covers, the heading hung in the air, and looked unfinished.
+        Each shelf straight on the page, no card round it (24 Nov, Kayra): a
+        box round each was clutter, and room the covers did not have. What
+        holds a shelf together is nearness, its heading close over its covers
+        and the next shelf further off, and its sign, how much it holds and
+        its buttons at the heading's right, which say whose they are.
       */}
       {shelves.map((shelf) => (
-        <View key={shelf.key} style={rows.card}>
+        <View key={shelf.key} style={styles.shelf}>
           <View style={styles.heading}>
-            <Text style={styles.name} numberOfLines={1}>
-              {shelf.name}
-            </Text>
+            <ShelfSign shelfKey={shelf.key} />
+            <View style={styles.named}>
+              <Text style={styles.name} numberOfLines={1}>
+                {shelf.name}
+              </Text>
+              <Text style={styles.held} numberOfLines={1}>
+                {heldIn(shelf.tracks, t)}
+              </Text>
+            </View>
             <ShelfButtons shelf={shelf} onPlay={onPlay} />
           </View>
-          <Rule />
-          {/* The covers fade at the side where there are more, to say that there are (24 Nov, Kayra). */}
+          {/* To the edge of the screen, fading at the side where there are more, to say that there are (24 Nov, Kayra). */}
           <FadingScroll
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -156,7 +160,7 @@ export const Shelves = memo(function Shelves({
                   style={({ pressed }) => [styles.card, pressed && styles.pressed]}
                   onPress={() => onPlay(shelf.tracks, index)}
                   onLongPress={() => onHold(item)}>
-                  <TrackCover track={item} size={CARD} />
+                  <TrackCover track={item} size={SHELF_COVER} />
                   <Text style={styles.title} numberOfLines={1}>
                     {item.title}
                   </Text>
@@ -174,58 +178,44 @@ export const Shelves = memo(function Shelves({
   );
 });
 
-/** Play, shuffle and the queue, by a shelf's name: small, as the shelf's are not the page's. */
-function ShelfButtons({ shelf, onPlay }: { shelf: Shelf; onPlay: (tracks: EnrichedTrack[], index: number) => void }) {
-  const styles = useStyles();
+/** How much a shelf holds: so many songs, so long. */
+function heldIn(tracks: readonly EnrichedTrack[], t: ReturnType<typeof useT>): string {
+  const total = tracks.reduce((sum, track) => sum + (track.durationSec ?? 0), 0);
+  return t.common.tracks(tracks.length) + (total > 0 ? ` · ${formatDuration(total, t)}` : '');
+}
+
+/** The sign before a shelf's name: the one the list made the same way has on the Lists tab. */
+function ShelfSign({ shelfKey }: { shelfKey: string }) {
   const c = useColours();
+  const Sign = shelfKey.startsWith('genre:') ? TagIcon : (SHELF_SIGNS[shelfKey] ?? TagIcon);
+  return <Sign size={ICON} color={c.accent} />;
+}
+
+const SHELF_SIGNS: Record<string, typeof TagIcon> = {
+  new: PlusIcon,
+  hour: ClockIcon,
+  repeat: FlameIcon,
+  while: HourglassIcon,
+  never: UnplayedIcon,
+};
+
+/** Play, shuffle and the queue, by a shelf's name: the page's three (`PlayButtons`), small, as the shelf's are not the page's. */
+function ShelfButtons({ shelf, onPlay }: { shelf: Shelf; onPlay: (tracks: EnrichedTrack[], index: number) => void }) {
   const t = useT();
-  const { addToQueue } = usePlayerActions();
-  const [queued, setQueued] = useState(false);
-  useEffect(() => {
-    if (!queued) return;
-    const timer = setTimeout(() => setQueued(false), QUEUED_FOR_MS);
-    return () => clearTimeout(timer);
-  }, [queued]);
-  const queueAll = async () => {
-    for (const track of shelf.tracks) await addToQueue(track);
-    setQueued(true);
-    announce(t.library.screen.queuedAll(shelf.tracks.length));
-  };
+  const said = t.library.screen.shelf;
   return (
-    <View style={styles.buttons}>
-      <Pressable
-        hitSlop={6}
-        style={styles.playAll}
-        accessibilityRole="button"
-        accessibilityLabel={t.library.screen.shelf.play(shelf.name)}
-        onPress={() => onPlay(shelf.tracks, 0)}>
-        <PlayIcon size={12} color={c.accent} />
-      </Pressable>
-      <Pressable
-        hitSlop={6}
-        style={styles.playAll}
-        accessibilityRole="button"
-        accessibilityLabel={t.library.screen.shelf.shuffle(shelf.name)}
-        // Shuffled here rather than by the player's shuffle, so the queue itself is in the new order; and spread, as every shuffle of many artists is (`media/shuffle.ts`).
-        onPress={() => onPlay(spreadShuffle(shelf.tracks, artistKey), 0)}>
-        <ShuffleIcon size={13} color={c.accent} />
-      </Pressable>
-      <Pressable
-        hitSlop={6}
-        style={styles.playAll}
-        accessibilityRole="button"
-        accessibilityLabel={t.library.screen.shelf.queue(shelf.name)}
-        onPress={() => void queueAll()}>
-        {queued ? <TickIcon size={13} color={c.accent} /> : <QueueIcon size={13} color={c.accent} />}
-      </Pressable>
-    </View>
+    <PlayButtons
+      small
+      tracks={shelf.tracks}
+      from={`shelf:${shelf.key}`}
+      onPlay={() => onPlay(shelf.tracks, 0)}
+      // Shuffled here rather than by the player's shuffle, so the queue itself is in the new order; and spread, as every shuffle of many artists is (`media/shuffle.ts`).
+      onShuffle={() => onPlay(spreadShuffle(shelf.tracks, artistKey), 0)}
+      spoken={{ play: said.play(shelf.name), shuffle: said.shuffle(shelf.name), queue: said.queue(shelf.name) }}
+    />
   );
 }
 
-/** How long the queue button says it has done its work, as the page's does. */
-const QUEUED_FOR_MS = 1800;
-
-const CARD = 116;
 
 /*
   The listens the shelves are made from, as last read and what they were
@@ -248,25 +238,20 @@ function listensNow(): ReturnType<typeof shelfListens> {
 
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
-    box: { paddingTop: SPACE.xs, paddingHorizontal: PAGE.side, gap: CARD_GAP, alignSelf: 'stretch' },
-    heading: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s, paddingHorizontal: ROW.horizontal, paddingVertical: ROW.vertical },
+    // Shelves further apart than a heading is from its covers, so that each reads as one (24 Nov, Kayra).
+    box: { paddingTop: SPACE.xs, gap: CARD_GAP + SPACE.s, alignSelf: 'stretch' },
+    shelf: { gap: SPACE.s },
+    heading: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s, paddingHorizontal: PAGE.side },
     // All the room the buttons leave, so that they stand at the right whatever the shelf is called (24 Nov, Kayra).
-    name: { flex: 1, color: c.text, fontSize: TYPE.heading, fontWeight: '700' },
-    buttons: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s },
-    playAll: {
-      width: 26,
-      height: 26,
-      borderRadius: RADIUS.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: c.borderStrong,
-    },
-    covers: { paddingHorizontal: ROW.horizontal, paddingVertical: ROW.vertical, gap: SPACE.s },
-    card: { width: CARD },
+    named: { flex: 1, minWidth: 0 },
+    name: { color: c.text, fontSize: TYPE.heading, lineHeight: lineFor(TYPE.heading), fontWeight: '700' },
+    held: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: lineFor(TYPE.hint) },
+    // From the page's margin, and on past the other to the edge of the screen.
+    covers: { paddingHorizontal: PAGE.side, gap: SPACE.s },
+    card: { width: SHELF_COVER },
     pressed: { opacity: 0.6 },
-    title: { color: c.text, fontSize: TYPE.small, fontWeight: '600', marginTop: SPACE.xs },
-    artist: { color: c.textMuted, fontSize: TYPE.label },
-    all: { color: c.text, fontSize: TYPE.heading, fontWeight: '700', paddingTop: SPACE.xs, paddingBottom: SPACE.xs },
+    title: { color: c.text, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small), fontWeight: '600', marginTop: SPACE.xs },
+    artist: { color: c.textMuted, fontSize: TYPE.label, lineHeight: lineFor(TYPE.label) },
+    all: { color: c.text, fontSize: TYPE.heading, lineHeight: lineFor(TYPE.heading), fontWeight: '700', paddingTop: SPACE.xs, paddingBottom: SPACE.xs, paddingHorizontal: PAGE.side },
   })
 );

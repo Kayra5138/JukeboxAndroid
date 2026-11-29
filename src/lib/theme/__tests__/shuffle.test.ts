@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { THEMES } from '../registry.ts';
-import { drawn, poolFrom, poolToSetting, withTheme } from '../shuffle.ts';
+import { drawn, drawnPair, poolFrom, poolToSetting, withTheme } from '../shuffle.ts';
 
 describe('a different theme each time', () => {
   it('reads its list back as it was written, in the picker’s order whatever order it was ticked in', () => {
@@ -46,5 +46,15 @@ describe('a different theme each time', () => {
     assert.deepEqual([...seen].sort(), [...pool].sort());
     // A draw that lands on the very end of the scale is still one of them.
     assert.equal(drawn(['light', 'plum'], 'system', () => 1), 'plum');
+  });
+
+  it('draws each side of the pair following the phone from its own list, and keeps a side whose list is empty', () => {
+    const first = () => 0;
+    const pair = { light: 'light', dark: 'dark' } as const;
+    assert.deepEqual(drawnPair({ any: [], light: ['ice', 'mint'], dark: [] }, pair, first), { light: 'ice', dark: 'dark' });
+    // A dark theme may be on the light side's list: it is only said, not stopped.
+    assert.deepEqual(drawnPair({ any: ['plum'], light: ['plum'], dark: ['ice'] }, pair, first), { light: 'plum', dark: 'ice' });
+    // Another than the one each side had, where there is another.
+    assert.deepEqual(drawnPair({ any: [], light: ['light', 'mint'], dark: [] }, pair, first), { light: 'mint', dark: 'dark' });
   });
 });

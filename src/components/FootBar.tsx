@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, type ButtonKind } from './Button';
 import { usePageSides } from './NowPlayingBar';
 import { footGlass, useLaidOver, useUnderBars } from './UnderBars';
+import { BarGlass, useSceneTarget } from './Frosted';
 import { makeStyles } from '../lib/theme/index';
 import { LEADING, PAGE, SPACE, TYPE } from '../lib/theme/measures';
 import { useLandscape } from '../lib/ui/layout';
@@ -40,7 +41,8 @@ export type FootActions = { text?: string; note?: string | null; actions: Action
  * nought in any other, where it takes its own room under it.
  */
 export function useFootBar(shown: boolean) {
-  const laid = useLaidOver();
+  // Laid over the list where the bars along the foot are, glass or floating (`useFootLaidOver`).
+  const laid = useLaidOver({ floats: 'foot' });
   const under = useUnderBars({ player: true });
   const sides = usePageSides();
   const insets = useSafeAreaInsets();
@@ -56,6 +58,7 @@ export function useFootBar(shown: boolean) {
  */
 export function FootBar({ foot, bar }: { foot: ReturnType<typeof useFootBar>; bar: FootActions }) {
   const styles = useStyles();
+  const target = useSceneTarget();
   return (
     <View
       style={[
@@ -68,6 +71,8 @@ export function FootBar({ foot, bar }: { foot: ReturnType<typeof useFootBar>; ba
         foot.laid.laid && [styles.barOver, { bottom: foot.under.bottom }],
       ]}
       onLayout={foot.laid.onLayout}>
+      {/* Its back, every bar's (`BarGlass`): over what scrolls under it in a theme of glass. */}
+      <BarGlass target={target} />
       {bar.text ? (
         <Text style={styles.text} accessibilityLiveRegion="polite">
           {bar.text}
@@ -85,7 +90,7 @@ export function FootBar({ foot, bar }: { foot: ReturnType<typeof useFootBar>; ba
 
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
-    bar: { gap: SPACE.s, paddingTop: SPACE.m, backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+    bar: { gap: SPACE.s, paddingTop: SPACE.m, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
     // Over the foot of the list in a theme of glass, which runs on under it, and over the bar of what is playing.
     barOver: footGlass(c),
     text: { color: c.text, fontSize: TYPE.small, lineHeight: LEADING.small },

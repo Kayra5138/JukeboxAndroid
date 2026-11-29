@@ -48,6 +48,8 @@ import { ThemeSurroundings } from '../lib/theme/Surroundings';
 import { useWelcomeShown } from '../lib/ui/welcomeStore';
 import { useMotionReduced } from '../lib/ui/motion';
 import { DownloadsProvider } from '../lib/youtube/DownloadsProvider';
+import { useLandscape } from '../lib/ui/layout';
+import { CameraSides } from '../components/CameraSides';
 
 /*
   The choices everything on screen depends on, read as this file is loaded and
@@ -81,6 +83,7 @@ const CLEAR_PAGE = { backgroundColor: 'transparent' };
 
 export default function RootLayout() {
   const theme = useTheme();
+  const landscape = useLandscape();
   const c = theme.colours;
   const welcome = useWelcomeShown();
   /** Holding the decoration still: no page slides in, and nothing Reanimated moves goes anywhere but to its end. */
@@ -223,9 +226,15 @@ export default function RootLayout() {
           app and what it was asked to draw came apart (see `TrackStrip`).
         */}
         <View collapsable={false} style={rootStyles.app} importantForAccessibility={welcome ? 'no-hide-descendants' : 'auto'}>
+        {/* Sideways, the same whichever way the phone is turned: see `CameraSides`. */}
+        <CameraSides>
         <NowPlayingHost>
-          {/* Named for the clock, not the page: light writing over a dark theme. */}
-          <StatusBar style={theme.base === 'dark' ? 'light' : 'dark'} />
+          {/*
+            Named for the clock, not the page: light writing over a dark theme.
+            Sideways, none, the room it took across the top given to the pages
+            (26 Nov, Kayra); swiped in from the edge it comes back for a moment.
+          */}
+          <StatusBar style={theme.base === 'dark' ? 'light' : 'dark'} hidden={landscape} />
           <Stack
             /*
               The page every screen is drawn on, put under each of them here
@@ -260,8 +269,6 @@ export default function RootLayout() {
             of its own.
           */}
           <DownloadsButton />
-          {/* A song taken out, offered back for a moment, in the same place for the same reason: see `lib/ui/undo.ts`. */}
-          <UndoNotice />
           {/* Sound files opened with the app from another, played: inside the host, whose player it opens. */}
           <OpenedAudio />
           {/* Where the app is, for a name pressed to ask: see `NameLinks`. */}
@@ -271,6 +278,13 @@ export default function RootLayout() {
           {/* A link that opened the app while it was awake behind the screen, taken where it says: see `lib/links`. */}
           <LateLink />
         </NowPlayingHost>
+        </CameraSides>
+        {/*
+          A song taken out, offered back for a moment: over the navigator as the
+          downloads button is, and over the player too, out of which a song is
+          taken from the queue (24 Nov, Kayra). See `lib/ui/undo.ts`.
+        */}
+        <UndoNotice />
         </View>
         {/* The menu under a finger held on a row, over the bars as well: see `lib/ui/pressMenu.ts`. */}
         <PressMenuHost />

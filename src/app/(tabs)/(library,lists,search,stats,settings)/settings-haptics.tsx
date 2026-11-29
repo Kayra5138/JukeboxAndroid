@@ -3,7 +3,7 @@ import { Text } from '../../../components/settings/Find';
 
 import { Slider } from '../../../components/Fader';
 import { Segmented } from '../../../components/Segmented';
-import { SettingsPage, useRows } from '../../../components/settings/rows';
+import { SettingsPage, SwitchRow, useRows } from '../../../components/settings/rows';
 import { useT } from '../../../lib/i18n/index';
 import { RECOMMENDED_STRENGTH, STRONGEST } from '../../../lib/ui/hapticsPlan';
 import { switchColours, useColours } from '../../../lib/theme/index';
@@ -17,6 +17,7 @@ import {
   type Feel,
   type HapticGroup,
 } from '../../../lib/ui/haptics';
+import { setStillChosen, useStillChosen } from '../../../lib/ui/motion';
 
 /** What each group is tried out with as it is switched on: its own most typical feel. */
 const SAMPLE: Record<HapticGroup, Feel> = {
@@ -25,11 +26,14 @@ const SAMPLE: Record<HapticGroup, Feel> = {
   notches: 'tick',
   results: 'confirm',
   player: 'click',
+  menus: 'tick',
   fun: 'heavy',
 };
 
 /**
- * Vibration, the app's: how much of it, and how strong. Settings → Look.
+ * Motion and vibration: whether the decoration holds still, and the app's
+ * vibration, how much of it and how strong. A category of Settings of its
+ * own (28 Nov), where it was the last of a long page of how the app looks.
  *
  * Four ways to have it — none, the few that say most, all, or one's own pick
  * of the kinds of moment there are — and a strength, felt as it is set. The
@@ -41,10 +45,15 @@ export default function HapticsSettingsScreen() {
   const c = useColours();
   const settings = useHaptics();
   const said = t.settings.haptics;
+  /** Held where everything that holds still is watching, so it changes the moment it is turned. */
+  const still = useStillChosen();
 
   return (
     <SettingsPage>
       <View style={styles.card}>
+        <SwitchRow title={t.settings.still.title} hint={t.settings.still.note} value={still} onChange={setStillChosen} />
+      </View>
+      <View style={[styles.card, styles.sectionAfter]}>
         <View style={styles.row}>
           <Text style={styles.title}>{said.mode}</Text>
           <Segmented

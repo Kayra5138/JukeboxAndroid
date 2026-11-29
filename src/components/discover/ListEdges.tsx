@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { LEADING, RADIUS, SPACE, TYPE } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE } from '../../lib/theme/measures';
 import { Busy } from '../Busy';
 
 import { DISCOVER_ROW_HEIGHT } from './DiscoverRow';
@@ -117,9 +117,9 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     height: DISCOVER_ROW_HEIGHT,
     paddingHorizontal: SPACE.l,
   },
-  ghostArt: { width: 46, height: 46, borderRadius: RADIUS.cover, backgroundColor: c.surface, ...outlined(c) },
+  ghostArt: { width: 46, height: 46, borderRadius: c.radius.cover, backgroundColor: c.surface, ...outlined(c) },
   ghostText: { flex: 1, gap: SPACE.s },
-  ghostLine: { height: 9, borderRadius: RADIUS.check, backgroundColor: c.surfaceRaised },
+  ghostLine: { height: 9, borderRadius: c.radius.check, backgroundColor: c.surfaceRaised },
   ghostTitle: { width: '58%' },
   ghostReason: { width: '36%' },
 

@@ -3,7 +3,7 @@ import type { Strings } from '../en/index.ts';
 import { oneOrMany } from '../write.ts';
 
 export const lists: Strings['lists'] = {
-  favorites: { name: "Favoritas", kept: "Favoritas não pode ser apagada. Dá para renomear, esvaziar ou ocultar em Ajustes → Player." },
+  favorites: { name: "Favoritas", kept: "Favoritas não pode ser apagada. Dá para renomear, esvaziar ou ocultar em Ajustes → Listas." },
   naming: {
     heading: 'Dê um nome à lista',
     placeholder: 'Nome da lista',
@@ -17,12 +17,40 @@ export const lists: Strings['lists'] = {
     followingTag: (count, tag) =>
       `${format.number(count)} ${oneOrMany(count, 'faixa', 'faixas')} · segue ${tag}`,
     fromListening: 'Do que você ouve',
-    discover: 'Descobrir',
-    discoverHint: 'Músicas que você não tem, a partir do que você ouve',
     count: (count) => `${format.number(count)} ${oneOrMany(count, 'lista', 'listas')}`,
     more: 'Mais',
     files: 'Arquivos de listas',
     yours: 'Suas listas',
+    /** Over the lists pinned to the head of the tab. */
+    pinned: 'Fixadas',
+    /** Over the plus on the bar at the top of the tab, as the order's name is over the order. */
+    newShort: 'Nova',
+    /** Where the lists made from listening would be, before there is listening enough for any. */
+    heardEmpty: 'As listas feitas do que você ouve aparecem conforme você ouve.',
+    /** What a screen reader calls the hold on a list's row, which opens its menu. */
+    listMenu: 'Opções da lista',
+    /** The box the round search button opens over the lists, and what it says when nothing matches. */
+    search: 'Buscar listas',
+    noMatch: 'Nenhuma lista com esse nome',
+    /** Said when a list is to be made of the queue and there is nothing in it. */
+    queueEmpty: 'A fila está vazia',
+    /** The plus at the top of the tab: every way a list is made. */
+    new: {
+      heading: 'Nova lista',
+      list: { label: 'Lista vazia', detail: 'Você adiciona as músicas' },
+      smart: { label: 'Lista inteligente', detail: 'Se enche sozinha por regras' },
+      tag: { label: 'De uma tag', detail: 'Tudo com uma tag' },
+      queue: { label: 'Da fila', detail: 'O que está tocando agora, como lista' },
+      importFiles: { label: 'Importar listas…', detail: 'De outros players e serviços' },
+    },
+    /** Over the bar along the foot while lists are ticked. */
+    chosen: (count: number) => `${format.number(count)} escolhidas`,
+    /** What the button over the lists says they are in, short; read out whole; and what pressing it does. */
+    order: {
+      short: { played: 'Tocadas', name: 'A–Z', made: 'Recentes', songs: 'Faixas', length: 'Duração', manual: 'Própria' },
+      spoken: { played: 'Ordenadas pela última reprodução', name: 'Ordenadas por nome', made: 'Ordenadas pela criação', songs: 'Ordenadas pelo número de faixas', length: 'Ordenadas pela duração', manual: 'Na sua ordem' },
+      hint: 'Muda a ordem das suas listas',
+    },
     showAll: (count) => `Ver todas (${format.number(count)})`,
     showFewer: 'Ver menos',
     shuffleList: (list) => `Tocar ${list} no aleatório`,
@@ -40,11 +68,38 @@ export const lists: Strings['lists'] = {
     },
   },
 
+  /** What can be done to a list from the tab, held or by its dots. */
+  menu: {
+    select: { label: 'Selecionar', hint: 'Depois marque outras para juntar, exportar ou apagar' },
+    copy: { label: 'Fazer uma cópia', hint: 'Uma lista nova com as mesmas músicas ou as mesmas regras' },
+    copyName: (name: string) => `${name} (cópia)`,
+    merge: 'Juntar',
+    mergeHeading: 'Nome da lista juntada',
+    merged: (count: number, name: string) => `${format.number(count)} listas juntadas em ${name}`,
+    deleteMany: (count: number) => `Apagar ${format.number(count)} listas?`,
+    deleted: (count: number) => `${format.number(count)} listas apagadas`,
+  },
+
   auto: {
     mostPlayed: { name: 'Mais tocadas', hint: 'O que você sempre volta a ouvir' },
+    recentlyPlayed: { name: 'Tocadas recentemente', hint: 'O que você ouviu por último' },
     recentlyFound: { name: 'Novas neste mês', hint: 'Ouvidas pela primeira vez desde o início do mês' },
+    neverPlayed: { name: 'Nunca tocadas', hint: 'Na sua biblioteca, ainda não ouvidas' },
     forgotten: { name: 'Esquecidas', hint: 'Muito tocadas antes, mas não nos últimos seis meses' },
     skipped: { name: 'Mais puladas', hint: 'O que você sempre pula' },
+    thisHour: { name: 'Neste horário', hint: 'O que você ouve nesta hora do dia' },
+    morning: { name: 'Manhãs', hint: 'O que você ouve de manhã' },
+    evening: { name: 'Noites', hint: 'O que você ouve à noite' },
+    night: { name: 'Madrugadas', hint: 'O que você ouve tarde da noite' },
+    weekend: { name: 'Fins de semana', hint: 'O que você ouve aos sábados e domingos' },
+    recentlyAdded: { name: 'Adicionadas recentemente', hint: 'O mais novo da sua biblioteca' },
+    downloaded: { name: 'Baixadas', hint: 'O que veio do YouTube e do Descobrir' },
+    lastYearThisMonth: { name: 'Há um ano', hint: 'O que você ouvia neste mês no ano passado' },
+    thisYear: { name: 'Este ano', hint: 'As mais tocadas desde janeiro' },
+    notLately: { name: 'Não ultimamente', hint: 'Muito tocadas até cerca de um mês atrás' },
+    neverSkipped: { name: 'Nunca puladas', hint: 'Ouvidas até o fim toda vez' },
+    heardOnce: { name: 'Ouvidas uma vez', hint: 'Tocadas uma vez e não mais' },
+    lovedRarely: { name: 'Amadas, pouco tocadas', hint: 'Nos Favoritos, quase nunca postas' },
   },
 
   picker: {
@@ -88,6 +143,9 @@ export const lists: Strings['lists'] = {
 
     addTracks: 'Adicionar faixas',
     cover: 'Capa',
+    /** Pinning the list to the head of the Lists tab, and taking it off there. */
+    pin: 'Fixar',
+    unpin: 'Desafixar',
     deleteList: 'Excluir lista',
 
     albums: 'Álbuns',

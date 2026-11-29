@@ -6,7 +6,6 @@ export const settings: Strings['settings'] = {
   lastBuiltUnknown: '构建时间：安装新版 APK 后显示',
 
   sections: {
-    look: '外观与触感',
     sound: '声音',
     player: '播放器',
     miniPlayer: '迷你播放器',
@@ -16,25 +15,43 @@ export const settings: Strings['settings'] = {
     data: '你的数据',
     views: '音乐库视图',
     experimental: '实验性功能',
+    credits: '致谢',
+    layout: '屏幕布局',
+    rows: '列表与行',
+    motion: '动效与振动',
+    queue: '接下来播放',
+    lists: '列表',
+    storage: '存储',
+    about: '关于',
+  },
+  /** The headings the categories stand under on the tab: Language stands alone over them, Library is the category's own name. */
+  groups: { look: '外观', listening: '聆听', other: '其他' },
+  /** A row that stands for a setting whose own place is another page, to a screen reader: what it opens. */
+  elsewhere: (where: string) => `打开“${where}”，在那里设置。`,
+  /** The heading over the library's tools for putting it in order, under its settings. */
+  tidy: '整理',
+  /** On the Player page, the way to a tape's own jump buttons, which are set with the tapes. */
+  tapeJumps: '磁带的跳转',
+  /** About: which build this is. */
+  version: '版本',
+  /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
+  credits: {
+    note: '由他人制作并包含在应用中的内容及其来源。点按一行可打开其页面。',
+    uses: { aero: 'Aero 的背景', sundown: 'Sundown 的背景', dorfic: 'DORFic 的背景', frost: '磨砂玻璃的背景', night: '夜色玻璃的背景' },
+    /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
+    licences: { CC0: 'CC0', permission: '经许可使用' },
+    edited: '已在此编辑',
   },
   categories: {
-    look: '主题、动效、振动，以及音乐库提供哪些视图。',
-    sound: '均衡器和音效、音量均衡、交叉淡化，以及速度和音调。',
-    player: '跳转按钮的步长、播放队列结束后播放什么，以及歌词翻译的目标语言。',
-    miniPlayer: '正在播放栏显示的内容、按钮、外观和操作方式。',
-    tapes: '智能回退、磁带跳转按钮的步长，以及仅在 Wi‑Fi 下获取播客。',
-    library: '音乐所在的文件夹、标签和封面，以及可能是同一首歌的文件。',
     waiting: (count) => `${format.number(count)} 项待确认`,
-    downloads: '下载队列及其悬浮按钮、“发现”，以及保持 YouTube 下载器为最新版本。',
-    data: '备份全部内容或导入备份、检查新版本，以及 ListenBrainz（实验性）。',
   },
 
   /** Finding a setting by a word it is shown with, on any page however far in: the field over Settings and its page. */
-  /** Settings → Look & feel: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
+  /** Settings → Lists and rows: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
   scrollBar: { title: '滚动条', note: '长列表旁的滚动条，按住即可一下子跳到很远的位置。', always: '始终显示', moving: '滚动时', never: '从不显示' },
   /** Settings → Library: whether a list's page says what else might belong in it. */
   listSuggestions: { title: '歌单下方的推荐', note: '在歌单的歌曲下方，根据歌单常用的标签，显示资料库中可能适合的其他歌曲。' },
-  /** Settings → Look & feel: whether a song taken out can be had back for a moment after. */
+  /** Settings → Lists and rows: whether a song taken out can be had back for a moment after. */
   undoOffers: { title: '移除后可撤销', note: '从歌单移除歌曲、在播放器中放弃或在发现中拒绝后的几秒内，显示一个可以撤回的按钮。' },
   search: {
     open: '搜索设置',
@@ -55,12 +72,41 @@ export const settings: Strings['settings'] = {
       dark: '深色模式下',
       note: '“跟随系统”在这两个主题之间切换，与手机保持一致。',
     },
+    corners: {
+      title: '圆角',
+      note: '卡片、按钮和栏的圆角程度。封面在下方另有设置；圆形按钮和图片保持圆形。',
+      steps: { sharp: '直角', slight: '微圆', normal: '标准', round: '圆润', rounder: '很圆', roundest: '更圆', fullest: '最圆' },
+    },
+    /** The covers' own corners, a step of the same seven, apart from everything else's (28 Nov). */
+    coverCorners: {
+      title: '封面圆角',
+      note: '专辑封面等播放内容图片的圆角程度，与卡片和按钮分开。',
+    },
+    /** The shelves of themes on the page of the theme, folded to the one in use or shown whole. */
+    shelves: { hide: '只显示正在使用的主题', show: '显示所有主题' },
+    /** Following the phone's light and dark: a switch under the shelves, and which side a tapped theme is for. */
+    follow: {
+      title: '跟随手机的浅色和深色模式',
+      note: '先选一侧，再点选该侧的主题。',
+      side: { light: '浅色用', dark: '深色用' },
+      /** Under the switch where a side is the other way up: said, not stopped (28 Nov, Kayra). */
+      crossed: '白天用深色、夜里用浅色主题也可以：没人拦你，只是提醒一下。',
+      /** What a screen reader says of a theme on a side. */
+      used: { light: '浅色模式使用', dark: '深色模式使用' },
+    },
+    /** The pencil on the Custom theme's tile, to a screen reader. */
+    edit: '编辑自定义主题',
+    /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: '每次换个主题',
-      on: '开启',
-      toggle: '每次打开应用时随机选择一个主题',
-      note: '勾选要参与随机的主题。选中的主题会一直使用到下次打开应用，期间你仍可以手动更换。',
-      empty: '至少勾选一个主题，此功能才会生效。',
+      note: '每次打开应用时，从勾选的主题中随机选一个。',
+      tick: '勾选主题',
+      done: '完成',
+      all: '全部',
+      none: '全不选',
+      now: '立即更换',
+      split: (light: number, dark: number) => `浅色 ${light} · 深色 ${dark}`,
+      empty: '至少勾选一个主题，这项设置才会生效。',
     },
   },
   customTheme: {
@@ -144,7 +190,7 @@ export const settings: Strings['settings'] = {
   },
   discover: { note: '列表的长度、多久重新生成一次，以及已排除的内容。' },
   /** What stands where the cover is in the player: Settings → Player. See `ui/coverLook.ts`. */
-  /** Settings → Look & feel, under the theme: the row that opens how the player looks. */
+  /** Settings → Player: the row that opens how the player looks. */
   playerLook: { title: '播放器外观', open: '代替封面显示的内容，以及随音乐而动的效果。' },
   coverLook: {
     songs: '歌曲',
@@ -185,13 +231,13 @@ export const settings: Strings['settings'] = {
   scriptNames: { title: '其他文字的名称', latin: '拉丁字母', original: '原文', note: '当查找同时找到歌曲的拉丁字母名和原文名（日文、中文、韩文）时，曲库显示哪一个。之前查找过的歌曲在重新查找后补全。' },
   haptics: {
     title: "振动",
-    open: "手指触碰时应用振动的多少与强弱。",
     mode: "振动",
-    modes: { off: "关闭", essential: "仅重要", all: "全部", custom: "自定义" },
+    modes: { off: "关闭", essential: "仅重要", balanced: "均衡", all: "全部", custom: "自定义" },
     modeNotes: {
       off: "应用完全不振动。",
       essential: "只在最有意义的时候：长按生效、操作成功与否，以及游戏。",
-      all: "长按和拖动、开关和选项、滑块刻度、结果、播放器按钮和游戏。",
+      balanced: "应用默认：长按、开关和选择、结果、播放器按钮和游戏；不包括滑块刻度和打开菜单。",
+      all: "全部：长按和拖动、开关和选择、滑块刻度、结果、播放器按钮、打开菜单和卡片，以及游戏。",
       custom: "在下方选择哪些时刻振动。",
     },
     strength: "强度",
@@ -205,6 +251,7 @@ export const settings: Strings['settings'] = {
       notches: { title: "刻度和步进", note: "正常速度、0 dB、滑块中点、图表的列。" },
       results: { title: "结果", note: "操作成功或失败：找到、写入、添加、导入。" },
       player: { title: "播放器按钮", note: "播放、跳过、重复、爱心、点按歌词的一行。" },
+      menus: { title: "菜单和卡片", note: "菜单或卡片打开时。仅在“全部”下。" },
       fun: { title: "游戏和乐趣", note: "Piano Tiles 的按键等。" },
     },
     phone: "如果手机设置中关闭了触摸反馈，应用也不会振动。",
@@ -213,6 +260,11 @@ export const settings: Strings['settings'] = {
     title: '每行的三点按钮',
     note:
       '显示在每首歌曲和每张专辑行的末尾，打开与长按相同的菜单。关闭后仍可长按打开。',
+  },
+  removeButton: {
+    queue: '队列每一行上的 ×',
+    lists: '列表每一行上的 ×',
+    note: '轻点一下移除歌曲。关闭时，可向左滑动该行或使用其菜单。',
   },
   miniPlayer: {
     shows: '显示内容',
@@ -255,8 +307,12 @@ export const settings: Strings['settings'] = {
     },
     handling: '触控',
     swipe: {
-      title: '滑动切换歌曲',
-      note: '向侧边拖动可切换到上一首或下一首。关闭后只会打开播放器。',
+      title: '滑动',
+      none: '无',
+      track: '切换歌曲',
+      seek: '快进快退',
+      volume: '音量',
+      note: '向侧边拖动：上一首或下一首；按手指在条上的位置跳到歌曲中的对应处，左边缘为开头，右边缘为结尾；或调节音量。',
     },
     hold: {
       title: '长按时打开',
@@ -292,6 +348,22 @@ export const settings: Strings['settings'] = {
     aside: '音乐库和设置始终显示。',
     names: '图标下方显示名称',
     namesNote: '关闭后，底栏只显示图标，并会矮一些。横屏时始终如此。',
+    /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
+    floatingBars: '悬浮栏',
+    floatingBarsNote: '顶栏、标签栏和迷你播放器显示在远离屏幕边缘的玻璃面板上，而不是横跨整个宽度。',
+    floatingApart: '逐个设置各栏',
+    floatingApartNote: '顶栏、标签栏和迷你播放器各有自己的开关，并可设置如何合并。横屏时它们一起悬浮：只要有一个悬浮，全部都会悬浮。',
+    floating: '悬浮标签栏',
+    floatingNote: '与边缘留出距离的胶囊，而不是横贯整个宽度的条。迷你播放器也悬浮时，两者合为一块玻璃。',
+    topFloating: '悬浮顶栏',
+    topFloatingNote: '每个标签页顶部的控件放在一块与边缘留出距离的玻璃上，而不是横贯整个宽度的栏。',
+    miniFloating: '悬浮迷你播放器',
+    miniFloatingNote: '圆角并与边缘留出距离，而不是横贯整个宽度。',
+    miniLocked: '标签栏悬浮时它也悬浮：两者是一块玻璃。',
+        topMerged: '顶部合为一块',
+    topMergedNote: '标签、搜索及其下方内容放在一块玻璃上。关闭后标签单独一块。仅在顶栏悬浮时。',
+    bottomMerged: '底部合为一块',
+    bottomMergedNote: '标签栏和迷你播放器放在一块玻璃上。关闭后各为一个胶囊。仅在标签栏悬浮时。',
   },
 
   views: {
@@ -343,10 +415,6 @@ export const settings: Strings['settings'] = {
     refused: (reason) => `${reason}这台手机上的内容没有任何更改。`,
   },
 
-  playback: {
-    title: '播放',
-    note: (speed) => `速度和音调 · ${speed}×`,
-  },
   equalizer: { note: '频段、低音、环绕声和响度' },
   effects: { note: '宽度、交叉馈送、旋转和电平' },
   /** The tape settings, apart from the music's: see `app/settings-tapes.tsx`. */

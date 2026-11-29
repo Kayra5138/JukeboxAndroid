@@ -1,16 +1,13 @@
 import { useState } from 'react';
 import { SPACE, TYPE } from '../../lib/theme/measures';
-import { View } from 'react-native';
-import { Busy } from '../Busy';
 
-import { AlertIcon, MinusIcon, PlusIcon, TickIcon } from '../Icons';
+import { AlertIcon, MinusIcon, PlusIcon } from '../Icons';
 import { SideButton, SideKept } from '../PlayerSide';
-import { Pressable } from '../Pressable';
 import { useDiscoverNotice } from './hooks';
 import { noticeAbout } from './show';
 import { useDiscoverActions, useDiscoverTrack, type DiscoverEntryView } from '../../lib/discover/DiscoverProvider';
 import { useT } from '../../lib/i18n/index';
-import { useColours, usePressed } from '../../lib/theme/index';
+import { useColours } from '../../lib/theme/index';
 import { haptic } from '../../lib/ui/haptics';
 import { useUndoOffers } from '../../lib/ui/undo';
 import { Button } from '../Button';
@@ -168,53 +165,6 @@ export function PlayerDiscoverUndo() {
         undo();
       }}
     />
-  );
-}
-
-/**
- * Keep, on the bar of what is playing: one small button with the bar's
- * others, for a song liked while looking at something else. Excluding is
- * left to the player, a tap away: a bar that could throw away what is
- * playing at the brush of a thumb is not one to scroll a list above.
- */
-export function PlayingKeep({
-  trackId,
-  style,
-  hitSlop,
-}: {
-  trackId: string;
-  /** The bar's own style for one of its controls, so this is one of them. */
-  style: object;
-  hitSlop: { top: number; bottom: number; left: number; right: number };
-}) {
-  const { entry, kept } = usePlaying(trackId);
-  const { keep } = useDiscoverActions();
-  const t = useT();
-  const c = useColours();
-  const pressed = usePressed();
-  if (kept) {
-    return (
-      <View accessible accessibilityLabel={t.discover.player.kept} style={style}>
-        <TickIcon size={18} color={c.success} />
-      </View>
-    );
-  }
-  if (!entry) return null;
-  return (
-    <Pressable
-      android_ripple={pressed}
-      style={style}
-      hitSlop={hitSlop}
-      accessibilityRole="button"
-      accessibilityLabel={t.discover.row.keep}
-      accessibilityState={{ busy: entry.keeping, disabled: entry.keeping }}
-      disabled={entry.keeping}
-      onPress={() => {
-        haptic('results', 'confirm');
-        keep(entry.id);
-      }}>
-      {entry.keeping ? <Busy size={16} color={c.textMuted} /> : <PlusIcon size={18} />}
-    </Pressable>
   );
 }
 

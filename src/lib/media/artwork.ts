@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { readAllArtwork } from '../db/metadata';
-import { artworkRevision, subscribeArtwork } from './artworkEvents';
+import { artworkRevision, coverFound, subscribeArtwork } from './artworkEvents';
 
 import JukeboxAudio from '../../../modules/jukebox-audio/index.ts';
 import { isEmbeddedPicture, isStoredCover } from '../metadata/covers';
@@ -191,6 +191,39 @@ export async function artworkFor(trackId: string): Promise<string | null> {
   // None at all: the paper sleeve, where the track is one a cover was drawn for.
   const track = tracksSeen.get(trackId);
   return track ? standInFor(track) : null;
+}
+
+/** A track's cover as far as it is known now, without asking: what [useTrackArtwork] draws first. */
+export function trackArtworkNow(track: Track): string | null {
+  return coverNow(track).uri ?? (bare.has(track.id) ? standInNow(track) : null);
+}
+
+/**
+ * Asks after a track's cover as [useTrackArtwork] does, for what draws it
+ * without the hook (`CoverRow`): told through `coverFound` when there is
+ * something new to draw, a picture from the file or a paper sleeve made.
+ * Asked once, however often it is asked.
+ */
+export function askTrackArtwork(track: Track): void {
+  tracksSeen.set(track.id, track);
+  if (coverNow(track).settled || asked.has(track.id)) return;
+  asked.add(track.id);
+  void JukeboxAudio.getEmbeddedArtworkAsync(track.id)
+    .catch(() => null)
+    .then((embedded) => {
+      if (embedded) {
+        found.set(track.id, embedded);
+        bare.delete(track.id);
+        coverFound();
+        return;
+      }
+      missed.add(track.id);
+      if (coverNow(track).uri) return;
+      bare.add(track.id);
+      void standInFor(track).then((made) => {
+        if (made) coverFound();
+      });
+    });
 }
 
 export function useTrackArtwork(track: Track | null): string | null {
@@ -431,8 +464,35 @@ export function useAlbumArtwork(
   return found.of === tracks ? found.uri : knownSleeve(tracks);
 }
 
+/**
+ * Asks after the cover of [tracks] as [useAlbumArtwork] does, for what draws
+ * it without the hook (`CoverRow`): told through `coverFound` when there is
+ * something new to draw. Asked once at a time, however often it is asked.
+ */
+export function askSleeve(tracks: readonly Track[]): void {
+  if (tracks.length === 0 || storedSleeve(tracks)) return;
+  const key = sleeveKey(tracks);
+  if (sleeves.has(key) || bareSleeves.has(key) || askingSleeves.has(key)) return;
+  askingSleeves.add(key);
+  void albumArtworkFor(tracks)
+    .catch(() => null)
+    .then((answer) => {
+      askingSleeves.delete(key);
+      if (answer) {
+        bareSleeves.delete(key);
+        coverFound();
+        return;
+      }
+      bareSleeves.add(key);
+      void standInFor(tracks[0]!).then((made) => {
+        if (made) coverFound();
+      });
+    });
+}
+const askingSleeves = new Set<string>();
+
 /** The cover of [tracks] if it is known without asking: see {@link useAlbumArtwork}. */
-function knownSleeve(tracks: readonly Track[] | null): string | null {
+export function knownSleeve(tracks: readonly Track[] | null): string | null {
   if (!tracks || tracks.length === 0) return null;
   const key = sleeveKey(tracks);
   return storedSleeve(tracks) ?? sleeves.get(key) ?? (bareSleeves.has(key) ? standInNow(tracks[0]) : null);

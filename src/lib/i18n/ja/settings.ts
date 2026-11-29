@@ -6,7 +6,6 @@ export const settings: Strings['settings'] = {
   lastBuiltUnknown: '最終ビルド：新しいAPKをインストールすると表示されます',
 
   sections: {
-    look: '外観と操作感',
     sound: 'サウンド',
     player: 'プレーヤー',
     miniPlayer: 'ミニプレーヤー',
@@ -16,25 +15,43 @@ export const settings: Strings['settings'] = {
     data: 'データ',
     views: 'ライブラリの表示',
     experimental: '試験運用',
+    credits: 'クレジット',
+    layout: '画面のレイアウト',
+    rows: 'リストと行',
+    motion: '動きと振動',
+    queue: '次に流れる曲',
+    lists: 'リスト',
+    storage: 'ストレージ',
+    about: 'このアプリについて',
+  },
+  /** The headings the categories stand under on the tab: Language stands alone over them, Library is the category's own name. */
+  groups: { look: '見た目', listening: '聴く', other: 'その他' },
+  /** A row that stands for a setting whose own place is another page, to a screen reader: what it opens. */
+  elsewhere: (where: string) => `「${where}」を開きます。設定はそちらにあります。`,
+  /** The heading over the library's tools for putting it in order, under its settings. */
+  tidy: '整理',
+  /** On the Player page, the way to a tape's own jump buttons, which are set with the tapes. */
+  tapeJumps: 'カセットのスキップ',
+  /** About: which build this is. */
+  version: 'バージョン',
+  /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
+  credits: {
+    note: '他の人が作りアプリに含まれているものと、その出典。行をタップするとページが開きます。',
+    uses: { aero: 'Aero の背景', sundown: 'Sundown の背景', dorfic: 'DORFic の背景', frost: 'すりガラスの背景', night: 'ナイトグラスの背景' },
+    /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
+    licences: { CC0: 'CC0', permission: '許可を得て使用' },
+    edited: 'ここで編集',
   },
   categories: {
-    look: 'テーマ、アニメーション、バイブレーション、ライブラリで使う表示の種類。',
-    sound: 'イコライザーとエフェクト、音量の均一化、クロスフェード、速度とピッチ。',
-    player: 'スキップボタンで移動する秒数、キューが終わるときに続けて流す曲、歌詞の翻訳先の言語。',
-    miniPlayer: '再生中バーの表示内容、ボタン、見た目と操作。',
-    tapes: 'スマート巻き戻し、カセットのスキップボタンの秒数、ポッドキャストを Wi‑Fi のときだけ取得する設定。',
-    library: '音楽があるフォルダ、タグとジャケット、同じ曲かもしれないファイル。',
     waiting: (count) => `${format.number(count)}件が確認待ち`,
-    downloads: 'ダウンロードキューとフローティングボタン、ディスカバー、YouTubeダウンローダーの更新。',
-    data: 'データのバックアップとインポート、アップデートの確認、ListenBrainz（試験運用）。',
   },
 
   /** Finding a setting by a word it is shown with, on any page however far in: the field over Settings and its page. */
-  /** Settings → Look & feel: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
+  /** Settings → Lists and rows: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
   scrollBar: { title: 'スクロールバー', note: '長いリストの横にあるバー。つかんで一気に遠くまで移動できます。', always: '常に表示', moving: 'スクロール中', never: '表示しない' },
   /** Settings → Library: whether a list's page says what else might belong in it. */
   listSuggestions: { title: 'リストの下のおすすめ', note: 'リストの曲の下に、そのリストのタグをもとに、ライブラリから合いそうな曲を表示します。' },
-  /** Settings → Look & feel: whether a song taken out can be had back for a moment after. */
+  /** Settings → Lists and rows: whether a song taken out can be had back for a moment after. */
   undoOffers: { title: '外したあとに元に戻す', note: '曲をリストから外したり、プレーヤーで手放したり、ディスカバーで除外したりしたあと数秒間、元に戻すボタンを表示します。' },
   search: {
     open: '設定を検索',
@@ -55,12 +72,41 @@ export const settings: Strings['settings'] = {
       dark: 'ダークモード時',
       note: '「システム」で端末の設定に合わせて切り替える2つのテーマです。',
     },
+    corners: {
+      title: '角',
+      note: 'カード、ボタン、バーの丸み。ジャケットは下に別の設定があります。丸いボタンや画像は丸いままです。',
+      steps: { sharp: '四角', slight: '少し', normal: '標準', round: '丸く', rounder: 'とても丸く', roundest: 'さらに丸く', fullest: '最も丸く' },
+    },
+    /** The covers' own corners, a step of the same seven, apart from everything else's (28 Nov). */
+    coverCorners: {
+      title: 'ジャケットの角',
+      note: 'アルバムジャケットなど再生中のものの画像の丸み。カードやボタンとは別です。',
+    },
+    /** The shelves of themes on the page of the theme, folded to the one in use or shown whole. */
+    shelves: { hide: '使用中のテーマだけを表示', show: 'すべてのテーマを表示' },
+    /** Following the phone's light and dark: a switch under the shelves, and which side a tapped theme is for. */
+    follow: {
+      title: '端末のライト／ダークに合わせる',
+      note: '片方を選んでから、そのためのテーマをタップします。',
+      side: { light: 'ライト用', dark: 'ダーク用' },
+      /** Under the switch where a side is the other way up: said, not stopped (28 Nov, Kayra). */
+      crossed: '昼にダーク、夜にライトのテーマも選べます。止めはしません、お知らせだけです。',
+      /** What a screen reader says of a theme on a side. */
+      used: { light: 'ライトモードで使用', dark: 'ダークモードで使用' },
+    },
+    /** The pencil on the Custom theme's tile, to a screen reader. */
+    edit: 'カスタムテーマを編集',
+    /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: '起動ごとに違うテーマ',
-      on: 'オン',
-      toggle: 'アプリを開くたびにランダムに選ぶ',
-      note: '選択候補にするテーマにチェックを入れてください。選ばれたテーマは次にアプリを開くまで使われます。その間も手動で変更できます。',
-      empty: 'この機能を使うには、テーマを1つ以上チェックしてください。',
+      note: 'アプリを開くたびに、チェックしたテーマからランダムに選びます。',
+      tick: 'テーマを選ぶ',
+      done: '完了',
+      all: 'すべて',
+      none: 'なし',
+      now: '今すぐ変更',
+      split: (light: number, dark: number) => `ライト ${light} · ダーク ${dark}`,
+      empty: 'これを使うには少なくとも1つのテーマをチェックしてください。',
     },
   },
   customTheme: {
@@ -145,7 +191,7 @@ export const settings: Strings['settings'] = {
   },
   discover: { note: 'リストの曲数、更新の頻度、除外したもの。' },
   /** What stands where the cover is in the player: Settings → Player. See `ui/coverLook.ts`. */
-  /** Settings → Look & feel, under the theme: the row that opens how the player looks. */
+  /** Settings → Player: the row that opens how the player looks. */
   playerLook: { title: 'プレーヤーの見た目', open: 'カバーの代わりに表示するものと、音楽に合わせて動くもの。' },
   coverLook: {
     songs: '曲',
@@ -186,13 +232,13 @@ export const settings: Strings['settings'] = {
   scriptNames: { title: '他の文字での名前', latin: 'ローマ字', original: 'オリジナル', note: '検索で曲名がローマ字と元の文字（日本語・中国語・韓国語）の両方で見つかったとき、ライブラリにどちらを表示するか。以前に検索した曲は、もう一度検索すると埋まります。' },
   haptics: {
     title: "バイブレーション",
-    open: "指で触れたときにアプリがどれだけ、どの強さで振動するか。",
     mode: "振動",
-    modes: { off: "オフ", essential: "基本のみ", all: "すべて", custom: "カスタム" },
+    modes: { off: "オフ", essential: "基本のみ", balanced: "バランス", all: "すべて", custom: "カスタム" },
     modeNotes: {
       off: "アプリは振動しません。",
       essential: "最も意味のある場面だけ：長押し、操作の成否、ゲーム。",
-      all: "長押しとドラッグ、スイッチと選択、スライダーの目盛り、結果、プレーヤーのボタン、ゲーム。",
+      balanced: "アプリの初期設定：長押し、スイッチと選択、結果、プレーヤーのボタン、ゲーム。スライダーの目盛りやメニューを開くときは振動しません。",
+      all: "すべて：長押しとドラッグ、スイッチと選択、スライダーの目盛り、結果、プレーヤーのボタン、メニューやカードを開くとき、ゲーム。",
       custom: "下で振動させる場面を選びます。",
     },
     strength: "強さ",
@@ -206,6 +252,7 @@ export const settings: Strings['settings'] = {
       notches: { title: "目盛りとステップ", note: "通常速度、0 dB、スライダーの中央、グラフの列。" },
       results: { title: "結果", note: "操作が成功したかどうか：見つかった、書き込んだ、追加した、読み込んだ。" },
       player: { title: "プレーヤーのボタン", note: "再生、スキップ、リピート、ハート、歌詞の行をタップ。" },
+      menus: { title: "メニューとカード", note: "メニューやカードが開くとき。「すべて」のときだけ。" },
       fun: { title: "ゲームとお楽しみ", note: "Piano Tiles のキーなど。" },
     },
     phone: "端末の設定でタッチ操作のフィードバックがオフなら、アプリも振動しません。",
@@ -214,6 +261,11 @@ export const settings: Strings['settings'] = {
     title: '各行の3点ボタン',
     note:
       '曲とアルバムの各行の右端に表示され、長押しと同じメニューを開きます。オフにしても長押しは使えます。',
+  },
+  removeButton: {
+    queue: '再生キューの各行に×',
+    lists: 'リストの各行に×',
+    note: 'タップで曲を外します。オフのときは行を左にスワイプするか、メニューを使います。',
   },
   miniPlayer: {
     shows: '表示内容',
@@ -256,8 +308,12 @@ export const settings: Strings['settings'] = {
     },
     handling: '操作',
     swipe: {
-      title: 'スワイプで曲を切り替え',
-      note: '横に引くと前後の曲に移ります。オフにするとプレーヤーを開くだけになります。',
+      title: 'スワイプ',
+      none: '何もしない',
+      track: '曲を切り替え',
+      seek: '曲内を移動',
+      volume: '音量',
+      note: '横に引くと：前後の曲へ、バー上の指の位置に合わせて曲の中へ（左端が最初、右端が最後）、または音量の上げ下げ。',
     },
     hold: {
       title: '長押しで開くもの',
@@ -293,6 +349,22 @@ export const settings: Strings['settings'] = {
     aside: 'ライブラリと設定は常に表示されます。',
     names: 'アイコンの下に名前',
     namesNote: 'オフにすると、バーにはアイコンだけが表示され、少し低くなります。横向きでは常にそうなります。',
+    /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
+    floatingBars: 'フローティングのバー',
+    floatingBarsNote: '上部バー、タブバー、ミニプレーヤーを画面幅いっぱいではなく、端から離れたガラスのパネルに表示します。',
+    floatingApart: 'バーごとに設定',
+    floatingApartNote: '上部バー、タブバー、ミニプレーヤーをそれぞれのスイッチで設定し、つなぎ方も選べます。横向きではすべて一緒に浮かびます。どれか一つが浮かぶと、すべて浮かびます。',
+    floating: 'フローティングのタブバー',
+    floatingNote: '画面幅いっぱいの帯ではなく、端から離したカプセル型にします。ミニプレーヤーもフローティングなら、2つで1枚のガラスになります。',
+    topFloating: 'フローティングの上部バー',
+    topFloatingNote: '各タブ上部の操作ボタンを、画面幅いっぱいのバーではなく、端から離した1枚のガラスの上に置きます。',
+    miniFloating: 'フローティングのミニプレーヤー',
+    miniFloatingNote: '画面幅いっぱいではなく、角を丸めて端から離します。',
+    miniLocked: 'タブバーがフローティングの間はこちらも浮かびます。2つで1枚です。',
+        topMerged: '上を1枚に',
+    topMergedNote: 'タブと検索、その下の行を1枚のガラスに。オフにするとタブは別のガラスになります。上部バーがフローティングのときのみ。',
+    bottomMerged: '下を1枚に',
+    bottomMergedNote: 'タブバーとミニプレーヤーを1枚のガラスに。オフにするとそれぞれ別のカプセルになります。タブバーがフローティングのときのみ。',
   },
 
   views: {
@@ -346,10 +418,6 @@ export const settings: Strings['settings'] = {
     refused: (reason) => `${reason}この端末では何も変更されていません。`,
   },
 
-  playback: {
-    title: '再生',
-    note: (speed) => `速度とピッチ · ${speed}×`,
-  },
   equalizer: { note: 'バンド、低音、サラウンド、ラウドネス' },
   effects: { note: '広がり、クロスフィード、回転、レベル' },
   /** The tape settings, apart from the music's: see `app/settings-tapes.tsx`. */

@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { ICON, LEADING, RADIUS, SPACE, TYPE } from '../../lib/theme/measures';
+import { ICON, LEADING, SPACE, TYPE } from '../../lib/theme/measures';
 import { ProgressBar } from '../ProgressBar';
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 
@@ -377,14 +377,14 @@ const useStyles = makeStyles((c) =>
       paddingBottom: SPACE.s,
     },
     headingText: { color: c.textFaint, fontSize: TYPE.label, fontWeight: '600', letterSpacing: 0.8, flexShrink: 1 },
-    headingAction: { paddingHorizontal: SPACE.xs, borderRadius: RADIUS.cover },
+    headingAction: { paddingHorizontal: SPACE.xs, borderRadius: c.radius.check },
 
     /*
       One flat colour, whatever the theme writes its surfaces in. The rows it
       is carried over go on sliding about underneath, and through a fill of
       glass every one of them would be read through the row in the hand.
     */
-    rowLifted: { backgroundColor: laid(c.surfaceRaised, c.bg), borderRadius: RADIUS.control, ...outlined(c) },
+    rowLifted: { backgroundColor: laid(c.surfaceRaised, c.bg), borderRadius: c.radius.control, ...outlined(c) },
 
     nowSlot: { paddingHorizontal: SPACE.l, paddingBottom: SPACE.xs },
     nowCard: {
@@ -395,14 +395,14 @@ const useStyles = makeStyles((c) =>
       paddingLeft: SPACE.m,
       paddingRight: SPACE.xs,
       backgroundColor: c.surface,
-      borderRadius: RADIUS.card,
+      borderRadius: c.radius.card,
       overflow: 'hidden',
       ...outlinedClip(c),
     },
 
     // No colour of the theme's on the picture itself; see TrackRow's `art`.
-    thumb: { width: 52, height: 38, borderRadius: RADIUS.cover },
-    thumbLarge: { width: 92, height: 62, borderRadius: RADIUS.cover },
+    thumb: { width: 52, height: 38, borderRadius: c.radius.cover },
+    thumbLarge: { width: 92, height: 62, borderRadius: c.radius.cover },
     thumbEmpty: { backgroundColor: c.surfaceRaised },
 
     text: { flex: 1, minWidth: 0, gap: 1 },

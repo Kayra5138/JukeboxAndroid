@@ -5,6 +5,8 @@ import { oneOrMany } from '../write.ts';
 export const player: Strings['player'] = {
   bar: {
     opensPlayer: 'Öffnet den Player',
+    /** While the bar is pulled to set the volume: how loud, as a share. */
+    volume: (share: string) => `Lautstärke ${share}`,
     upNext: (title: string) => `Als Nächstes: ${title}`,
     lastInQueue: 'Letzter in der Warteschlange',
     timeLeft: (clock: string) => `Noch ${clock}`,

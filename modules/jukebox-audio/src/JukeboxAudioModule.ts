@@ -569,7 +569,12 @@ declare class JukeboxAudioModule extends NativeModule<JukeboxAudioEvents & Sleep
    * Absent on a build from before it was written, where `coverColoursAsync`
    * is all there is.
    */
-  coverReadingAsync?(path: string): Promise<{ stops: string[]; main?: string | null } | null>;
+  /**
+   * `hues`: the families of colour on the cover by its colourful pixels, each
+   * [hue in degrees, chroma, share], most telling first (`CoverHues.kt`).
+   * Absent on a build from before them.
+   */
+  coverReadingAsync?(path: string): Promise<{ stops: string[]; main?: string | null; hues?: number[][] } | null>;
   /**
    * The phone's own palette, the one Android 12 and later make from the
    * wallpaper, for the theme that follows it.
@@ -584,6 +589,8 @@ declare class JukeboxAudioModule extends NativeModule<JukeboxAudioEvents & Sleep
    * themes has no such function.
    */
   systemPalette?(): Record<string, string[]> | null;
+  /** How round the covers are in the app, as a share of their middle step, for the widget's cover. Absent before 28 Nov's build. */
+  setWidgetCoverScaleAsync?(scale: number): Promise<void>;
   /**
    * Says which language the app is in, as a BCP-47 tag: `en`, `tr`.
    *
@@ -601,6 +608,12 @@ declare class JukeboxAudioModule extends NativeModule<JukeboxAudioEvents & Sleep
    * function.
    */
   takeOpenPlayer?(): boolean;
+  /** How far the camera's cutout reaches in from the window's left and right edges, in pixels. Absent on a build from before it. */
+  cutoutSides?(): [number, number];
+  /** The phone's volume for music: the step it is at and the most there are. Absent on a build from before it. */
+  musicVolume?(): [number, number];
+  /** Sets the phone's volume for music to [step], without the phone's own slider over the screen. */
+  setMusicVolume?(step: number): void;
   saveImageAsync?(path: string): Promise<string>;
   /** Saves the picture, then offers it to whatever the reader picks. */
   shareImageAsync?(path: string): Promise<void>;

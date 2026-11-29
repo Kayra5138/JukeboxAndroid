@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { MenuCard } from './MenuPage';
+import { MenuCard, MenuEntry, MenuHeader, MenuQuick, type MenuIcon } from './MenuSheet';
 import {
   AsideIcon,
   BroughtBackIcon,
@@ -23,7 +23,6 @@ import {
   TickIcon,
   TrashIcon,
 } from './Icons';
-import { MenuEntry, MenuHeader, MenuQuick, type MenuIcon } from './MenuSheet';
 import { Pressable } from './Pressable';
 
 import { isDiscoverTrack, NOT_FOR_DISCOVER } from './discover/show';
@@ -42,6 +41,9 @@ import { canShare } from '../lib/media/share';
 import { haptic } from '../lib/ui/haptics';
 import { ArtistLinks, LeaveFirst } from './NameLinks';
 import { SPACE } from '../lib/theme/measures';
+
+/** Taking a song out of the queue or a list it was held in, from its menu. */
+export type TakeOut = { from: 'queue' | 'list'; run: () => void };
 
 export type TrackAction =
   | 'playNext'
@@ -193,6 +195,7 @@ export function TrackMenu({
   track,
   hidden,
   about,
+  takeOut,
   onSelect,
   onClose,
 }: {
@@ -200,6 +203,12 @@ export function TrackMenu({
   hidden?: readonly TrackAction[];
   /** What it says of itself, under its name: see `MenuHeader`. */
   about?: string | null;
+  /**
+   * Taking it out of where it was held from, the queue or a list: offered by
+   * the screen that has it in one (24 Nov, Kayra). The cross on its row may
+   * be turned off, and a screen reader has no swipe.
+   */
+  takeOut?: TakeOut | null;
   onSelect: (action: TrackAction, track: Track) => void;
   onClose: () => void;
 }) {
@@ -247,7 +256,7 @@ export function TrackMenu({
                     onPress={() => {
                       const on = !favorite;
                       setFavorite(track.id, on);
-                      haptic('results', on ? 'confirm' : 'toggleOff');
+                      haptic('results', on ? 'toggleOn' : 'toggleOff');
                     }}>
                     <HeartIcon size={24} full={favorite} color={c.accent} />
                   </Pressable>
@@ -270,6 +279,17 @@ export function TrackMenu({
             />
 
             {discover ? <DiscoverKeep trackId={track.id} onDone={onClose} /> : null}
+            {takeOut ? (
+              <MenuEntry
+                icon={MinusIcon}
+                label={t.library.menu[takeOut.from === 'queue' ? 'takeOutQueue' : 'takeOutList'].label}
+                hint={t.library.menu[takeOut.from === 'queue' ? 'takeOutQueue' : 'takeOutList'].hint}
+                onPress={() => {
+                  onClose();
+                  takeOut.run();
+                }}
+              />
+            ) : null}
             {layout.rows.filter(shown).map((action) => {
               if (action === 'markTape') return <TapeEntry key={action} track={track} onDone={onClose} />;
               const said = t.library.menu[action as Exclude<TrackAction, 'favorite'>];

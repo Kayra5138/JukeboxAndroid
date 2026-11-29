@@ -267,6 +267,8 @@ export const library: Strings['library'] = {
     asideWith: { label: 'Messo da parte con altri', hint: 'Con il suo album, artista, cartella o un tag: si riporta da Messi da parte' },
     favoriteAdd: { label: "Aggiungi ai Preferiti", hint: "La lista che riempie il cuore, i più recenti in alto" },
     favoriteRemove: { label: "Togli dai Preferiti", hint: "Fuori dalla lista che riempie il cuore" },
+    takeOutQueue: { label: 'Togli dalla coda', hint: 'Da ciò che suona dopo' },
+    takeOutList: { label: 'Togli da questa playlist', hint: 'Il brano resta nella tua libreria' },
     tiles: { label: 'Gioca a Piano Tiles', hint: 'Tasti che cadono a tempo con questo brano' },
     details: {
       label: 'Vedi e modifica dettagli',

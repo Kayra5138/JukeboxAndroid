@@ -1,13 +1,17 @@
-import { createContext, Fragment, useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { createContext, Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BACKDROP_PICTURES } from './backdropPictures';
+import { ChangingSky } from './ChangingSky';
 import { ErrorBoundary } from './ErrorBoundary';
-import { BlurArea, GlassScene } from './Frosted';
+import { BlurArea, GlassScene, markBackdrop } from './Frosted';
 import { GlassHeader } from './GlassHeader';
-import { BarsOver, useTabBarRoom } from './UnderBars';
+import { Image } from './Picture';
+import { BarsOver } from './UnderBars';
 import { HEADER_BAR } from '../lib/ui/bars';
-import { backdropOf, makeStyles, useColours } from '../lib/theme/index';
+import { backdropOf, effectsOf, makeStyles, useColours, usePreviewing } from '../lib/theme/index';
+import { useCoverSky } from '../lib/theme/useCoverSky';
 import { glassOf, glassPage, setBack, Veiled } from '../lib/theme/Veil';
 import { useMotionReduced } from '../lib/ui/motion';
 
@@ -55,7 +59,14 @@ const NEVER_GLASS = new Set(['(tabs)', 'tiles', ...TAB_ROOTS]);
  * stays glass over the one it came from.
  */
 export const IN_PLACE = new Set([
+  'settings-language',
   'settings-look',
+  'settings-layout',
+  'settings-rows',
+  'settings-queue',
+  'settings-lists',
+  'settings-storage',
+  'settings-about',
   'settings-haptics',
   'settings-sound',
   'settings-player',
@@ -64,6 +75,7 @@ export const IN_PLACE = new Set([
   'settings-library',
   'settings-downloads',
   'settings-data',
+  'settings-credits',
   'report',
   'folders',
   'left-out',
@@ -80,7 +92,6 @@ export const IN_PLACE = new Set([
   'theme',
   'discover-settings',
   'shown',
-  'playback',
   // Pages of writing to be read and filled in, wherever they are opened from.
   'details',
   'metadata',
@@ -132,6 +143,12 @@ function routesOf(state: unknown): Routes | null {
  * deep nobody can tell what the third is showing; so only the one directly
  * below is ever seen, through the one on top.
  */
+/** Where an upright picture is cut sideways: its horizon, as a share of the way down it that the cut is placed at. */
+const SIDEWAYS_AT = { top: '72%' } as const;
+
+/** How long after a page is put up its picture is placed again: by when one coming in from the side has come in. */
+const PLACED_AFTER_MS = 500;
+
 function Paged({
   children,
   name,
@@ -149,25 +166,91 @@ function Paged({
   const styles = usePage();
   const insets = useSafeAreaInsets();
   /*
-    A page opened inside a tab, with the bar beside or under it: kept clear of
-    the bar where that is laid over it, glass along the foot, and telling what
-    is inside that there is no bar along its foot to keep clear of, since it
-    stops short of it. Not the page a tab opens on, which keeps clear of the
-    bar itself, nor the tabs or the game.
+    A page opened inside a tab runs on under the tab bar and the bar of what
+    is playing, as the page a tab opens on does, and keeps clear of them at
+    the end of what it scrolls (`useUnderBars`, told of the tab bar by the
+    tabs' layout). It stopped short of them once, and the bars' glass was
+    then the backdrop alone, the page cut off along the top of the bar of
+    what is playing (25 Nov, Kayra).
   */
-  const inTab = !NEVER_GLASS.has(name);
-  const tabBar = useTabBarRoom();
-  const clear = inTab && tabBar > 0 ? { paddingBottom: tabBar } : null;
   // The navigator's own account of what is open: an address would not do, since a screen can be opened over
   // another of the same address.
   const stack = useStack(navigation);
   const still = useMotionReduced();
   const onBack = navigation.canGoBack() ? navigation.goBack : null;
   const glass = glassOf(c);
+  /*
+    Whether what is on the page is made for glass or for flat, which it is
+    made afresh to go between (below); held as it was while a theme is only
+    being shown, by a finger on its tile in Look & feel (28 Nov): made afresh
+    then, the tile under the finger went with it, and letting go was never
+    heard, the theme left shown. Let go of, the theme is the one it was, and
+    nothing has had to be made again.
+  */
+  const previewing = usePreviewing();
+  const kindNow = glass > 0 ? 'glass' : 'flat';
+  const [kind, setKind] = useState(kindNow);
+  if (!previewing && kind !== kindNow) setKind(kindNow);
   const mine = !NEVER_GLASS.has(name);
   const backdrop = backdropOf(c);
   // The backdrop on a view of its own, kept as a picture by the graphics chip: see `backdropOf`.
-  const sky = backdrop ? <View pointerEvents="none" renderToHardwareTextureAndroid style={[StyleSheet.absoluteFill, backdrop]} /> : null;
+  // Over the theme's photograph, where it has one: the backdrop is then the wash over it (`Effects.picture`).
+  const picture = effectsOf(c)?.picture;
+  const fadesOver = effectsOf(c)?.fadesOver === true;
+  // The sky of what is playing, where the theme's sky is the cover's: see `useCoverSky`.
+  const coverSky = useCoverSky(effectsOf(c)?.coverSky);
+  const skyRef = useRef<View>(null);
+  /*
+    The page's picture as the screen's, wherever on the screen the page is:
+    drawn the size of the window and moved back by as far as the page is
+    from its corner, and cut to the page. Drawn to the page's own size, a page
+    beside the rail and the panel sideways had the picture cut differently
+    from the one round it, and a seam down its sides (26 Nov, Kayra).
+  */
+  const window = useWindowDimensions();
+  /*
+    An upright picture on a screen on its side shows a fifth of its height:
+    from its top, all sky (26 Nov, Kayra: "mostly flat blue"). Sideways the
+    part shown is where the sky meets the field, a little over two thirds of
+    the way down.
+  */
+  const sideways = window.width > window.height;
+  const [placedAt, setPlacedAt] = useState({ x: 0, y: 0 });
+  const placeSky = () =>
+    skyRef.current?.measureInWindow((x, y) => setPlacedAt((was) => (Math.abs(was.x - x) < 0.5 && Math.abs(was.y - y) < 0.5 ? was : { x, y })));
+  // Once more after a page has come in from the side, where it was first measured on its way.
+  useEffect(() => {
+    if (!backdrop) return;
+    const later = setTimeout(placeSky, PLACED_AFTER_MS);
+    return () => clearTimeout(later);
+  }, [backdrop, window.width, window.height]);
+  const whole = { position: 'absolute' as const, left: -placedAt.x, top: -placedAt.y, width: window.width, height: window.height };
+  const sky = !backdrop ? null : picture ? (
+    <View ref={skyRef} collapsable={false} pointerEvents="none" renderToHardwareTextureAndroid style={[StyleSheet.absoluteFill, styles.cut]} onLayout={placeSky}>
+      <View style={whole}>
+      {/* By its top, which is the sky that meets the bar over the page, whatever the shape of the screen. */}
+      {/*
+        Kept in memory and never on the disk: a picture in the app is named
+        alike in every build, and the copy kept on the disk from the first was
+        the one drawn after it had been changed (25 Nov, Kayra: "the
+        background never changes").
+      */}
+      <Image source={BACKDROP_PICTURES[picture.name]} cachePolicy="memory" contentFit="cover" contentPosition={sideways ? SIDEWAYS_AT : 'top'} style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, backdrop]} />
+      </View>
+    </View>
+  ) : (
+    <View ref={skyRef} collapsable={false} pointerEvents="none" renderToHardwareTextureAndroid style={[StyleSheet.absoluteFill, styles.cut]} onLayout={placeSky}>
+      {fadesOver ? (
+        // A sky a new one comes in over: see `ChangingSky`.
+        <View style={whole}>
+          <ChangingSky backdrop={coverSky?.backdrop ?? backdrop} pattern={coverSky?.pattern ?? effectsOf(c)?.pattern} />
+        </View>
+      ) : (
+        <View style={[whole, backdrop]} />
+      )}
+    </View>
+  );
 
   const { index, routes } = stack ?? { index: 0, routes: [] };
   // Not found, it is taken to be on top: drawn as itself, which is never wrong for long.
@@ -201,9 +284,19 @@ function Paged({
     all the tabs, which is drawn once; any other on its own page; and in
     glass, as whichever of the four things above it is just now.
   */
-  const plain = TAB_ROOTS.has(name) || tabsPage ? styles.below : [styles.page, clear];
-  const seen = glass <= 0 ? plain : [under === 0 ? ground : !seenThrough ? ground : under === 1 ? ground : [ground, styles.unseen], clear];
+  const plain = TAB_ROOTS.has(name) || tabsPage ? styles.below : styles.page;
+  const seen = glass <= 0 ? plain : under === 0 ? ground : !seenThrough ? ground : under === 1 ? ground : [ground, styles.unseen];
   const showSky = glass <= 0 ? !TAB_ROOTS.has(name) : ground === styles.page || tabsPage || placed || (still && mine);
+  /*
+    The sky under all the tabs is what their bars' glass blurs behind the
+    tab, which is drawn over it and has none of it (`markBackdrop`).
+  */
+  const marksSky = tabsPage && showSky && backdrop != null;
+  useEffect(() => {
+    if (!marksSky) return;
+    markBackdrop(skyRef);
+    return () => markBackdrop(null);
+  }, [marksSky]);
   /*
     The same views round the screen in every theme, only told differently:
     a theme of glass and one without each had their own, and going from one
@@ -216,29 +309,27 @@ function Paged({
     <Veiled {...(glass > 0 && under === 1 && seenThrough ? setBack(c) : null)} style={seen}>
       {/* It does not move, and drawn by the page under everything it was worked out again on every frame of a scroll. */}
       {showSky ? sky : null}
-      <BarsOver tabs={inTab ? false : undefined}>
-        {/* Where the bar blurs what scrolls under it: see `Frosted`. */}
-        <GlassScene>
-          {barred ? <GlassHeader title={title} onBack={onBack} over={beneath} /> : null}
-          <BlurArea style={styles.below}>
-            <BarsOver top={beneath ? HEADER_BAR + insets.top : undefined}>
-              {/*
-                What is on the page made afresh going between glass and a
-                theme without it, as it always was, and not the navigator
-                round it: a screen
-                left standing from one theme to the next was drawn with
-                parts of itself missing, a card with nothing in it, where
-                the way it is drawn changes; and the tabs made afresh were
-                the tabs back on the library. Not the tabs, which are a
-                navigator and not a page.
-              */}
-              <Fragment key={name === '(tabs)' ? undefined : glass > 0 ? 'glass' : 'flat'}>
-                <Covered value={under > 0}>{children}</Covered>
-              </Fragment>
-            </BarsOver>
-          </BlurArea>
-        </GlassScene>
-      </BarsOver>
+      {/* Where the bar blurs what scrolls under it: see `Frosted`. */}
+      <GlassScene>
+        {barred ? <GlassHeader title={title} onBack={onBack} over={beneath} /> : null}
+        <BlurArea style={styles.below}>
+          <BarsOver top={beneath ? HEADER_BAR + insets.top : undefined}>
+            {/*
+              What is on the page made afresh going between glass and a
+              theme without it, as it always was, and not the navigator
+              round it: a screen
+              left standing from one theme to the next was drawn with
+              parts of itself missing, a card with nothing in it, where
+              the way it is drawn changes; and the tabs made afresh were
+              the tabs back on the library. Not the tabs, which are a
+              navigator and not a page.
+            */}
+            <Fragment key={name === '(tabs)' ? undefined : kind}>
+              <Covered value={under > 0}>{children}</Covered>
+            </Fragment>
+          </BarsOver>
+        </BlurArea>
+      </GlassScene>
     </Veiled>
   );
 }
@@ -292,7 +383,6 @@ const HEADERLESS = new Set(['(tabs)', 'tiles', ...TAB_ROOTS]);
  */
 const SCROLLS_UNDER = new Set([
   'shown',
-  'playback',
   'settings-look',
   'settings-haptics',
   'settings-sound',
@@ -302,6 +392,7 @@ const SCROLLS_UNDER = new Set([
   'settings-library',
   'settings-downloads',
   'settings-data',
+  'settings-credits',
   'report',
   'left-out',
   'set-aside',
@@ -346,6 +437,8 @@ export const overGlass = {
 
 const usePage = makeStyles((c) =>
   StyleSheet.create({
+    // The page's picture cut to the page: see `placeSky`.
+    cut: { overflow: 'hidden' },
     // The colour alone: the backdrop over it is a view of its own, in `Paged`.
     page: { flex: 1, backgroundColor: c.bg },
     over: { flex: 1, ...glassPage(c) },

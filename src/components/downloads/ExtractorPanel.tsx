@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { LEADING, SPACE, TYPE, RADIUS } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE } from '../../lib/theme/measures';
 import { Note } from '../Note';
 import { ProgressBar } from '../ProgressBar';
 import { useFocusEffect } from 'expo-router';
@@ -128,7 +128,7 @@ const useStyles = makeStyles((c) =>
       paddingRight: SPACE.s,
       paddingVertical: SPACE.s,
       gap: SPACE.s,
-      borderRadius: RADIUS.control,
+      borderRadius: c.radius.control,
       backgroundColor: c.surface,
       ...outlined(c),
     },

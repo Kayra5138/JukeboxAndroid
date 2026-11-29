@@ -3,7 +3,6 @@ import type { Strings } from '../en/index.ts';
 
 export const discover: Strings['discover'] = {
   panel: {
-    heading: '次に聴く曲のおすすめ',
     refresh: '更新',
     /** On the knob's track, in the line of status while there is a list: a new one comes by sliding the knob along, not by a touch that could be a slip. */
     slideToRefresh: 'スライドして更新',

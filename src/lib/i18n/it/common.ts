@@ -10,7 +10,7 @@ export const common: Strings['common'] = {
   cancel: 'Annulla',
   /** For a moment after something is taken out, the way to have it back (`ui/undo.ts`). */
   undo: 'Annulla',
-  undone: { reset: 'Ripristinato', removedFromList: (title: string) => `Tolto dall’elenco: ${title}`, letGo: (title: string) => `Lasciato andare: ${title}` },
+  undone: { reset: 'Ripristinato', removedFromList: (title: string) => `Tolto dall’elenco: ${title}`, removedFromQueue: (title: string) => `Tolto dalla coda: ${title}`, letGo: (title: string) => `Lasciato andare: ${title}` },
   save: 'Salva',
   done: 'Fine',
   ok: 'OK',
@@ -18,6 +18,9 @@ export const common: Strings['common'] = {
   wholeFrom: (min, max) => `Un numero intero da ${format.number(min)} a ${format.number(max)}`,
   close: 'Chiudi',
   back: 'Indietro',
+  /** What a sign at the end of a row that slides is, to a screen reader (`MoreSigns`). */
+  scrollBack: 'Scorri indietro',
+  scrollOn: 'Scorri avanti',
   delete: 'Elimina',
   remove: 'Rimuovi',
   add: 'Aggiungi',
@@ -42,6 +45,7 @@ export const common: Strings['common'] = {
   nextTrack: 'Brano successivo',
   previousTrack: 'Brano precedente',
   shuffle: 'Casuale',
+  playingShuffled: 'Casuale, in riproduzione casuale',
   addToQueue: 'Aggiungi alla coda',
   moveUp: 'Sposta su',
   moveDown: 'Sposta giù',

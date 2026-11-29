@@ -1,7 +1,27 @@
 import type { AutoListId } from '../db/autoLists.ts';
 
 /** The lists made from the listening, by id: every one of them, or this does not compile. Here rather than read from `db/autoLists.ts`, which opens the database. */
-const AUTO_IDS: Record<AutoListId, true> = { mostPlayed: true, recentlyFound: true, forgotten: true, skipped: true };
+const AUTO_IDS: Record<AutoListId, true> = {
+  mostPlayed: true,
+  recentlyPlayed: true,
+  recentlyFound: true,
+  neverPlayed: true,
+  forgotten: true,
+  skipped: true,
+  thisHour: true,
+  morning: true,
+  evening: true,
+  night: true,
+  weekend: true,
+  recentlyAdded: true,
+  downloaded: true,
+  lastYearThisMonth: true,
+  thisYear: true,
+  notLately: true,
+  neverSkipped: true,
+  heardOnce: true,
+  lovedRarely: true,
+};
 
 /**
  * What the shuffle button over the tracks plays: everything, as it always

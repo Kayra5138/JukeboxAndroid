@@ -6,6 +6,8 @@ import JukeboxAudio from '../../modules/jukebox-audio';
 import { artworkFor } from '../lib/media/artwork';
 import { fromLch, toLch } from '../lib/theme/colour';
 import { useColours } from '../lib/theme/index';
+import { coverAtStep } from '../lib/theme/measures';
+import type { Colours } from '../lib/theme/tokens';
 import { underGlass } from '../lib/theme/Veil';
 import type { CoverMotion } from '../lib/ui/coverFace';
 
@@ -57,6 +59,14 @@ export function Spectrum({
 }) {
   const c = useColours();
   const held = useRef<View>(null);
+  /*
+    The oscilloscope's line in the colour the cover reads as on the whole,
+    whatever it is drawn over (29 Nov, Kayra: "the colour most of the cover
+    is"): round a record, over the cover itself, or under a cassette. See
+    `scopeColourOf`.
+  */
+  const scope = motion === 'scope';
+  const main = useCoverMain(scope ? (trackId ?? null) : null);
   if (motion === 'sparks' || motion === 'aurora' || motion === 'breathe') {
     /*
       Measured within the player's screen, which the sparks and the clouds are
@@ -100,15 +110,16 @@ export function Spectrum({
       </View>
     );
   }
-  const shape = shapeOf(motion, face, size);
-  // Over a cover whatever it shows, in white; off it, in the theme's colour.
-  const over = face === 'cover' && (motion === 'spectrum' || motion === 'scope' || motion === 'spectrogram');
+  const shape = shapeOf(motion, face, size, coverCornerOf(c));
+  // Over a cover whatever it shows, in white; off it, in the theme's colour. The oscilloscope in the cover's: see above.
+  const over = face === 'cover' && (motion === 'spectrum' || motion === 'spectrogram');
+  const ground = face === 'record' ? RECORD_BLACK : face === 'cover' ? main : c.bg;
   const drawn = (
     <NativeSpectrum
       pointerEvents="none"
       mode={shape.mode}
       active={active}
-      colour={hexOf(over ? '#ffffff' : accent)}
+      colour={hexOf(over ? '#ffffff' : scope ? scopeColourOf(main, ground) : accent)}
       room={shape.room ?? [0.6, 1]}
       ring={shape.ring ?? [0.46, 0.98]}
       inset={shape.inset ?? [0, 0]}
@@ -152,6 +163,7 @@ export function SpectrumStage({
   accent: string;
   trackId: string | null;
 }) {
+  const c = useColours();
   // The clouds in the cover's colours, and a breath glowing in a bright one of them.
   const colours = useCoverStops(motion === 'sparks' ? null : trackId);
   return (
@@ -166,7 +178,7 @@ export function SpectrumStage({
       shade={false}
       strength={1}
       round={place?.round ?? false}
-      corner={COVER_CORNER}
+      corner={coverCornerOf(c)}
       target={place ? [place.x, place.y, place.width, place.height] : [0, 0, 0, 0]}
       colours={(colours ?? [accent]).map(hexOf)}
       style={StyleSheet.absoluteFill}
@@ -235,27 +247,37 @@ type Shape = {
   corner?: number;
 };
 
-/** The cover's rounded corners (`art` in `PlayerSheet`), and a cassette's, which are a share of how tall it is. */
-const COVER_CORNER = 12;
+/**
+ * The cover's rounded corners, as the player's `art` has them: the covers'
+ * own corners, ten at their middle step (28 Nov), where a fixed twelve had
+ * already parted from them. And a cassette's, which are a share of how tall
+ * it is.
+ */
+const coverCornerOf = (c: Colours) => coverAtStep(c.radius, 10);
 const CASSETTE_INSET = 0.18;
 const cassetteCorner = (size: number) => size * 0.64 * 0.08;
 
 /** Under a cassette, in the room its square leaves. */
 const UNDER_CASSETTE: [number, number] = [0.84, 0.99];
 
-function shapeOf(motion: Exclude<CoverMotion, 'none' | 'sparks' | 'aurora' | 'breathe'>, face: 'cover' | 'record' | 'cassette', size: number): Shape {
+function shapeOf(
+  motion: Exclude<CoverMotion, 'none' | 'sparks' | 'aurora' | 'breathe'>,
+  face: 'cover' | 'record' | 'cassette',
+  size: number,
+  corner: number
+): Shape {
   const edge: Shape =
     face === 'record'
       ? { mode: 'ripple' }
       : face === 'cassette'
         ? { mode: 'ripple', inset: [0, CASSETTE_INSET], corner: cassetteCorner(size) }
-        : { mode: 'ripple', corner: COVER_CORNER };
+        : { mode: 'ripple', corner };
   switch (motion) {
     case 'spectrum':
       if (face === 'record') return { mode: 'ring', ring: [0.47, 0.98] };
       // Up the foot of a cover.
       if (face === 'cassette') return { mode: 'bars', room: UNDER_CASSETTE };
-      return { mode: 'bars', room: [0.6, 1], shade: true, corner: COVER_CORNER };
+      return { mode: 'bars', room: [0.6, 1], shade: true, corner };
     case 'scope':
       if (face === 'record') return { mode: 'scope', ring: [0.5, 0.96] };
       if (face === 'cassette') return { mode: 'scope', room: UNDER_CASSETTE };
@@ -265,7 +287,7 @@ function shapeOf(motion: Exclude<CoverMotion, 'none' | 'sparks' | 'aurora' | 'br
       // Round a record's label, time going round it; along the foot of a cover, inside its corners.
       if (face === 'record') return { mode: 'spectrogram', ring: [0.46, 0.97] };
       if (face === 'cassette') return { mode: 'spectrogram', room: UNDER_CASSETTE };
-      return { mode: 'spectrogram', room: [0.68, 1], corner: COVER_CORNER };
+      return { mode: 'spectrogram', room: [0.68, 1], corner };
     case 'ripple':
       return edge;
     case 'punch':
@@ -287,11 +309,77 @@ function glowOf(stops: readonly string[] | null, accent: string): string {
   return fromLch({ l: Math.max(vivid.l, GLOW_LIGHT), c: Math.max(vivid.c, GLOW_CHROMA), h: vivid.h });
 }
 
-/** How light a breath's glow is at the least, and how colourful. */
-const GLOW_LIGHT = 82;
-const GLOW_CHROMA = 50;
+/**
+ * The oscilloscope's colour: the hue of the colour the cover reads as on the
+ * whole ([useCoverMain]), made colourful enough to be seen as that colour --
+ * most covers' own is muted, and made light it was all but white (29 Nov,
+ * Kayra: "it always looks white") -- and as light or as dark as stands out
+ * from [ground], what it is drawn over: the black of a record, the cover
+ * itself, the page under a cassette. A grey cover's line is grey; before the
+ * cover is read, a grey that stands out as well.
+ */
+function scopeColourOf(main: string | null, ground: string | null): string {
+  const under = ground ? toLch(ground) : null;
+  // Light over what is dark, dark over what is light.
+  const l = under && under.l > DARK_GROUND ? SCOPE_DARK : SCOPE_LIGHT;
+  if (!main) return fromLch({ l, c: 0, h: 0 });
+  const lch = toLch(main);
+  return fromLch({ l, c: lch.c < GREY ? lch.c : Math.max(lch.c, SCOPE_CHROMA), h: lch.h });
+}
+
+/** The black of a record, which its line is drawn on (`CoverFace`'s disc). */
+const RECORD_BLACK = '#111113';
+/*
+  In OKLCH, as `colour.ts` works in: lightness from nought to one, how
+  colourful from nought to about four tenths. Written on a scale of a
+  hundred, every one of these came out as white (29 Nov, Kayra: "still all
+  white").
+*/
+/** Lighter than this, what the line is drawn over is light, and the line is dark. */
+const DARK_GROUND = 0.6;
+/** How light the line is over what is dark, and how dark over what is light. */
+const SCOPE_LIGHT = 0.8;
+const SCOPE_DARK = 0.38;
+/** How colourful it is at the least, for the cover's colour to be seen in it. */
+const SCOPE_CHROMA = 0.13;
+
+/**
+ * The colour [trackId]'s cover reads as on the whole, as the cover is read
+ * for its colour (`coverReadingAsync`'s `main`, or the middle of its stops on
+ * a build from before that): null until it is read, or for none. Not the
+ * most colourful of its stops, which are made for a gradient from it and
+ * are not the cover's colour.
+ */
+function useCoverMain(trackId: string | null): string | null {
+  const [main, setMain] = useState<{ of: string; hex: string } | null>(null);
+  useEffect(() => {
+    if (!trackId) return;
+    let alive = true;
+    artworkFor(trackId)
+      .then(async (path) => {
+        if (!path) return null;
+        if (JukeboxAudio.coverReadingAsync) {
+          const read = await JukeboxAudio.coverReadingAsync(path);
+          return read?.main ?? read?.stops[1] ?? null;
+        }
+        return (await JukeboxAudio.coverColoursAsync?.(path))?.[1] ?? null;
+      })
+      .then((hex) => {
+        if (alive && hex) setMain({ of: trackId, hex });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [trackId]);
+  return main && main.of === trackId ? main.hex : null;
+}
+
+/** How light a breath's glow is at the least, and how colourful, in OKLCH: on a scale of a hundred it was always white. */
+const GLOW_LIGHT = 0.82;
+const GLOW_CHROMA = 0.12;
 /** Less colourful than this, a cover is grey. */
-const GREY = 8;
+const GREY = 0.03;
 
 /** Any colour React Native reads, as the `#aarrggbb` Android reads: a theme's may be a name or a function of its own. */
 function hexOf(colour: string): string {

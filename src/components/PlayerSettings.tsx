@@ -156,8 +156,12 @@ export function LookSettings() {
  * of the tab from Settings, and a page in the card from the player's card
  * of settings (`PageInCard`), so that nothing opened from it goes anywhere
  * else.
+ *
+ * [paced] is the first part alone, speed and pitch and a tape's own jumps:
+ * Settings' page of the sound has the equalizer, the effects and the
+ * crossfade as rows of their own, and has this under them (28 Nov).
  */
-export function SoundSettings() {
+export function SoundSettings({ paced = false }: { paced?: boolean } = {}) {
   // Read here rather than handed down, so a slider moving draws this alone: see `playbackSpeed`.
   const speed = useSpeed();
   const pitch = usePitch();
@@ -329,6 +333,8 @@ export function SoundSettings() {
         </View>
       ) : null}
 
+      {paced ? null : (
+      <>
       {/*
         The choices worth making without leaving the song, in one row.
 
@@ -449,6 +455,8 @@ export function SoundSettings() {
       <PageInCard visible={inside === '/effects'} title={t.nav.effects} bare onClose={() => setInside(null)}>
         <EffectsPage />
       </PageInCard>
+      </>
+      )}
     </View>
   );
 }

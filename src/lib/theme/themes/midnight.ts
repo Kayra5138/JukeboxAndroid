@@ -14,7 +14,7 @@ import type { Theme } from '../tokens.ts';
 export const midnight: Theme = {
   id: 'midnight',
   nameKey: 'midnight',
-  group: 'dark',
+  group: 'flatDark',
   base: 'dark',
   colours: {
     bg: '#0e1524',

@@ -569,8 +569,9 @@ export default function TilesScreen() {
   const touched = useCallback((hit: boolean, healed: boolean) => {
     JukeboxAudio.knocked?.(hit ? 'hit' : 'empty');
     if (!hapticsOn('fun')) return;
+    // Through `haptic`, at the strength chosen, where it was the motor told directly and felt the same at any (28 Nov).
     if (healed) haptic('fun', 'double');
-    else JukeboxAudio.thump?.();
+    else haptic('fun', 'heavy');
   }, []);
 
   /**
@@ -601,7 +602,7 @@ export default function TilesScreen() {
   }, []);
   const kept = useCallback(() => {
     JukeboxAudio.knocked?.('kept');
-    if (hapticsOn('fun')) JukeboxAudio.thump?.();
+    haptic('fun', 'heavy');
   }, []);
   const letGo = useCallback(() => {
     JukeboxAudio.knocked?.('letgo');

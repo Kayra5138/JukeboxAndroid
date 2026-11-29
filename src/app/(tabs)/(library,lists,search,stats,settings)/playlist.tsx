@@ -10,6 +10,7 @@ import { ConfirmSheet } from '../../../components/ConfirmSheet';
 import { MenuEntry } from '../../../components/MenuSheet';
 import { OnAPage } from '../../../components/OnAPage';
 import { usePageRoom } from '../../../components/Page';
+import { useUnderBars } from '../../../components/UnderBars';
 import { ListsIcon, PictureIcon } from '../../../components/Icons';
 import { CLIP_SUBVIEWS, LIST_WINDOW } from '../../../lib/ui/lists';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -34,6 +35,7 @@ import { asZoom, TrackCover, WALL_COLUMNS } from '../../../components/looks/shar
 import { TextPrompt } from '../../../components/TextPrompt';
 import { TrackPicker } from '../../../components/TrackPicker';
 import { useTrackMenu, WITHOUT_ALBUM } from '../../../components/useTrackMenu';
+import type { TakeOut } from '../../../components/TrackMenu';
 import { useListFiles } from '../../../components/useListFiles';
 import { AUTO_LISTS, autoListTrackIds, type AutoListId } from '../../../lib/db/autoLists';
 import { playCounts } from '../../../lib/db/history';
@@ -48,6 +50,7 @@ import {
   renamePlaylist,
   reorderPlaylist,
   setPlaylistCover,
+  setPinned,
   setPlaylistImage,
 } from '../../../lib/db/playlists';
 import { tagCounts } from '../../../lib/db/tags';
@@ -142,6 +145,7 @@ async function pickListPicture(listId: number | null, failedWords: string): Prom
 }
 
 export default function PlaylistScreen() {
+  const bars = useUnderBars();
   const { id, auto, album, track: from, artist, folder } = useLocalSearchParams<{
     id?: string;
     auto?: AutoListId;
@@ -168,6 +172,11 @@ export default function PlaylistScreen() {
   const { playQueue } = usePlayerActions();
 
   const listId = id ? Number(id) : null;
+  // Whether it is pinned to the head of the Lists tab, read for this list and changed from its head below.
+  const [pinned, setPinnedHere] = useState(false);
+  useEffect(() => {
+    setPinnedHere(listId != null && playlist(listId)?.pinnedAt != null);
+  }, [listId]);
   const [data, setData] = useState<Loaded | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -280,7 +289,7 @@ export default function PlaylistScreen() {
     if (auto) {
       // A route can be opened with anything; only a list there is has a name.
       const entry = AUTO_LISTS.includes(auto) ? t.lists.auto[auto] : null;
-      const ordered = autoListTrackIds(auto, Date.now())
+      const ordered = autoListTrackIds(auto, Date.now(), library.filter((track) => !isTape(track)))
         .map((trackId) => byId.get(trackId))
         .filter((track): track is EnrichedTrack => track != null);
 
@@ -585,7 +594,37 @@ export default function PlaylistScreen() {
     each quietly contradict the thing they asked for.
   */
   const stored = listId != null;
+  const pin = () => {
+    if (listId == null) return;
+    setPinned(listId, !pinned, Date.now());
+    setPinnedHere(!pinned);
+    haptic('results', pinned ? 'toggleOff' : 'confirm');
+  };
   const editable = stored && data.tag == null && !data.smart;
+  /*
+    A song taken out of the list, by its cross, a swipe of its row or its
+    menu, and offered back for a few seconds. Where it was, so that taking the
+    offer puts that one song back there and leaves alone whatever else changed
+    since.
+  */
+  const takeOutOfList =
+    editable && listId != null
+      ? (index: number) => {
+          const track = tracks[index];
+          if (!track) return;
+          const place = removeFromPlaylist(listId, track.id, Date.now());
+          void load();
+          if (!place) return;
+          haptic('results', 'toggleOff');
+          offerUndo(t.common.undone.removedFromList(track.title), () => {
+            putBackInPlaylist(listId, track.id, place, Date.now());
+            void load();
+          });
+        }
+      : undefined;
+  // The same, from a song's menu (24 Nov, Kayra).
+  const takeOutFor = (index: number): TakeOut | undefined =>
+    takeOutOfList && index >= 0 ? { from: 'list', run: () => takeOutOfList(index) } : undefined;
   /*
     What can be written out as a playlist: a list somebody made, and one
     made from listening, as it stands today. A record, an artist or a folder
@@ -624,6 +663,7 @@ export default function PlaylistScreen() {
           ...(data.smart && listId != null
             ? [{ label: t.smart.editRules, onPress: () => router.push({ pathname: '/smart-list', params: { id: String(listId) } }) }]
             : []),
+          { label: pinned ? t.lists.list.unpin : t.lists.list.pin, onPress: pin },
           { label: t.common.rename, onPress: () => setRenaming(true) },
           { label: t.lists.list.cover, disabled: tracks.length === 0, onPress: () => setChoosingCover(true) },
           // Favorites has no Delete: the heart has to have somewhere to put a song.
@@ -653,6 +693,8 @@ export default function PlaylistScreen() {
       }
       name={data.name}
       tracks={tracks}
+      // A list made from listening changes as it plays: its pause is for what it last played (`PlayButtons` `from`).
+      from={id ? `list:${id}` : auto ? `auto:${auto}` : undefined}
       // A record's artists lead to them; any other list says what it says.
       hint={data.record ? <AlbumBy artist={data.record.artist} year={data.record.year} /> : data.hint}
       note={
@@ -772,7 +814,6 @@ export default function PlaylistScreen() {
     <MediaPage
       head={heading}
       above={nothing}
-      veiled={menu.veiled}
       /*
         The queue's list, reused whole. It was written to be a reorderable
         list of tracks with a remove on each row, which is exactly what this
@@ -812,7 +853,7 @@ export default function PlaylistScreen() {
                       // On a record's own page "go to album" would open this page again.
                       onLongPress={(index) => {
                         const track = tracks[index];
-                        if (track) menu.open(track, album ? WITHOUT_ALBUM : undefined);
+                        if (track) menu.open(track, album ? WITHOUT_ALBUM : undefined, takeOutFor(index));
                       }}
                       ring={album ? albumRing : ring}
                       /*
@@ -843,23 +884,7 @@ export default function PlaylistScreen() {
                             }
                           : undefined
                       }
-                      onRemove={
-                        editable && listId != null
-                          ? (index) => {
-                              const track = tracks[index];
-                              if (!track) return;
-                              // Where it was, so that taking the offer puts that one song
-                              // back there and leaves alone whatever else changed since.
-                              const place = removeFromPlaylist(listId, track.id, Date.now());
-                              void load();
-                              if (!place) return;
-                              offerUndo(t.common.undone.removedFromList(track.title), () => {
-                                putBackInPlaylist(listId, track.id, place, Date.now());
-                                void load();
-                              });
-                            }
-                          : undefined
-                      }
+                      onRemove={takeOutOfList}
                       header={header}
                       footer={foot}
                     />
@@ -875,9 +900,10 @@ export default function PlaylistScreen() {
                 header={header}
                 footer={foot}
                 top={0}
-                bottom={0}
+                // The scroll bar's run ends where the bars along the foot begin; the rows keep clear of them by `foot`.
+                bottom={bars.bottom}
                 onPress={(_track, index) => tap(index)}
-                onLongPress={(track) => menu.open(track, album ? WITHOUT_ALBUM : undefined)}
+                onLongPress={(track) => menu.open(track, album ? WITHOUT_ALBUM : undefined, takeOutFor(tracks.indexOf(track)))}
                 holdLabel={t.library.trackMenu}
               />
             </BlurArea>
@@ -941,7 +967,8 @@ export default function PlaylistScreen() {
             onConfirm={() => {
               if (listId != null) {
                 deletePlaylist(listId);
-                haptic('results', 'confirm');
+                // Gone, and nothing brings it back: felt with weight (28 Nov, Kayra).
+                haptic('results', 'heavy');
               }
               router.back();
             }}

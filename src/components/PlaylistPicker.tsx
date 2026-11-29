@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { LEADING, SPACE, TYPE, RADIUS } from '../lib/theme/measures';
+import { LEADING, SPACE, TYPE } from '../lib/theme/measures';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
 
 import { TextPrompt } from './TextPrompt';
-import { MenuPage } from './MenuPage';
+import { MenuCard, MenuHeader } from './MenuSheet';
 import {
   addToPlaylist,
   createPlaylist,
@@ -118,8 +118,9 @@ export function PlaylistPicker({
 
   return (
     <>
-      {/* A page of its own in the tab, the bars where they are; a sheet in the player (`MenuPage`). */}
-      <MenuPage visible={visible} title={t.lists.picker.heading(trackIds.length)} onClose={onClose}>
+      {/* A card over the page, as every menu is, in the tab and in the player alike (`MenuCard`, 24 Nov, Kayra). */}
+      <MenuCard visible={visible} onClose={onClose}>
+        <MenuHeader title={t.lists.picker.heading(trackIds.length)} picture={false} />
         {lists.map((list, index) => (
           <Pressable
             accessibilityRole="button"
@@ -163,7 +164,7 @@ export function PlaylistPicker({
           onPress={() => setNaming(true)}>
           <Text style={styles.createLabel}>{t.lists.picker.newList}</Text>
         </Pressable>
-      </MenuPage>
+      </MenuCard>
 
       <TextPrompt
         visible={naming}
@@ -190,7 +191,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   name: { color: c.text, fontSize: TYPE.body, flex: 1, minWidth: 0 },
   nameIn: { fontWeight: '600' },
   share: { color: c.accent, fontSize: TYPE.hint, fontWeight: '600' },
-  mark: { width: 22, height: 22, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
+  mark: { width: 22, height: 22, borderRadius: c.radius.control, alignItems: 'center', justifyContent: 'center' },
   markNone: { borderWidth: 1.5, borderColor: c.textFaint },
   markAll: { backgroundColor: c.accent },
   markSome: { borderWidth: 1.5, borderColor: c.accent },

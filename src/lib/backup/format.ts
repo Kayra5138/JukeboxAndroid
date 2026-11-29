@@ -118,6 +118,12 @@ export const TABLES = {
     rules: 'T',
     /** When it was last played or opened, which the Lists tab and Free up space go by. Later than the rest: absent from older backups. */
     used_at: 'I',
+    /** When it was pinned to the head of the Lists tab, or nothing. Later still: absent from older backups. */
+    pinned_at: 'I',
+    /** Where it came from, `import` or `youtube`, for the Lists tab's chips. */
+    origin: 'T',
+    /** Its place in an order of somebody's own on the Lists tab. */
+    position: 'I',
   },
   playlist_tracks: { playlist_id: 'I!', track_id: 'T!', position: 'I!', added_at: 'I!' },
   // Both later than the rest, and absent from a backup made before them.

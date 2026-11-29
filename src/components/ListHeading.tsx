@@ -1,15 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, TextButton } from './Button';
+import { TextButton } from './Button';
 import { MediaHead, type HeadLink } from './MediaPage';
-import { PlayIcon, QueueIcon, ShuffleIcon, TickIcon } from './Icons';
+import { PlayButtons } from './PlayButtons';
 
-import { announce } from '../lib/ui/announce';
 import { useT } from '../lib/i18n/index';
-import { usePlayerActions } from '../lib/player/PlayerProvider';
 import { formatDuration } from '../lib/stats/period';
 import { makeStyles } from '../lib/theme/index';
-import { HEAD_COVER, ICON, PAGE, SPACE } from '../lib/theme/measures';
+import { HEAD_COVER, PAGE, SPACE } from '../lib/theme/measures';
 import type { Track } from '../lib/types';
 
 /** The cover a list is headed by, the one every page of a thing has (`HEAD_COVER`). Whoever hands one in draws it this size. */
@@ -49,6 +47,7 @@ export function ListHeading({
   onShuffle,
   side = false,
   links,
+  from,
   children,
 }: {
   /**
@@ -73,26 +72,13 @@ export function ListHeading({
   side?: boolean;
   /** What more there is to do with the whole of it, under the buttons (`MediaHead`). */
   links?: HeadLink[];
+  /** A name for what these are of where they change while they play, a list made from listening: see `PlayButtons`. */
+  from?: string;
   children?: ReactNode;
 }) {
   const t = useT();
   const styles = useStyles();
-  const { addToQueue } = usePlayerActions();
-  /** Just put at the end of the queue: the button says so for a moment. */
-  const [queued, setQueued] = useState(false);
-  useEffect(() => {
-    if (!queued) return;
-    const timer = setTimeout(() => setQueued(false), QUEUED_FOR_MS);
-    return () => clearTimeout(timer);
-  }, [queued]);
-  /** In order, one after another, so that the queue gains them as the list has them. */
-  const queueAll = async () => {
-    for (const track of tracks) await addToQueue(track);
-    setQueued(true);
-    announce(t.library.screen.queuedAll(tracks.length));
-  };
   const total = tracks.reduce((sum, track) => sum + (track.durationSec ?? 0), 0);
-  const nothing = tracks.length === 0;
 
   /*
     The head every page of a thing has (`MediaHead`). Standing alone, with
@@ -115,19 +101,7 @@ export function ListHeading({
           lines={[`${t.common.tracks(tracks.length)}${total > 0 ? ` · ${formatDuration(total, t)}` : ''}`, hint]}
           note={note}
           // Marks rather than words: they say it in any language, and fit down a column as well as across the page.
-          actions={[
-            { ...MARKED, label: t.common.play, kind: 'primary', disabled: nothing, onPress: onPlay, mark: (ink) => <PlayIcon size={ICON} color={ink} /> },
-            ...(onShuffle
-              ? [{ ...MARKED, label: t.common.shuffle, disabled: nothing, onPress: onShuffle, mark: (ink: string) => <ShuffleIcon size={ICON} color={ink} /> }]
-              : []),
-            {
-              ...MARKED,
-              label: t.common.addToQueue,
-              disabled: nothing,
-              onPress: () => void queueAll(),
-              mark: (ink) => (queued ? <TickIcon size={ICON} color={ink} /> : <QueueIcon size={ICON} color={ink} />),
-            },
-          ]}>
+          buttons={<PlayButtons tracks={tracks} onPlay={onPlay} onShuffle={onShuffle} from={from} />}>
           {children}
         </MediaHead>
       </View>
@@ -149,52 +123,9 @@ export function MarkButtons({
   onPlay: () => void;
   onShuffle?: () => void;
 }) {
-  const t = useT();
-  const styles = useStyles();
-  const { addToQueue } = usePlayerActions();
-  const [queued, setQueued] = useState(false);
-  useEffect(() => {
-    if (!queued) return;
-    const timer = setTimeout(() => setQueued(false), QUEUED_FOR_MS);
-    return () => clearTimeout(timer);
-  }, [queued]);
-  const queueAll = async () => {
-    for (const track of tracks) await addToQueue(track);
-    setQueued(true);
-    announce(t.library.screen.queuedAll(tracks.length));
-  };
-  const nothing = tracks.length === 0;
   // The same three as at the head of a list (`ListHeading`).
-  return (
-    <View style={styles.sideActions}>
-      <Button label={t.common.play} kind="primary" disabled={nothing} onPress={onPlay} mark={(ink) => <PlayIcon size={ICON} color={ink} />} />
-      {onShuffle ? (
-        <Button
-          label={t.common.shuffle}
-          kind="secondary"
-          disabled={nothing}
-          onPress={onShuffle}
-         
-          mark={(ink) => <ShuffleIcon size={ICON} color={ink} />}
-        />
-      ) : null}
-      <Button
-        label={t.common.addToQueue}
-        kind="secondary"
-        disabled={nothing}
-        onPress={() => void queueAll()}
-       
-        mark={(ink) => (queued ? <TickIcon size={ICON} color={ink} /> : <QueueIcon size={ICON} color={ink} />)}
-      />
-    </View>
-  );
+  return <PlayButtons tracks={tracks} onPlay={onPlay} onShuffle={onShuffle} />;
 }
-
-/** The three as round marks, side by side from the start of the line rather than across all of it. */
-const MARKED = { wide: false } as const;
-
-/** How long the queue button says it has done its work. */
-const QUEUED_FOR_MS = 1800;
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
@@ -202,6 +133,5 @@ const useStyles = makeStyles(() =>
     header: { paddingHorizontal: PAGE.side, paddingTop: SPACE.m, paddingBottom: SPACE.l },
     sideHeader: { paddingHorizontal: PAGE.side, paddingBottom: SPACE.l },
     onPage: { paddingBottom: SPACE.l },
-    sideActions: { flexDirection: 'row', gap: SPACE.s },
   })
 );

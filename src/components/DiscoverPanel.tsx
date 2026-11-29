@@ -1,9 +1,7 @@
 import { useCallback, useState } from 'react';
 import { SPACE } from '../lib/theme/measures';
-import { useRouter } from 'expo-router';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { DiscoverAbout } from './discover/DiscoverAbout';
 import { DiscoverHeader, discoverHeaderHeight } from './discover/DiscoverHeader';
 import { DiscoverMenu } from './discover/DiscoverMenu';
 import { DiscoverNotice } from './discover/DiscoverNotice';
@@ -29,24 +27,20 @@ const keyOf = (id: string) => id;
  * This holds only which songs there are and in what order, so it is drawn
  * again when a song comes or goes and not while one is being fetched.
  *
- * The two sheets — a song's menu, and what Discover is — are opened from
- * the rows and the header and kept here, above both.
+ * A song's menu is opened from the rows and kept here, above them; what
+ * Discover is and its settings open from the bar over the list, on Search's
+ * bar along the top (`DiscoverBar`).
  */
 export function DiscoverPanel() {
   const ids = useDiscoverIds();
   const columns = useColumnsInSight();
-  const { width, fontScale } = useWindowDimensions();
-  const router = useRouter();
+  const { fontScale } = useWindowDimensions();
   const styles = useStyles();
   const [menu, setMenu] = useState<string | null>(null);
-  const [about, setAbout] = useState(false);
 
   // The same functions every time, because rows are remembered and are handed these as they are.
   const openMenu = useCallback((id: string) => setMenu(id), []);
   const closeMenu = useCallback(() => setMenu(null), []);
-  const openAbout = useCallback(() => setAbout(true), []);
-  const closeAbout = useCallback(() => setAbout(false), []);
-  const openSettings = useCallback(() => router.push('/discover-settings'), [router]);
 
   const shared = columns > 1;
   const renderItem = useCallback(
@@ -64,7 +58,7 @@ export function DiscoverPanel() {
   const tipped = useTip('discover').shown;
   const top = tipped ? 0 : under.top;
   const saying = useDiscoverSaying();
-  const headerHeight = top + discoverHeaderHeight(width, fontScale, saying);
+  const headerHeight = top + discoverHeaderHeight(fontScale, saying);
 
   return (
     <View style={styles.panel}>
@@ -96,13 +90,12 @@ export function DiscoverPanel() {
         }
         initialNumToRender={10 * columns}
         windowSize={7}
-        ListHeaderComponent={<DiscoverHeader onAbout={openAbout} onSettings={openSettings} hasList={ids.length > 0} />}
+        ListHeaderComponent={<DiscoverHeader />}
         ListEmptyComponent={ListEmpty}
         ListFooterComponent={ListFoot}
       />
       <DiscoverNotice />
       <DiscoverMenu id={menu} onClose={closeMenu} />
-      <DiscoverAbout visible={about} onClose={closeAbout} />
     </View>
   );
 }

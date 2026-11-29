@@ -2,7 +2,7 @@ import { format } from './format.ts';
 import type { Strings } from '../en/index.ts';
 
 export const lists: Strings['lists'] = {
-  favorites: { name: "Favoriler", kept: "Favoriler silinemez. Adı değiştirilebilir, içi boşaltılabilir ya da Ayarlar → Oynatıcı’dan gizlenebilir." },
+  favorites: { name: "Favoriler", kept: "Favoriler silinemez. Adı değiştirilebilir, içi boşaltılabilir ya da Ayarlar → Listeler’den gizlenebilir." },
   naming: {
     heading: 'Listeye ad ver',
     placeholder: 'Liste adı',
@@ -16,12 +16,40 @@ export const lists: Strings['lists'] = {
       'Henüz bir şey yok. Liste, senin seçtiğin bir sıradır; etiketlerin tutamadığı tek şey de budur.',
     followingTag: (count, tag) => `${format.number(count)} parça · ${tag} etiketini izler`,
     fromListening: 'Dinlediklerinden',
-    discover: 'Keşfet',
-    discoverHint: 'Dinlediklerine göre, sende olmayan müzikler',
     count: (count) => `${format.number(count)} liste`,
     more: 'Diğer',
     files: 'Liste dosyaları',
     yours: 'Listelerin',
+    /** Over the lists pinned to the head of the tab. */
+    pinned: 'Sabitlenenler',
+    /** Over the plus on the bar at the top of the tab, as the order's name is over the order. */
+    newShort: 'Yeni',
+    /** Where the lists made from listening would be, before there is listening enough for any. */
+    heardEmpty: 'Dinledikçe, dinlediklerinden yapılan listeler burada belirir.',
+    /** What a screen reader calls the hold on a list's row, which opens its menu. */
+    listMenu: 'Liste seçenekleri',
+    /** The box the round search button opens over the lists, and what it says when nothing matches. */
+    search: 'Listelerde ara',
+    noMatch: 'Bu adda liste yok',
+    /** Said when a list is to be made of the queue and there is nothing in it. */
+    queueEmpty: 'Kuyruk boş',
+    /** The plus at the top of the tab: every way a list is made. */
+    new: {
+      heading: 'Yeni liste',
+      list: { label: 'Boş liste', detail: 'Şarkıları kendin eklersin' },
+      smart: { label: 'Akıllı liste', detail: 'Kurallarla kendini doldurur' },
+      tag: { label: 'Etiketten', detail: 'Bir etiketteki her şey' },
+      queue: { label: 'Kuyruktan', detail: 'Şu an çalanlar, liste olarak' },
+      importFiles: { label: 'Liste içe aktar…', detail: 'Başka oynatıcılardan ve servislerden' },
+    },
+    /** Over the bar along the foot while lists are ticked. */
+    chosen: (count: number) => `${format.number(count)} seçili`,
+    /** What the button over the lists says they are in, short; read out whole; and what pressing it does. */
+    order: {
+      short: { played: 'Dinlenme', name: 'A–Z', made: 'Yeni', songs: 'Şarkı', length: 'Süre', manual: 'Elle' },
+      spoken: { played: 'Son dinlenmeye göre sıralı', name: 'Ada göre sıralı', made: 'Oluşturulmaya göre sıralı', songs: 'Şarkı sayısına göre sıralı', length: 'Süreye göre sıralı', manual: 'Kendi sıranda' },
+      hint: 'Listelerinin sıralamasını değiştirir',
+    },
     showAll: (count) => `Tümünü göster (${format.number(count)})`,
     showFewer: 'Daha az göster',
     shuffleList: (list) => `${list} listesini karıştır`,
@@ -39,14 +67,41 @@ export const lists: Strings['lists'] = {
     },
   },
 
+  /** What can be done to a list from the tab, held or by its dots. */
+  menu: {
+    select: { label: 'Seç', hint: 'Sonra birleştirmek, dışa aktarmak ya da silmek için başkalarını da işaretle' },
+    copy: { label: 'Kopyasını oluştur', hint: 'Aynı şarkılarla ya da aynı kurallarla yeni bir liste' },
+    copyName: (name: string) => `${name} (kopya)`,
+    merge: 'Birleştir',
+    mergeHeading: 'Birleşen listeye ad ver',
+    merged: (count: number, name: string) => `${format.number(count)} liste ${name} içinde birleşti`,
+    deleteMany: (count: number) => `${format.number(count)} liste silinsin mi?`,
+    deleted: (count: number) => `${format.number(count)} liste silindi`,
+  },
+
   auto: {
     mostPlayed: { name: 'En çok dinlenenler', hint: 'Dönüp dolaşıp geldiklerin' },
+    recentlyPlayed: { name: 'Son çalınanlar', hint: 'En son dinlediklerin' },
     recentlyFound: { name: 'Bu ayın yenileri', hint: 'Ay başından beri ilk kez dinlediklerin' },
+    neverPlayed: { name: 'Hiç çalınmayanlar', hint: 'Kütüphanende olup henüz dinlemediklerin' },
     forgotten: {
       name: 'Unutulanlar',
       hint: 'Bir zamanlar çok dinlediğin, yarım yıldır hiç dinlemediklerin',
     },
     skipped: { name: 'En çok atlananlar', hint: 'Hep sonrakine geçtiklerin' },
+    thisHour: { name: 'Bu saatlerde', hint: 'Günün bu saatinde dinlediklerin' },
+    morning: { name: 'Sabahlar', hint: 'Sabahları dinlediklerin' },
+    evening: { name: 'Akşamlar', hint: 'Akşamları dinlediklerin' },
+    night: { name: 'Geceler', hint: 'Gece geç saatte dinlediklerin' },
+    weekend: { name: 'Hafta sonları', hint: 'Cumartesi ve pazar dinlediklerin' },
+    recentlyAdded: { name: 'Son eklenenler', hint: 'Kütüphanene en son girenler' },
+    downloaded: { name: 'İndirdiklerin', hint: 'YouTube\'dan ve Discover\'dan gelenler' },
+    lastYearThisMonth: { name: 'Bir yıl önce', hint: 'Geçen yıl bu ay dinlediklerin' },
+    thisYear: { name: 'Bu yıl', hint: 'Ocaktan beri en çok dinlediklerin' },
+    notLately: { name: 'Bir süredir yok', hint: 'Bir ay kadar öncesine dek sık dinlediklerin' },
+    neverSkipped: { name: 'Hiç atlanmayanlar', hint: 'Her seferinde sonuna kadar dinlediklerin' },
+    heardOnce: { name: 'Bir kez dinlenenler', hint: 'Bir kez çalıp bir daha açmadıkların' },
+    lovedRarely: { name: 'Sevilen ama az çalınan', hint: 'Favoriler\'de olup nadiren açtıkların' },
   },
 
   picker: {
@@ -78,6 +133,9 @@ export const lists: Strings['lists'] = {
 
     addTracks: 'Parça ekle',
     cover: 'Kapak',
+    /** Pinning the list to the head of the Lists tab, and taking it off there. */
+    pin: 'Sabitle',
+    unpin: 'Sabitlemeyi kaldır',
     deleteList: 'Listeyi sil',
 
     albums: 'Albümler',

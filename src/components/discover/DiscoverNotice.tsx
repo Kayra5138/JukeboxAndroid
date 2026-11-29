@@ -57,7 +57,8 @@ function Beside({ notice }: { notice: Notice }) {
           style={[
             SPOT,
             {
-              right: FLOAT_MARGIN + room,
+              left: FLOAT_MARGIN + room.left,
+              right: FLOAT_MARGIN + room.right,
               // Upright the tab bar keeps the scene off the strip the phone has for its gestures. On its side nothing does.
               bottom: FLOAT_MARGIN + (landscape ? insets.bottom : 0) + under.bottom,
             },

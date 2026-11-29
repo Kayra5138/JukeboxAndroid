@@ -1,6 +1,6 @@
 import { ROW_SIDE } from '../components/MediaRow';
-import { RADIUS, ROW_COVER, SPACE, TYPE } from '../lib/theme/measures';
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CONTROL, coverAtStep, ROUND, ROW_COVER, SPACE, TYPE } from '../lib/theme/measures';
+import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -18,10 +18,14 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { BlurArea, Frost, GlassScene, useFrosted, useOwnScene } from '../components/Frosted';
+import { BlurArea, GlassScene } from '../components/Frosted';
 import { Pressable } from '../components/Pressable';
+import { LabelButton } from '../components/LabelButton';
+import { ControlIcon } from '../components/ControlBar';
+import { PlayingMark } from '../components/PlayingMark';
+import { TopBar, useTopBar } from '../components/TopBar';
 
-import { LookIcon, MarksIcon, PlayIcon, PlayingIcon, PlusIcon, SearchIcon, SettingsIcon, ShuffleIcon } from '../components/Icons';
+import { LookIcon, MarksIcon, PlayIcon, PlusIcon, SearchIcon, SettingsIcon, ShuffleIcon } from '../components/Icons';
 import { PressRing } from '../components/PressMenu';
 import { useTrackRing } from '../components/trackRing';
 import { useTrackMenu, WITHOUT_ALBUM } from '../components/useTrackMenu';
@@ -30,7 +34,6 @@ import { readSetting, SETTINGS, writeSetting } from '../lib/db/index';
 import { useT } from '../lib/i18n/index';
 import { makeStyles, outlined, outlinedClip, scene, useColours, usePressed } from '../lib/theme/index';
 import { underGlass, Veiled } from '../lib/theme/Veil';
-import { Behind } from '../lib/theme/Veil';
 import { SelectIcon } from '../components/Icons';
 import { useHiddenTabs } from '../lib/ui/tabs';
 import { useScreenReader } from '../lib/ui/screenReader';
@@ -42,8 +45,8 @@ import { useTabOpen } from '../lib/ui/tabOpen';
 import { useSelectionActions } from '../components/SelectionActions';
 import { LibraryWelcome } from '../components/welcome/LibraryWelcome';
 import { WrongDownloadsLine } from '../components/WrongDownloadsLine';
-import { usePageSides } from '../components/NowPlayingBar';
-import { topGlass, useLaidOver, useUnderBars } from '../components/UnderBars';
+import { besidePlayer, usePageSides } from '../components/NowPlayingBar';
+import { useUnderBars } from '../components/UnderBars';
 import { PlaylistCover } from '../components/PlaylistCover';
 import { BrowseRow, useBrowseRowHeight } from '../components/BrowseRow';
 import { AlbumListing } from '../components/AlbumListing';
@@ -51,6 +54,7 @@ import { AlbumMenu, WITHOUT_SELECT, type AlbumAction } from '../components/Album
 import { CoverFlow, type Rack, type Sleeve } from '../components/CoverFlow';
 import { FastScroller, useFastScroll, type FastScroll } from '../components/FastScroller';
 import { ZoomStack, type LevelApi, type StackApi } from '../components/looks/CoverGrid';
+import { ZoomPage, type PageRows, type PageWall } from '../components/looks/ZoomPage';
 import { Curtain } from '../components/Curtain';
 import { ScreenState } from '../components/ScreenState';
 import { ArtistMap } from '../components/artists/ArtistMap';
@@ -89,6 +93,8 @@ import { keepMap } from '../lib/library/reconcile';
 import { useLibrary } from '../lib/library/useLibrary';
 import { ensureNotificationPermission, libraryRoot } from '../lib/media/library';
 import type { EnrichedTrack } from '../lib/media/merge';
+import { askSleeve, askTrackArtwork, knownSleeve, trackArtworkNow } from '../lib/media/artwork';
+import { coverAtNow } from '../lib/media/thumbs';
 import { search, searchNamed } from '../lib/media/search';
 import { foldForMatch } from '../lib/metadata/text';
 import { LIBRARY_VIEWS, viewShown, type LibraryView } from '../lib/media/views';
@@ -121,6 +127,7 @@ import { useDownloadLibraryRevision } from '../lib/youtube/DownloadsProvider';
 import { motionReduced, useMotionReduced } from '../lib/ui/motion';
 import { CLIP_SUBVIEWS, ROWS_KEPT, windowPast } from '../lib/ui/lists';
 import { followsScrolling } from '../lib/ui/moving';
+import { laidEvenly } from '../lib/ui/rowWindow';
 import { useStartingOffset } from '../lib/ui/useStartingOffset';
 import { backToTop, useTabReselect } from '../lib/ui/tabReselect';
 import { useLibraryViews } from '../lib/ui/libraryViews';
@@ -132,6 +139,10 @@ import { TapeItemRow } from '../components/tapes/TapeItemRow';
 import { markTape, useTapePlaces } from '../lib/tapes/places';
 import { useAllMarks } from '../lib/tapes/marks';
 import { isTape } from '../lib/tapes/tape';
+import { PageCard } from '../components/PageCard';
+import { AddTapesPage } from '../components/tapes/AddTapesPage';
+import { MarksPage } from '../components/tapes/MarksPage';
+import { TapeSettings } from '../components/tapes/TapeSettings';
 import { SeriesRow, type SeriesShow } from '../components/tapes/SeriesRow';
 import { TAPE_FOLDERS } from '../lib/tapes/rule';
 import { seriesByFolder, seriesOf } from '../lib/podcasts/series';
@@ -207,11 +218,23 @@ const trackKey = (track: EnrichedTrack) => track.id;
 const trackTitle = (track: EnrichedTrack) => track.title;
 const trackArtist = (track: EnrichedTrack) => track.artist;
 const trackCover = (track: EnrichedTrack, size: number) => <TrackCover track={track} size={size} />;
+const trackPicture = (track: EnrichedTrack, size: number) => {
+  const uri = trackArtworkNow(track);
+  return uri ? coverAtNow(uri, size) : null;
+};
 const sameTrack = (track: EnrichedTrack) => track;
 const headingKey = (heading: Heading) => heading.id;
 const headingTitle = (heading: Heading) => heading.title;
 const headingBy = (heading: Heading) => heading.by;
 const headingCover = (heading: Heading, size: number) => <HeadingCover heading={heading} size={size} />;
+const headingPicture = (heading: Heading, size: number) => {
+  const uri = knownSleeve(heading.cover);
+  return uri ? coverAtNow(uri, size) : null;
+};
+const headingAsk = (heading: Heading) => askSleeve(heading.cover);
+const headingMark = (heading: Heading, size: number, left: number, top: number) => (
+  <HeadingMark heading={heading} size={size} left={left} top={top} />
+);
 const headingSleeve = (heading: Heading) => heading.cover[0];
 
 /**
@@ -220,24 +243,31 @@ const headingSleeve = (heading: Heading) => heading.cover[0];
  * in the list says it by its name.
  */
 function HeadingCover({ heading, size }: { heading: Heading; size: number }) {
+  return (
+    <View>
+      <PlaylistCover tracks={heading.tracks} chosen={null} sleeve={heading.cover} size={size} />
+      <HeadingMark heading={heading} size={size} left={0} top={0} />
+    </View>
+  );
+}
+
+/** The level meter on a heading's cover [size] across at [left], [top], where the song playing is one of its; nothing otherwise. */
+function HeadingMark({ heading, size, left, top }: { heading: Heading; size: number; left: number; top: number }) {
   const c = useColours();
   const styles = useStyles();
   const playing = useHoldsCurrent(heading.tracks);
   const badge = Math.max(14, Math.min(24, size * 0.26));
-  return (
-    <View>
-      <PlaylistCover tracks={heading.tracks} chosen={null} sleeve={heading.cover} size={size} />
-      {playing ? (
-        <View
-          style={[
-            styles.playingBadge,
-            { width: badge, height: badge, borderRadius: badge * 0.28, backgroundColor: c.accent, right: badge * 0.2, bottom: badge * 0.2 },
-          ]}>
-          <PlayingIcon size={badge * 0.6} color={c.onAccent} />
-        </View>
-      ) : null}
+  const inset = size - badge - badge * 0.2;
+  return playing ? (
+    <View
+      pointerEvents="none"
+      style={[
+        styles.playingBadge,
+        { width: badge, height: badge, borderRadius: badge * 0.28, backgroundColor: c.accent, left: left + inset, top: top + inset },
+      ]}>
+      <PlayingMark size={badge * 0.6} color={c.onAccent} />
     </View>
-  );
+  ) : null;
 }
 
 /** A row of the tapes view: a heading over one of its two parts, a podcast followed, one of its episodes laid out under it, or a tape. */
@@ -267,18 +297,13 @@ function tickedOf(episodes: readonly EnrichedTrack[], selected: ReadonlySet<stri
   there. The spoken form is under no such pressure and says it properly.
 */
 
-/**
- * Declared rather than measured, unlike the switch beside it.
- *
- * The switch says the same few words until Settings changes them, so it can
- * be measured once and pinned; this changes what it says on every tap, and a slot pinned to
- * the width of `A–Z` would wrap `Played` into a column of letters. Wide enough
- * for the longest of the three in any language the app speaks, and the same width for all of them so that the
- * search box does not breathe in and out as the order changes.
- */
-const SORT_WIDTH = 56;
-/** How tall the switch, the box and the buttons over the library are, all alike. */
-const CONTROL_HEIGHT = 40;
+/*
+  The order's button is declared rather than measured, unlike the switch
+  beside it: the switch says the same few words until Settings changes them,
+  so it can be measured once and pinned, where the button changes what it
+  says on every tap. Its width is `CONTROL.labelWidth`, the same for all of
+  its words, so that the search box does not breathe in and out.
+*/
 
 /**
  * What the library is ordered and credited by, read again with the library:
@@ -443,6 +468,9 @@ export default function LibraryScreen() {
   const glass = underGlass(c);
   const still = useMotionReduced();
   const [note, setNote] = useState<string | null>(null);
+  /** Which of the tapes view's cards is open, if one is. */
+  const [tapeCard, setTapeCard] = useState<'marks' | 'settings' | 'add' | null>(null);
+  const closeTapeCard = () => setTapeCard(null);
 
   // Restored in an effect rather than in the first render: opening the
   // database is not something to do on the thread drawing a frame.
@@ -510,7 +538,9 @@ export default function LibraryScreen() {
     over the rack, which is no list and has nothing to pass under them; it
     begins under the top as it always has.
   */
-  const top = useLaidOver({ clock: true });
+  // The bar every tab's own page has along its top (`TopBar`).
+  const bar = useTopBar();
+  const top = bar.top;
   /*
     Laid over the rack too, the rack keeping clear of it itself (see where
     it is drawn): the lists, standing under the rack, kept to the same room
@@ -520,9 +550,7 @@ export default function LibraryScreen() {
   */
   const over = top.laid;
   // The list out of focus behind the top, where it is laid over it: see `Frosted`. Over the rack, with the lists shut away, the glass is its tint alone (`FrostView`).
-  const scene = useOwnScene();
-  const target = scene.target;
-  const frosted = useFrosted(over ? target : null);
+  const scene = bar.scene;
   /*
     The room over the lists: how tall the top is as it stands over them,
     taken only from a laying out of it over them. Over the rack it may be
@@ -847,9 +875,10 @@ export default function LibraryScreen() {
     () => (seenArtists ? artistsOf(music, namesOn, t) : []),
     [music, namesOn, t, seenArtists]
   );
+  // Of the music alone, as every other view of it: the tapes' folders are the Tapes view's.
   const folders = useMemo(
-    () => (seenFolders ? foldersOf(library, libraryRoot()) : []),
-    [library, seenFolders]
+    () => (seenFolders ? foldersOf(music, libraryRoot()) : []),
+    [music, seenFolders]
   );
 
   /*
@@ -1459,6 +1488,8 @@ export default function LibraryScreen() {
   );
 
   const toggleSelected = useCallback((track: EnrichedTrack) => {
+    // A row ticked or unticked, felt as a box is everywhere (28 Nov).
+    haptic('choices', 'tick');
     setSelected((current) => {
       const next = new Set(current);
       if (next.has(track.id)) next.delete(track.id);
@@ -1546,7 +1577,7 @@ export default function LibraryScreen() {
     shows tracks has the same one of. The picker is borrowed for a whole
     selection as well, so what it did is said and the selection ended here.
   */
-  const { open: openMenu, run: runMenu, addToList, erase, element: menuElement, veiled: menuVeiled } = useTrackMenu({
+  const { open: openMenu, run: runMenu, addToList, erase, element: menuElement } = useTrackMenu({
     onChanged: () => void load(),
     onAdded: (message) => {
       setNote(message);
@@ -1630,10 +1661,10 @@ export default function LibraryScreen() {
     Two words fit beside the search box and four do not: upright they would
     leave the box narrower than its own placeholder. So past two the switch is
     given the row above to itself, across the whole width, where each view is
-    also a bigger thing to hit. Sideways there is the width to keep it beside
-    the box whatever it says, and no height to spend on a row for it.
+    also a bigger thing to hit. Sideways as well: beside it there, with the
+    order and ticking, the box was left a word wide (26 Nov, Kayra).
   */
-  const stacked = offered.length > 2 && !landscape;
+  const stacked = offered.length > 2;
 
   /*
     Only upright. Sideways the row is half again as wide and the box already
@@ -1665,7 +1696,7 @@ export default function LibraryScreen() {
     is ten points of nothing where the switch used to be.
   */
   // The switch and, where any view has another look, the view button beside it, as wide as the sort and a gap away.
-  const slotWidth = viewsWidth + (offered.some(lookable) ? SORT_WIDTH + 6 : 0);
+  const slotWidth = viewsWidth + (offered.some(lookable) ? CONTROL.labelWidth + 6 : 0);
   const slot = viewsWidth
     ? {
         width: reveal.interpolate({ inputRange: [0, 1], outputRange: [0, slotWidth] }),
@@ -1686,7 +1717,7 @@ export default function LibraryScreen() {
     had been.
   */
   const sortSlot = {
-    width: reveal.interpolate({ inputRange: [0, 1], outputRange: [0, SORT_WIDTH] }),
+    width: reveal.interpolate({ inputRange: [0, 1], outputRange: [0, CONTROL.labelWidth] }),
     marginRight: reveal.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] }),
     opacity: reveal,
   };
@@ -1708,13 +1739,20 @@ export default function LibraryScreen() {
           label: t.library.screen.swipePlayNext,
           colour: c.accentSoft,
           tint: c.accent,
-          onAct: () => void playNext(item),
+          // Into the queue: something asked for that has been done, as everywhere a song goes into it (28 Nov).
+          onAct: () => {
+            haptic('results', 'confirm');
+            void playNext(item);
+          },
         }}
         right={{
           label: t.library.screen.swipeQueue,
           colour: c.successSoft,
           tint: c.success,
-          onAct: () => void addToQueue(item),
+          onAct: () => {
+            haptic('results', 'confirm');
+            void addToQueue(item);
+          },
         }}>
         <PressRing ring={ring} item={item as EnrichedTrack} enabled={!selecting}>
         <TrackRow
@@ -1834,7 +1872,8 @@ export default function LibraryScreen() {
     the whole library to record a number only the list itself reads back.
   */
   const restoreTo = useRef(0);
-  const tracksStart = useStartingOffset(tracksColumns, () => restoreTo.current);
+  // Built anew for another count of columns, and for the other look, which is another thing scrolling.
+  const tracksStart = useStartingOffset(`${tracksColumns}:${trackLook}`, () => restoreTo.current);
 
   /*
     Each view's list, and how far down the ones other than the tracks' were
@@ -1939,14 +1978,117 @@ export default function LibraryScreen() {
     top: topRoom + headerHeight,
   });
   // What the tracks' list does at each step it scrolls besides moving its scroll bar: see `onScroll` on it.
-  useEffect(() => {
-    fastTracks.also((event) => {
-      const y = event.nativeEvent.contentOffset.y;
+  const tracksScrolled = useCallback(
+    (y: number) => {
       restoreTo.current = y;
       dragScroll(y);
-    });
+    },
+    [dragScroll]
+  );
+  /*
+    The place in the list kept across a turn of the phone by the track at the
+    top of the screen, not by how far down it was. Turned, the list is made
+    again for another count of columns, its shelves another height and its
+    rows another number to a line: the same distance down was somewhere else,
+    and handed to a list not yet drawn it was cut back to nothing, the list at
+    its top again (28 Nov, Kayra). So the track at the top is noted as the
+    columns change, with how far into its row the screen began, and gone back
+    to once the new list's head has been measured.
+  */
+  const placed = useRef({ top: topRoom, head: headerHeight, row: trackRowHeight, columns: tracksColumns });
+  const turnedTo = useRef<{ index: number; into: number } | null>(null);
+  useLayoutEffect(() => {
+    const was = placed.current;
+    // The list alone: the shelves' page is not made again for its columns, and keeps its place itself.
+    if (was.columns !== tracksColumns && was.row > 0 && trackLook !== 'shelves') {
+      const y = restoreTo.current;
+      const rows = y - was.top - was.head;
+      // Still among the shelves: as far down them as it was.
+      turnedTo.current = rows < 0 ? { index: -1, into: y } : { index: Math.floor(rows / was.row) * was.columns, into: rows % was.row };
+    }
+  }, [trackLook, tracksColumns]);
+  useEffect(() => {
+    placed.current = { top: topRoom, head: headerHeight, row: trackRowHeight, columns: tracksColumns };
+  }, [topRoom, headerHeight, trackRowHeight, tracksColumns]);
+  /** The new list's head measured: back to the track that was at the top, if the phone has just been turned. */
+  const headMeasured = useCallback(
+    (height: number) => {
+      setHeaderHeight(height);
+      const turned = turnedTo.current;
+      if (!turned) return;
+      turnedTo.current = null;
+      const offset =
+        turned.index < 0 ? turned.into : topRoom + height + Math.floor(turned.index / tracksColumns) * trackRowHeight + turned.into;
+      restoreTo.current = offset;
+      // After the frame the list is first drawn in, which is when it has the length to be scrolled that far.
+      requestAnimationFrame(() => lists.current.tracks?.scrollToOffset({ offset, animated: false }));
+    },
+    [topRoom, trackRowHeight, tracksColumns]
+  );
+  useEffect(() => {
+    fastTracks.also((event) => tracksScrolled(event.nativeEvent.contentOffset.y));
     return () => fastTracks.also(null);
   });
+  /*
+    The same rows for the page the shelves head, which lays them out itself
+    (`ZoomPage`): one to a row, or as many across as the list has columns.
+  */
+  const trackRows = useMemo<PageRows>(() => {
+    const across = tracksColumns;
+    return {
+      laid: laidEvenly(Math.ceil(listed.length / across), trackRowHeight),
+      keyOf: (row) => listed[row * across]?.id ?? String(row),
+      render: (row) => {
+        if (across === 1) {
+          const item = listed[row];
+          return item ? renderItem({ item }) : null;
+        }
+        return (
+          <View style={[styles.columnsAcross, styles.columnRow]}>
+            {listed.slice(row * across, (row + 1) * across).map((item) => (
+              <Fragment key={item.id}>{renderItem({ item })}</Fragment>
+            ))}
+          </View>
+        );
+      },
+      labelOf: (row) => {
+        const track = listed[row * across];
+        return track ? sectionOf(track) : '';
+      },
+      coverOf: (row) => listed[row * across],
+      // The row's cover, as `TrackRow` lays it out: its own size, at the row's left, in the middle of its height.
+      places: {
+        rowOf: (entry) => Math.floor(entry / across),
+        entryAt: (row, x) => {
+          const column = across > 1 ? Math.max(0, Math.min(across - 1, Math.floor(x / (screenSize.width / across)))) : 0;
+          return Math.max(0, Math.min(listed.length - 1, row * across + column));
+        },
+        pictureOf: (entry) => ({
+          x: (entry % across) * (screenSize.width / across) + ROW_SIDE,
+          y: Math.floor(entry / across) * trackRowHeight + (trackRowHeight - ROW_COVER) / 2,
+          w: ROW_COVER,
+        }),
+      },
+    };
+  }, [listed, renderItem, screenSize.width, sectionOf, styles, trackRowHeight, tracksColumns]);
+  // The walls those rows pinch out into: the same songs in the same order, as a list's wall is told of them.
+  const trackWall = useMemo<PageWall<EnrichedTrack>>(
+    () => ({
+      items: listed,
+      keyOf: trackKey,
+      titleOf: trackTitle,
+      detailOf: trackArtist,
+      sectionOf,
+      renderCover: trackCover,
+      pictureNow: trackPicture,
+      pictureAsk: askTrackArtwork,
+      sleeveOf: sameTrack,
+      onPress: wallTrackPress,
+      onLongPress: wallTrackLongPress,
+      holdLabel: t.library.trackMenu,
+    }),
+    [listed, sectionOf, t, wallTrackLongPress, wallTrackPress]
+  );
 
 
   /*
@@ -2043,6 +2185,87 @@ export default function LibraryScreen() {
     }, [load, downloadRevision])
   );
 
+  /*
+    What the line saying how much there is offers beside it: the whole
+    library shuffled, or the tapes' marks, settings and more of them. Upright
+    at the end of that line; sideways over the panel of what is playing
+    (`besidePlayer`), the line itself gone (26 Nov, Kayra).
+  */
+  const metaActions = (
+view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
+      <PressList menu={shuffleMenu}>
+        <Pressable
+          android_ripple={pressed}
+          accessibilityRole="button"
+          accessibilityLabel={shuffleWords.spoken}
+          accessibilityHint={t.library.shuffle.note}
+          hitSlop={8}
+          style={styles.shuffleAll}
+          onPress={shuffleAll}>
+          <ShuffleIcon size={15} color={c.accent} />
+          {shuffleWords.shown ? (
+            <Text style={[styles.shuffleAllLabel, styles.shuffleNamed]} numberOfLines={1}>
+              {shuffleWords.shown}
+            </Text>
+          ) : (
+            // As tall as with words, so that the line it is on does not move when they go.
+            <Text style={[styles.shuffleAllLabel, styles.shuffleStrut]} importantForAccessibility="no">
+              {' '}
+            </Text>
+          )}
+        </Pressable>
+      </PressList>
+    ) : view === 'tapes' && note == null && !selecting ? (
+      <View style={styles.tapeActions}>
+        {/* Every place marked in a tape, once there is one. */}
+        {marksMade ? (
+          <Pressable
+            android_ripple={pressed}
+            accessibilityRole="button"
+            accessibilityLabel={t.player.marks.screen}
+            hitSlop={8}
+            style={styles.shuffleAll}
+            onPress={() => setTapeCard('marks')}>
+            <MarksIcon size={16} color={c.accent} />
+          </Pressable>
+        ) : null}
+        {/* The tape settings, the same page as the Settings tab's, as a card. */}
+        <Pressable
+          android_ripple={pressed}
+          accessibilityRole="button"
+          accessibilityLabel={t.library.tapes.settings}
+          hitSlop={8}
+          style={styles.shuffleAll}
+          onPress={() => setTapeCard('settings')}>
+          <SettingsIcon size={16} color={c.accent} />
+        </Pressable>
+        {/* More tapes, fetched, as a card: the page of them is opened only from a search that found none here. */}
+        {tapesFetchable ? (
+          <Pressable
+            android_ripple={pressed}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={styles.shuffleAll}
+            onPress={() => setTapeCard('add')}>
+            <PlusIcon size={15} color={c.accent} />
+            <Text style={styles.shuffleAllLabel}>{t.library.tapes.add}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    ) : note == null && !selecting ? (
+      // Its room kept with nothing to shuffle, unseen, so the line is as tall as ever and the list under it starts in the same place.
+      <View style={[styles.shuffleAll, styles.unseen]} pointerEvents="none" importantForAccessibility="no-hide-descendants">
+        <ShuffleIcon size={15} color={c.accent} />
+        <Text style={styles.shuffleAllLabel}>{t.library.screen.shuffleAll}</Text>
+      </View>
+    ) : null
+  );
+  const besideShown = landscape && tabOpen ? metaActions : null;
+  useEffect(() => {
+    besidePlayer.set(besideShown);
+  }, [besideShown]);
+  useEffect(() => () => besidePlayer.set(null), []);
+
   if (screen.kind === 'loading') {
     return (
       <View style={styles.screen}>
@@ -2127,13 +2350,57 @@ export default function LibraryScreen() {
     trackLook === 'shelves' && !asked && !selecting ? (
       <Shelves tracks={listed} counts={counts} played={played} onPlay={playFrom} onHold={openMenu} ring={ring} />
     ) : null;
+  // What stands over the tracks' rows and scrolls away with them: the shelves, and what a search found besides songs.
+  const tracksHead = (
+    <>
+      {shelves}
+      <View style={tagShuffles.length > 0 || matchedAlbums.length > 0 ? styles.tagActions : null}>
+        {matchedAlbums.map((entry) => (
+          <Pressable
+            accessibilityRole="button"
+            android_ripple={pressed}
+            key={`album:${entry.key}`}
+            style={styles.tagAction}
+            onPress={() =>
+              router.push({ pathname: '/playlist', params: { album: entry.key } })
+            }>
+            <View style={styles.albumActionIcon}>
+              <PlaylistCover tracks={entry.tracks} chosen={null} sleeve={entry.tracks} size={22} />
+            </View>
+            <Text style={styles.tagActionLabel} numberOfLines={1}>
+              {entry.name}
+            </Text>
+            <Text style={styles.tagActionCount}>{t.format.number(entry.tracks.length)}</Text>
+          </Pressable>
+        ))}
+        {tagShuffles.map(({ tag, tracks: tagged }) => (
+          <Pressable
+            accessibilityRole="button"
+            android_ripple={pressed}
+            key={tag}
+            style={styles.tagAction}
+            onPress={() => void start(spreadShuffle(tagged, artistKey), 0)}>
+            <View style={styles.tagActionIcon}>
+              <PlayIcon size={11} color={c.onPrimary} />
+            </View>
+            <Text style={styles.tagActionLabel} numberOfLines={1}>
+              {t.library.screen.shuffleTag(tag)}
+            </Text>
+            <Text style={styles.tagActionCount}>{t.format.number(tagged.length)}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </>
+  );
   const views = (
     <Segmented
       role="tab"
       accessibilityLabel={t.library.screen.viewSwitch}
       // On a row of its own, the views share the width evenly instead of each taking what its word needs.
       layout={stacked ? 'fill' : 'fit'}
-      style={[styles.views, !stacked && viewsWidth ? { width: viewsWidth } : null]}
+      // And past what fits there, run on sideways at their size rather than each word made smaller (24 Nov, Kayra).
+      scrolls={stacked}
+      style={!stacked && viewsWidth ? { width: viewsWidth } : null}
       optionStyle={!stacked && offered.length > 2 ? styles.viewTight : null}
       // Only beside the box is there a width worth knowing: on a row of its
       // own the switch is as wide as the screen and is never moved aside.
@@ -2155,18 +2422,14 @@ export default function LibraryScreen() {
   */
   const canLook = lookable(view) && !selecting;
   const lookButton = offered.some(lookable) ? (
-    <Pressable
-      android_ripple={canLook ? pressed : undefined}
-      accessibilityRole="button"
-      accessibilityLabel={canLook ? `${t.library.screen.view}: ${t.library.screen.looks[lookOf(view)]}` : t.library.screen.view}
-      accessibilityHint={canLook ? t.library.screen.lookSwitch : undefined}
-      accessibilityState={{ disabled: !canLook }}
+    <LabelButton
+      label={t.library.screen.view}
+      spoken={canLook ? `${t.library.screen.view}: ${t.library.screen.looks[lookOf(view)]}` : t.library.screen.view}
+      hint={canLook ? t.library.screen.lookSwitch : undefined}
       disabled={!canLook}
-      style={[styles.sort, styles.lookButton, !canLook && styles.lookOff]}
       onPress={stepLook}>
-      <Text style={styles.sortLabel}>{t.format.upper(t.library.screen.view)}</Text>
       <LookIcon look={canLook ? lookOf(view) : 'list'} size={15} color={c.text} />
-    </Pressable>
+    </LabelButton>
   ) : null;
 
   return (
@@ -2190,13 +2453,12 @@ export default function LibraryScreen() {
         there is no left one: the panel keeps clear of the edge itself.
       */
       /*
-        Nor a top edge upright in a theme of glass, where the top runs on up
-        behind the clock and keeps clear of it itself: see `useLaidOver`.
+        Nor a top edge, upright or sideways: the bar along the top keeps clear
+        of the clock itself, and in a theme of glass runs on up behind it (`TopBar`).
       */
-      edges={landscape ? (sides.right > 0 ? RIGHT_EDGE : NO_EDGES) : top.clock > 0 ? SIDE_EDGES : UPRIGHT_EDGES}>
-      {/* All of the screen the list picker is laid over, when it is. */}
+      edges={landscape ? (sides.right > 0 ? RIGHT_EDGE : NO_EDGES) : SIDE_EDGES}>
       <GlassScene scene={scene}>
-      <Behind veiled={menuVeiled} style={landscape ? styles.sideways : styles.upright}>
+      <View collapsable={false} style={landscape ? styles.sideways : styles.upright}>
         <View
           ref={middle}
           // Asked where it is when a record opens, so it has to be a view of
@@ -2226,98 +2488,20 @@ export default function LibraryScreen() {
           pointerEvents={opened ? 'none' : 'auto'}
           importantForAccessibility={opened ? 'no-hide-descendants' : 'auto'}
           accessibilityElementsHidden={opened != null}>
-      <View
-        style={[
-          styles.header,
-          (racked || landscape) && styles.headerTight,
-          // What the safe area used to do for the whole screen, asked for by
-          // the one part of it that is actually under the clock.
-          landscape && { paddingTop: insets.top + 8 },
-          top.clock > 0 && { paddingTop: top.clock + SPACE.s },
-          over && styles.headerOver,
-          frosted && styles.headerClear,
-        ]}
-        onLayout={over ? measureTop : undefined}>
-        {frosted && target ? <Frost target={target} edge="bottom" /> : null}
-        {switchable && stacked ? (
-          <View style={styles.viewsRow}>
-            <View style={styles.viewsGrow}>{views}</View>
-            {lookButton}
-          </View>
-        ) : null}
-        <View style={styles.headerRow}>
-        {/*
-          Pulled aside while the box is being typed in, and put back when it is
-          let go of. Upright, searching is the one thing on this screen that
-          wants the whole width — a query is longer than anything else typed
-          into a phone — and it is also the one time the switch is certainly
-          not about to be pressed.
-        */}
-        {switchable && !stacked ? (
-          <Animated.View style={[styles.viewsSlot, slot]}>
-            <View style={styles.viewsRow}>
-              {views}
-              {lookButton}
-            </View>
-          </Animated.View>
-        ) : null}
-        <View style={[styles.searchRow, styles.searchGrow]}>
-          <View style={styles.searchGrow}>
-            <SearchField
-              ref={searchBox}
-              value={query}
-              onChangeText={setQuery}
-              onFocus={() => setSearching(true)}
-              onBlur={() => setSearching(false)}
-              placeholder={t.library.screen.searchHints[view]}
-              height={CONTROL_HEIGHT}
-            />
-          </View>
-          {/*
-            What the library is in order of, and the only way to change it.
-
-            A word rather than a glyph. The three orders are not degrees of one
-            thing that an arrow could point along, and an icon that has to be
-            tapped before it means anything is no use to the reader who only
-            wants to know where they are — which is most of the times this is
-            looked at. Stacked over a label, because `Added` on its own reads
-            as a filter, something the list has been reduced to; it is the
-            small grey word above it that makes it an ordering. Stacking is
-            also what fits it into less width than the two laid side by side
-            would need, and the width here belongs to the search box.
-          */}
-          {/* Over the tapes too, which have orders of their own: see `tapes/sort.ts`. */}
-          <Animated.View style={[styles.sortSlot, sortSlot]}>
-            <Pressable
-              android_ripple={pressed}
-              accessibilityRole="button"
-              accessibilityLabel={sortShown.spoken}
-              accessibilityHint={t.library.screen.sortHint}
-              style={styles.sort}
-              onPress={stepSort}>
-              <Text style={styles.sortLabel}>{t.format.upper(t.library.screen.sort)}</Text>
-              <Text style={styles.sortValue} numberOfLines={1}>
-                {sortShown.short}
-              </Text>
-            </Pressable>
-          </Animated.View>
-          <Pressable
-            android_ripple={pressed}
-            accessibilityRole="button"
-            accessibilityLabel={
-              selecting ? t.library.screen.stopSelecting : t.library.screen.selectTracks
-            }
-            accessibilityState={{ selected: selecting }}
-            style={styles.selectButton}
-            onPress={() => {
-              haptic('choices', selecting ? 'toggleOff' : 'toggleOn');
-              if (selecting) stopSelecting();
-              else setSelecting(true);
-            }}>
-            <SelectIcon size={22} color={selecting ? c.accent : c.textMuted} />
-          </Pressable>
-        </View>
-        </View>
+      {/*
+        The bar every tab's own page has along its top (`TopBar`): the views,
+        the search and its buttons, and under them how much there is and what
+        is ticked. Laid tighter over the rack and sideways; the screen keeps
+        its own sides.
+      */}
+      <TopBar
+        bar={bar}
+        tight={racked || landscape}
+        sided={false}
+        onLayout={over ? measureTop : undefined}
+        after={
+          landscape && !selecting && note == null ? undefined : (
+          <>
 
         {/* Directly under the search box, where the run it acts on begins.
             Below that row rather than inside it: it is a second line of
@@ -2449,6 +2633,13 @@ export default function LibraryScreen() {
           </View>
         ) : null}
         {/* Every view says how much it holds, the rack of records too (23 Nov, Kayra). */}
+        {/*
+          Sideways, only while it says something of its own: how much there
+          is and where took a share of the one row of the bar that its
+          controls were short of, and the line's buttons stand over the
+          panel of what is playing instead (`besidePlayer`; 26 Nov, Kayra).
+        */}
+        {landscape && note == null ? null : (
         <View style={styles.meta}>
           <Text style={styles.metaText} numberOfLines={note != null ? 3 : 1}>
             {/* Whatever the list picker last did is said here, since adding
@@ -2472,81 +2663,83 @@ export default function LibraryScreen() {
             the line is saying something else, and this is not what a tap
             there would mean.
           */}
-          {view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
-            <PressList menu={shuffleMenu}>
-              <Pressable
-                android_ripple={pressed}
-                accessibilityRole="button"
-                accessibilityLabel={shuffleWords.spoken}
-                accessibilityHint={t.library.shuffle.note}
-                hitSlop={8}
-                style={styles.shuffleAll}
-                onPress={shuffleAll}>
-                <ShuffleIcon size={15} color={c.accent} />
-                {shuffleWords.shown ? (
-                  <Text style={[styles.shuffleAllLabel, styles.shuffleNamed]} numberOfLines={1}>
-                    {shuffleWords.shown}
-                  </Text>
-                ) : (
-                  // As tall as with words, so that the line it is on does not move when they go.
-                  <Text style={[styles.shuffleAllLabel, styles.shuffleStrut]} importantForAccessibility="no">
-                    {' '}
-                  </Text>
-                )}
-              </Pressable>
-            </PressList>
-          ) : view === 'tapes' && note == null && !selecting ? (
-            <View style={styles.tapeActions}>
-              {/* Every place marked in a tape, once there is one. */}
-              {marksMade ? (
-                <Pressable
-                  android_ripple={pressed}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.player.marks.screen}
-                  hitSlop={8}
-                  style={styles.shuffleAll}
-                  onPress={() => router.push('/marks')}>
-                  <MarksIcon size={16} color={c.accent} />
-                </Pressable>
-              ) : null}
-              {/* The tape settings, the same page as the Settings tab's. */}
-              <Pressable
-                android_ripple={pressed}
-                accessibilityRole="button"
-                accessibilityLabel={t.library.tapes.settings}
-                hitSlop={8}
-                style={styles.shuffleAll}
-                onPress={() => router.push('/settings-tapes')}>
-                <SettingsIcon size={16} color={c.accent} />
-              </Pressable>
-              {/* More tapes, fetched: a screen of their own, opened from here and nowhere else. */}
-              {tapesFetchable ? (
-                <Pressable
-                  android_ripple={pressed}
-                  accessibilityRole="button"
-                  hitSlop={8}
-                  style={styles.shuffleAll}
-                  onPress={() => router.push('/tapes-add')}>
-                  <PlusIcon size={15} color={c.accent} />
-                  <Text style={styles.shuffleAllLabel}>{t.library.tapes.add}</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : note == null && !selecting ? (
-            // Its room kept with nothing to shuffle, unseen, so the line is as tall as ever and the list under it starts in the same place.
-            <View style={[styles.shuffleAll, styles.unseen]} pointerEvents="none" importantForAccessibility="no-hide-descendants">
-              <ShuffleIcon size={15} color={c.accent} />
-              <Text style={styles.shuffleAllLabel}>{t.library.screen.shuffleAll}</Text>
-            </View>
-          ) : null}
+          {landscape ? null : metaActions}
         </View>
+        )}
         {/* The offer to look the files up, a lookup under way, or the one tip:
             for a newcomer, and out of the way while tracks are being chosen. */}
         {/* The music's offer and tip, about songs: not over the tapes, which are not looked up and are not songs. */}
-        {selecting || view === 'tapes' ? null : <LibraryWelcome tracks={music.length} confirmed={screen.confirmed} />}
+        {selecting || view === 'tapes' || landscape ? null : <LibraryWelcome tracks={music.length} confirmed={screen.confirmed} />}
         {/* Downloads that may be the wrong song: beside the copies line, and out of the way in the same way. */}
-        {selecting ? null : <WrongDownloadsLine confirmed={screen.confirmed} />}
-      </View>
+        {selecting || landscape ? null : <WrongDownloadsLine confirmed={screen.confirmed} />}
+          </>
+          )
+        }>
+        {switchable && stacked ? (
+          <View style={styles.viewsRow}>
+            <View style={styles.viewsGrow}>{views}</View>
+            {lookButton}
+          </View>
+        ) : null}
+        <View style={styles.headerRow}>
+        {/*
+          Pulled aside while the box is being typed in, and put back when it is
+          let go of. Upright, searching is the one thing on this screen that
+          wants the whole width — a query is longer than anything else typed
+          into a phone — and it is also the one time the switch is certainly
+          not about to be pressed.
+        */}
+        {switchable && !stacked ? (
+          <Animated.View style={[styles.viewsSlot, slot]}>
+            <View style={styles.viewsRow}>
+              {views}
+              {lookButton}
+            </View>
+          </Animated.View>
+        ) : null}
+        <View style={[styles.searchRow, styles.searchGrow]}>
+          <View style={styles.searchGrow}>
+            <SearchField
+              ref={searchBox}
+              value={query}
+              onChangeText={setQuery}
+              onFocus={() => setSearching(true)}
+              onBlur={() => setSearching(false)}
+              placeholder={t.library.screen.searchHints[view]}
+            />
+          </View>
+          {/*
+            What the library is in order of, and the only way to change it.
+
+            A word rather than a glyph. The three orders are not degrees of one
+            thing that an arrow could point along, and an icon that has to be
+            tapped before it means anything is no use to the reader who only
+            wants to know where they are — which is most of the times this is
+            looked at. Stacked over a label, because `Added` on its own reads
+            as a filter, something the list has been reduced to; it is the
+            small grey word above it that makes it an ordering. Stacking is
+            also what fits it into less width than the two laid side by side
+            would need, and the width here belongs to the search box.
+          */}
+          {/* Over the tapes too, which have orders of their own: see `tapes/sort.ts`. */}
+          <Animated.View style={[styles.sortSlot, sortSlot]}>
+            <LabelButton label={t.library.screen.sort} spoken={sortShown.spoken} hint={t.library.screen.sortHint} onPress={stepSort}>
+              {sortShown.short}
+            </LabelButton>
+          </Animated.View>
+          <ControlIcon
+            icon={(size, ink) => <SelectIcon size={size} color={ink} />}
+            label={selecting ? t.library.screen.stopSelecting : t.library.screen.selectTracks}
+            on={selecting}
+            onPress={() => {
+              haptic('choices', selecting ? 'toggleOff' : 'toggleOn');
+              if (selecting) stopSelecting();
+              else setSelecting(true);
+            }}
+          />
+        </View>
+        </View>
+      </TopBar>
 
       {/*
         What scrolls under the search and the bar of what is playing, which blur
@@ -2659,6 +2852,9 @@ export default function LibraryScreen() {
                 detailOf={kind === 'albums' ? headingBy : undefined}
                 labelOf={wallOf[kind].labelOf}
                 renderCover={headingCover}
+                pictureNow={headingPicture}
+                pictureAsk={headingAsk}
+                markOf={headingMark}
                 sleeveOf={headingSleeve}
                 footer={searchElsewhere}
                 empty={headingsEmpty(kind)}
@@ -2674,15 +2870,45 @@ export default function LibraryScreen() {
           {visited.has('tracks') ? (
             <Curtain shut={view !== 'tracks'} warm={warming('tracks')} style={styles.pane}>
               {/*
-                The list and its wall of covers, pinched between as a gallery
-                is, as for the records, the artists and the folders above;
-                not under the shelves, which are covers enough, and where a
-                wall over them was more muddle than help.
+                Under the shelves, one page that scrolls them and the rows
+                together (`ZoomPage`). Otherwise the list and its wall of
+                covers, pinched between as a gallery is, as for the records,
+                the artists and the folders above.
               */}
+              {trackLook === 'shelves' ? (
+              <View
+                style={styles.listWrapper}
+                ref={dragWrapper}
+                onLayout={onDragLayout}
+                {...dragHandlers}>
+                <ZoomPage
+                  rows={trackRows}
+                  wall={trackWall}
+                  zoom={selecting ? 0 : zooms.tracks}
+                  onZoom={(level) => setZoom('tracks', level)}
+                  enabled={!selecting}
+                  header={tracksHead}
+                  headed={headerHeight}
+                  onHeaded={setHeaderHeight}
+                  footer={searchElsewhere}
+                  empty={tracksEmpty}
+                  top={topRoom}
+                  bottom={under.bottom}
+                  fast={fastTracks}
+                  onScrolled={tracksScrolled}
+                  onLayout={(event) => {
+                    dragWidth(event.nativeEvent.layout.width);
+                    setTracksHeight(event.nativeEvent.layout.height);
+                  }}
+                  startAt={tracksStart.contentOffset}
+                  register={tracksList}
+                />
+              </View>
+              ) : (
               <ZoomStack
-                zoom={selecting || trackLook === 'shelves' ? 0 : zooms.tracks}
+                zoom={selecting ? 0 : zooms.tracks}
                 onZoom={(level) => setZoom('tracks', level)}
-                enabled={!selecting && trackLook !== 'shelves'}
+                enabled={!selecting}
                 listApi={trackListApi}
                 register={(api) => {
                   stacks.current.tracks = api;
@@ -2758,44 +2984,8 @@ export default function LibraryScreen() {
                 // Left to the list to measure, clipping guesses at what is off screen
                 // from the same frames, and guesses wrong in the same way.
                 ListHeaderComponent={
-                  <View onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
-                  {shelves}
-                  <View style={tagShuffles.length > 0 || matchedAlbums.length > 0 ? styles.tagActions : null}>
-                    {matchedAlbums.map((entry) => (
-                      <Pressable
-                        accessibilityRole="button"
-                        android_ripple={pressed}
-                        key={`album:${entry.key}`}
-                        style={styles.tagAction}
-                        onPress={() =>
-                          router.push({ pathname: '/playlist', params: { album: entry.key } })
-                        }>
-                        <View style={styles.albumActionIcon}>
-                          <PlaylistCover tracks={entry.tracks} chosen={null} sleeve={entry.tracks} size={22} />
-                        </View>
-                        <Text style={styles.tagActionLabel} numberOfLines={1}>
-                          {entry.name}
-                        </Text>
-                        <Text style={styles.tagActionCount}>{t.format.number(entry.tracks.length)}</Text>
-                      </Pressable>
-                    ))}
-                    {tagShuffles.map(({ tag, tracks: tagged }) => (
-                      <Pressable
-                        accessibilityRole="button"
-                        android_ripple={pressed}
-                        key={tag}
-                        style={styles.tagAction}
-                        onPress={() => void start(spreadShuffle(tagged, artistKey), 0)}>
-                        <View style={styles.tagActionIcon}>
-                          <PlayIcon size={11} color={c.onPrimary} />
-                        </View>
-                        <Text style={styles.tagActionLabel} numberOfLines={1}>
-                          {t.library.screen.shuffleTag(tag)}
-                        </Text>
-                        <Text style={styles.tagActionCount}>{t.format.number(tagged.length)}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
+                  <View onLayout={(event) => headMeasured(event.nativeEvent.layout.height)}>
+                  {tracksHead}
                   </View>
                 }
                 ListEmptyComponent={tracksEmpty}
@@ -2824,6 +3014,8 @@ export default function LibraryScreen() {
                 detailOf={trackArtist}
                 sectionOf={sectionOf}
                 renderCover={trackCover}
+                pictureNow={trackPicture}
+                pictureAsk={askTrackArtwork}
                 sleeveOf={sameTrack}
                 footer={searchElsewhere}
                 empty={tracksEmpty}
@@ -2833,6 +3025,7 @@ export default function LibraryScreen() {
                 onLongPress={wallTrackLongPress}
                 holdLabel={t.library.trackMenu}
               />
+              )}
             </Curtain>
           ) : null}
           {seenTapes ? (
@@ -2934,7 +3127,7 @@ export default function LibraryScreen() {
           />
         ) : null}
         </View>
-      </Behind>
+      </View>
       </GlassScene>
 
       {actions.element}
@@ -2949,13 +3142,22 @@ export default function LibraryScreen() {
       />
       {/* From the foot of the list the shuffle button opens when held. */}
       <ShuffleSourceSheet visible={choosingShuffle} onClose={() => setChoosingShuffle(false)} />
+      {/* What the tapes view's buttons open, each a card of its own over the tab (`PageCard`, 25 Nov, Kayra). */}
+      <PageCard visible={tapeCard === 'marks'} title={t.player.marks.screen} onClose={closeTapeCard}>
+        <MarksPage />
+      </PageCard>
+      <PageCard visible={tapeCard === 'settings'} title={t.settings.sections.tapes} onClose={closeTapeCard}>
+        <TapeSettings />
+      </PageCard>
+      <PageCard visible={tapeCard === 'add'} title={t.library.tapes.add} onClose={closeTapeCard}>
+        <AddTapesPage />
+      </PageCard>
     </SafeAreaView>
   );
 }
 
 const RIGHT_EDGE = ['right'] as const;
 const NO_EDGES = [] as const;
-const UPRIGHT_EDGES = ['top', 'left', 'right'] as const;
 const SIDE_EDGES = ['left', 'right'] as const;
 
 /**
@@ -3002,17 +3204,13 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   middleKept: { overflow: 'hidden' },
   centered: { alignItems: 'center', justifyContent: 'center', gap: SPACE.l, padding: SPACE.xl },
 
-  header: { paddingHorizontal: SPACE.l, paddingTop: SPACE.s, paddingBottom: SPACE.m, gap: SPACE.m },
   // Each row takes an equal share of the width so the pair lines up.
   columnRow: { gap: SPACE.s },
+  /** A row of several across where the page lays its own rows out, as a list's is: see `trackRows`. */
+  columnsAcross: { flexDirection: 'row' },
   swipeShared: { flex: 1, minWidth: 0 },
   listWrapper: { flex: 1 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
-  headerTight: { paddingBottom: SPACE.s },
-  // Over the list in a theme of glass; nothing at all in any other.
-  headerOver: topGlass(c),
-  /** Its fill left to `Frost`, which draws it over the blur. */
-  headerClear: { backgroundColor: 'transparent' },
   /** Where the lists are: the room under the top, or all of it where the top is laid over them. */
   listArea: { flex: 1 },
   paneShown: { flex: 1 },
@@ -3042,39 +3240,22 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   viewTight: { paddingHorizontal: SPACE.s },
   // The cover stands in for the play button the tag rows carry, so the two
   // kinds of shortcut line up rather than each finding their own left edge.
-  albumActionIcon: { width: 22, height: 22, borderRadius: RADIUS.check, overflow: 'hidden' },
+  albumActionIcon: { width: 22, height: 22, borderRadius: coverAtStep(c.radius, 5), overflow: 'hidden' },
   searchGrow: { flex: 1 },
   // Clips the button on its way out, exactly as the switch's slot does; the
   // button inside keeps the width it was given so that nothing inside it
   // reflows while that is happening.
   sortSlot: { overflow: 'hidden', flexShrink: 0 },
-  sort: {
-    width: SORT_WIDTH,
-    height: CONTROL_HEIGHT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.surface,
-    borderRadius: RADIUS.control,
-    paddingVertical: SPACE.xs,
-    ...outlined(c),
-  },
-  sortLabel: { color: c.textFaint, fontSize: TYPE.label, letterSpacing: 1 },
   // The switch and the button beside it, as tall as each other.
   viewsRow: { flexDirection: 'row', alignItems: 'stretch', gap: SPACE.xs },
   viewsGrow: { flex: 1, minWidth: 0 },
-  // No room of its own above and below: the switch beside it says how tall the two are.
-  lookButton: { gap: 1, paddingVertical: 0 },
-  views: { height: CONTROL_HEIGHT },
-  lookOff: { opacity: 0.35 },
-  sortValue: { color: c.text, fontSize: TYPE.hint, fontWeight: '600' },
-  selectButton: { padding: SPACE.s },
   bulkBar: { gap: SPACE.s, paddingTop: SPACE.xs },
   bulkCount: { color: c.accent, fontSize: TYPE.hint },
   bulkActions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.s },
   bulkDisabled: { opacity: 0.35 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.m },
   metaText: { color: c.textFaint, fontSize: TYPE.hint, flexShrink: 1 },
-  shuffleAll: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, borderRadius: RADIUS.cover, paddingHorizontal: SPACE.xs, paddingVertical: SPACE.xxs },
+  shuffleAll: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, borderRadius: c.radius.check, paddingHorizontal: SPACE.xs, paddingVertical: SPACE.xxs },
   shuffleAllLabel: { color: c.accent, fontSize: TYPE.hint },
   // A list's name can be long; the line it shares has the count of tracks to keep.
   shuffleNamed: { flexShrink: 1, maxWidth: 160 },
@@ -3088,7 +3269,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     alignItems: 'center',
     gap: SPACE.xs,
     backgroundColor: c.surfaceRaised,
-    borderRadius: RADIUS.pill,
+    borderRadius: c.radius.pill,
     paddingVertical: SPACE.s,
     paddingHorizontal: SPACE.m,
     overflow: 'hidden',
@@ -3110,7 +3291,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     alignItems: 'center',
     gap: SPACE.s,
     backgroundColor: c.surface,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     paddingHorizontal: SPACE.m,
     paddingVertical: SPACE.m,
     ...outlined(c),
@@ -3118,7 +3299,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   tagActionIcon: {
     width: 24,
     height: 24,
-    borderRadius: RADIUS.pill,
+    borderRadius: ROUND,
     backgroundColor: c.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -3128,7 +3309,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   elsewhereIcon: {
     width: 24,
     height: 24,
-    borderRadius: RADIUS.pill,
+    borderRadius: ROUND,
     backgroundColor: c.primary,
     alignItems: 'center',
     justifyContent: 'center',

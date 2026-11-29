@@ -1,10 +1,9 @@
-import { useRef, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { use, useCallback, useRef, type ReactNode, type RefObject } from 'react';
+import { ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { NavigationRouteContext } from 'expo-router/build/react-navigation/core';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from './Button';
 import { useInCard } from './CardPages';
-import type { Action } from './FootBar';
 import { FormScroll } from './FormScroll';
 import { usePageSides } from './NowPlayingBar';
 import { FindIn } from './settings/Find';
@@ -99,6 +98,7 @@ export function PageScroll({
   const page = usePageRoom({ edge });
   const room = head == null ? page : { ...page, paddingTop: PAGE.top };
   const scroller = useRef<ScrollView>(null);
+  const kept = useKeptScroll(scroller);
   const inCard = useInCard();
   // In the player's card, the card is the page: what scrolls, on the card's own ground.
   if (inCard) {
@@ -130,6 +130,7 @@ export function PageScroll({
               ref={scroller}
               // A button pressed with the keyboard up, under a field on the page, works at the first touch.
               keyboardShouldPersistTaps="handled"
+              {...kept}
               contentContainerStyle={[styles.content, room]}>
               {children}
             </ScrollView>
@@ -141,29 +142,41 @@ export function PageScroll({
   );
 }
 
-/**
- * The name at the top of a tab's own page, where the page scrolls (Lists,
- * Stats, Settings): one size for all of them (`TYPE.title`), with a line
- * under it, and the things to make or do there as round marks beside it
- * (`Button` [mark]), the first thing to make filled. Settled with Kayra on
- * 19 November 2026. The Library and Search have a bar of their own across
- * the top instead, and no name: the tab bar says where they are.
- */
-export function TabTitle({ title, subtitle, actions = [] }: { title: string; subtitle?: ReactNode; actions?: Action[] }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.tabTitle}>
-      <View style={styles.tabWords}>
-        <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-      </View>
-      {actions.map((action) => (
-        <Button key={action.label} kind={action.kind ?? 'secondary'} {...action} />
-      ))}
-    </View>
+/*
+  Where each page was scrolled to, by its route: what is on a page is made
+  afresh where the theme goes between glass and flat (`Pages`), and made
+  afresh it began at its top, the page jumping away from what had just been
+  tapped (28 Nov, Kayra: choosing a theme in Look & feel). Kept for as long
+  as the route is, which is only ever a handful of numbers.
+*/
+const scrolled = new Map<string, number>();
+
+/** A page's scroller that comes back to where it was when it is made afresh in the same place. */
+function useKeptScroll(scroller: RefObject<ScrollView | null>) {
+  const key = use(NavigationRouteContext)?.key;
+  const back = useRef(false);
+  const onScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (key) scrolled.set(key, event.nativeEvent.contentOffset.y);
+    },
+    [key]
   );
+  // Once what was scrolled past is there again: before, there is nowhere to scroll to.
+  const onContentSizeChange = useCallback(
+    (_wide: number, high: number) => {
+      if (back.current || !key) return;
+      const at = scrolled.get(key);
+      if (at == null || at <= 0) {
+        back.current = true;
+        return;
+      }
+      if (high <= at) return;
+      back.current = true;
+      scroller.current?.scrollTo({ y: at, animated: false });
+    },
+    [key, scroller]
+  );
+  return { onScroll, onContentSizeChange, scrollEventThrottle: 64 };
 }
 
 /** What a page is for, said once at its top, over everything on it. */
@@ -182,9 +195,5 @@ const useStyles = makeStyles((c) =>
     // At least the page's height, so that something alone on it (`ScreenState`) can stand in the middle.
     content: { flexGrow: 1 },
     note: { color: c.textSecondary, fontSize: TYPE.small, lineHeight: LEADING.small, marginBottom: SPACE.m },
-    tabTitle: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s, marginBottom: SPACE.l },
-    tabWords: { flex: 1, minWidth: 0, gap: SPACE.xxs },
-    title: { color: c.text, fontSize: TYPE.title, fontWeight: '700' },
-    subtitle: { color: c.textMuted, fontSize: TYPE.small },
   })
 );

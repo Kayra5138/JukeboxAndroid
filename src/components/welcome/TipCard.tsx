@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { LEADING, SPACE, TYPE, RADIUS } from '../../lib/theme/measures';
+import { LEADING, SPACE, TYPE } from '../../lib/theme/measures';
 
 import { useT } from '../../lib/i18n/index';
 import { barWashOf } from '../../lib/theme/effects';
@@ -49,7 +49,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
       text readable over black or white beneath.
     */
     backgroundColor: glassOf(c) > 0 ? barWashOf(c) : c.surface,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     paddingLeft: SPACE.m,
     paddingRight: SPACE.s,
     paddingVertical: SPACE.s,

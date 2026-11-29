@@ -2,15 +2,16 @@
  * What each theme is called in the picker, by the key its descriptor names.
  * A new theme adds its name here, in every language, and nothing else.
  *
- * The lines ending in `Group` are not themes but the headings the picker puts
- * over them. `effectsNote` is the line under the glass ones' heading: why they cost more
- * than the rest. The two default themes and following the phone come first and
- * go without one.
+ * The lines ending in `Group` are not themes but the shelves they are on in
+ * Look & feel. `effectsNote` is the line under the glass shelves: why they
+ * cost more than the rest. The two plain themes are both "Basic", one on the
+ * light shelf and one on the dark (28 Nov, Kayra); `system` is the word for
+ * following the phone, which is a switch under the shelves and not a theme.
  */
 export const themes = {
   system: 'System',
-  light: 'Light',
-  dark: 'Dark',
+  light: 'Basic',
+  dark: 'Basic',
 
   pastel: 'Sweet pastel',
   sepia: 'Sepia',
@@ -18,6 +19,7 @@ export const themes = {
   mint: 'Mint',
   lavender: 'Lavender',
   peach: 'Peach',
+  coverLight: 'Cover flat',
 
   black: 'Pure black',
   midnight: 'Midnight blue',
@@ -27,7 +29,7 @@ export const themes = {
   plum: 'Plum',
 
   contrast: 'High contrast',
-  cover: 'From the cover',
+  cover: 'Cover flat',
   material: 'System colours',
   custom: 'Custom',
 
@@ -35,12 +37,14 @@ export const themes = {
   frost: 'Frosted glass',
   aero: 'Aero',
   aurora: 'Cover glass',
-  auroraLight: 'Cover glass, light',
-  sundown: 'Sundown glass',
+  auroraLight: 'Cover glass',
+  sundown: 'Sundown',
+  dorfic: 'DORFic',
 
-  lightGroup: 'Light',
-  darkGroup: 'Dark',
-  effectsGroup: 'Glass and gloss',
+  flatLightGroup: 'Flat light',
+  flatDarkGroup: 'Flat dark',
+  glassLightGroup: 'Glass light',
+  glassDarkGroup: 'Glass dark',
   effectsNote: 'Live blur: more work than the flat themes.',
   specialGroup: 'Special',
 };

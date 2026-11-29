@@ -4,22 +4,16 @@ import { Busy } from '../Busy';
 
 import { AlertIcon, CrossIcon, InfoIcon, RefreshIcon, SettingsIcon } from '../Icons';
 import { Button } from '../Button';
+import { ControlIcon, ControlRow, controlFace, usePaneFace } from '../ControlBar';
 import { Pressable } from '../Pressable';
 import { SlideToRefresh } from './SlideToRefresh';
-import { useDiscoverStatus } from './hooks';
+import { useDiscoverIds, useDiscoverStatus } from './hooks';
 import { statusLine, type StatusLine } from './show';
 import { useDiscoverActions } from '../../lib/discover/DiscoverProvider';
 import { useT } from '../../lib/i18n/index';
 import { makeStyles, useColours, usePressed } from '../../lib/theme/index';
-import { ICON, ICON_SMALL, LEADING, SPACE, TYPE } from '../../lib/theme/measures';
-
-/** The two lines of the heading: what this is and the way to the rest, then when it was made and the way to a new one. */
-const TITLE = 44;
-const UPDATED = 44;
-const PADDING = 8;
-
-/** How wide the screen has to be for the two lines of the heading to be one. */
-const ONE_LINE_FROM = 560;
+import { DISABLED, ICON_SMALL, LEADING, SPACE, TYPE } from '../../lib/theme/measures';
+import { useLandscape } from '../../lib/ui/layout';
 
 /**
  * How tall the header is, which the list has to know to say where its rows
@@ -31,35 +25,32 @@ const ONE_LINE_FROM = 560;
  * again, since it is the one part that is a sentence; past that its two
  * lines shorten instead.
  */
-export function discoverHeaderHeight(width: number, fontScale: number, saying: boolean): number {
-  const heading = width >= ONE_LINE_FROM ? TITLE : TITLE + UPDATED;
-  return PADDING + heading + statusHeight(fontScale, saying);
+export function discoverHeaderHeight(fontScale: number, saying: boolean): number {
+  return statusHeight(fontScale, saying);
 }
 
 const statusHeight = (fontScale: number, saying: boolean) =>
   saying ? Math.round(12 + 34 * Math.min(Math.max(fontScale, 1), 1.5)) : 0;
 
 /**
- * What stands over the list: what it is, when it was made, the three things
- * that can be asked of it, and one line for whatever it is doing.
- *
- * That line is there only while it says something. Kept empty the rest of
- * the time, so that the list never moved under the finger as a status came
- * and went, it was a band of nothing between the heading and the songs for
- * most of the time the screen was open; the list now moves down a line when
- * there is something to say, which is mostly as a new one is begun.
- *
- * It listens for the list's state and nothing else, and is not the list's
- * parent, so a status changing draws this again and no row.
+ * Discover's row on the bar along the top of Search, held there while the
+ * list scrolls under it: when the list was made, the way to a new one, and
+ * the two signs for what Discover is and its settings, each opening a card
+ * over the list (24 Nov, Kayra). Its name over the list went with it: the
+ * tab says what this is.
  */
-export function DiscoverHeader({ onAbout, onSettings, hasList }: { onAbout: () => void; onSettings: () => void; hasList: boolean }) {
+export function DiscoverBar({ onAbout, onSettings }: { onAbout: () => void; onSettings: () => void }) {
   const status = useDiscoverStatus();
+  const hasList = useDiscoverIds().length > 0;
   const { refresh } = useDiscoverActions();
-  const { width, fontScale } = useWindowDimensions();
   const t = useT();
+  const c = useColours();
   const styles = useStyles();
+  // On the top bar's pane, a light fill and no edge of its own (`OnPane`).
+  const pane = usePaneFace();
+  const pressed = usePressed();
   const said = t.discover;
-  const oneLine = width >= ONE_LINE_FROM;
+  const landscape = useLandscape();
   const building = status.building !== null;
   /*
     While a new list is being got ready the track is not to be slid: what
@@ -69,84 +60,91 @@ export function DiscoverHeader({ onAbout, onSettings, hasList }: { onAbout: () =
   */
   const preparing = status.preparing !== null;
   const showable = (status.preparing?.ready ?? 0) > 0;
-  const line = statusLine(status);
   const updated = status.updatedAt
-    ? said.panel.updated(t.format.date(new Date(status.updatedAt)))
+    ? said.panel.updated(t.format.dateTime(new Date(status.updatedAt)))
     : said.header.notYet;
 
-  // Round marks, as the tabs' titles have them (`TabTitle`).
-  const about = (
-    <Button kind="secondary" label={said.header.about} mark={(ink) => <InfoIcon size={ICON} color={ink} />} onPress={onAbout} />
-  );
-  const settings = (
-    <Button kind="secondary" label={said.header.settings} mark={(ink) => <SettingsIcon size={ICON} color={ink} />} onPress={onSettings} />
-  );
-  /*
-    A button that looks like one. It was the word "Refresh" in the corner,
-    which is how a link is drawn, for the one thing on the screen that sets
-    half a minute of work going.
-
-    Only while there is no list to lose. With one, a touch that was a slip
-    took the whole of it away: a new one then comes by sliding a knob along
-    a track where the button was (`SlideToRefresh`).
-  */
-  const again = hasList ? (
+  const refreshing = hasList ? (
     <SlideToRefresh
       onRefresh={refresh}
       disabled={building || (preparing && !showable)}
       ready={preparing && showable ? said.status.showNow : null}
-      style={oneLine ? styles.slideBeside : styles.slide}
     />
   ) : (
-    <Button
-      kind="secondary"
-      size="small"
-      shape="pill"
-      label={said.panel.refresh}
-      icon={<RefreshIcon size={ICON_SMALL} />}
-      busy={building}
+    <Pressable
+      android_ripple={pressed}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: building, busy: building }}
       disabled={building}
-      onPress={refresh}
-      style={styles.refresh}
-    />
+      style={[styles.refresh, pane?.face, building && styles.off]}
+      onPress={refresh}>
+      {building ? <Busy size={ICON_SMALL} color={c.textMuted} /> : <RefreshIcon size={ICON_SMALL} color={c.text} />}
+      <Text style={styles.refreshLabel} numberOfLines={1}>
+        {said.panel.refresh}
+      </Text>
+    </Pressable>
   );
-
+  const about = <ControlIcon icon={(size, ink) => <InfoIcon size={size} color={ink} />} label={said.header.about} onPress={onAbout} />;
+  const settings = <ControlIcon icon={(size, ink) => <SettingsIcon size={size} color={ink} />} label={said.header.settings} onPress={onSettings} />;
+  if (landscape) {
+    /*
+      Sideways one row, as tall as every other share of the bar's one row:
+      the track and its two signs, without the line of when the list was
+      made, which as a second row made the whole bar twice as tall (27 Nov,
+      Kayra). What the list is says when it was made.
+    */
+    return (
+      <ControlRow>
+        <View style={styles.grow}>{refreshing}</View>
+        {about}
+        {settings}
+      </ControlRow>
+    );
+  }
   return (
-    <View style={styles.header}>
-      {oneLine ? (
-        <View style={styles.titleRow}>
-          <View style={styles.names}>
-            <Text accessibilityRole="header" style={styles.heading} numberOfLines={1} maxFontSizeMultiplier={1.4}>
-              {said.panel.heading}
-            </Text>
-            <Text style={styles.updated} numberOfLines={1} maxFontSizeMultiplier={1.4}>
-              {updated}
-            </Text>
-          </View>
-          {about}
-          {settings}
-          {again}
-        </View>
-      ) : (
-        <>
-          <View style={styles.titleRow}>
-            <Text accessibilityRole="header" style={[styles.heading, styles.grow]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
-              {said.panel.heading}
-            </Text>
-            {about}
-            {settings}
-          </View>
-          <View style={styles.updatedRow}>
-            <Text style={[styles.updated, hasList ? styles.shrink : styles.grow]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
-              {updated}
-            </Text>
-            {again}
-          </View>
-        </>
-      )}
-      <View style={[styles.status, { height: statusHeight(fontScale, line.kind !== 'none') }]}>
-        <Status line={line} />
-      </View>
+    <>
+      {/*
+        A button that looks like one, only while there is no list to lose.
+        With one, a touch that was a slip took the whole of it away: a new one
+        then comes by sliding a knob along a track (`SlideToRefresh`). Either
+        the width of the bar, in a row of its own, so that what it says is
+        never cut short in any language; over the line of when the list was
+        made, the bar's first row under the switch of screens (24 Nov, Kayra).
+      */}
+      {refreshing}
+      <ControlRow>
+        {/* Whole, on one line, with the hour: not broken after the day as it was beside the track (24 Nov, Kayra). */}
+        <Text style={styles.updated} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+          {updated}
+        </Text>
+        {about}
+        {settings}
+      </ControlRow>
+    </>
+  );
+}
+
+/**
+ * What stands over the list: one line for whatever it is doing, there only
+ * while it says something.
+ *
+ * Kept empty the rest of the time, so that the list never moved under the
+ * finger as a status came and went, it was a band of nothing between the
+ * heading and the songs for most of the time the screen was open; the list
+ * now moves down a line when there is something to say, which is mostly as
+ * a new one is begun.
+ *
+ * It listens for the list's state and nothing else, and is not the list's
+ * parent, so a status changing draws this again and no row.
+ */
+export function DiscoverHeader() {
+  const status = useDiscoverStatus();
+  const { fontScale } = useWindowDimensions();
+  const styles = useStyles();
+  const line = statusLine(status);
+  return (
+    <View style={[styles.status, { height: statusHeight(fontScale, line.kind !== 'none') }]}>
+      <Status line={line} />
     </View>
   );
 }
@@ -216,21 +214,15 @@ function Status({ line }: { line: StatusLine }) {
 const DISMISS_SLOP = { top: 10, bottom: 10, left: 8, right: 12 };
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  header: { paddingTop: PADDING, paddingHorizontal: SPACE.l },
-  titleRow: { height: TITLE, flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
-  updatedRow: { height: UPDATED, flexDirection: 'row', alignItems: 'center', gap: SPACE.m },
-  names: { flex: 1, minWidth: 0, gap: 1, marginRight: SPACE.s },
+  // Sideways, the track: what the two signs beside it leave.
   grow: { flex: 1, minWidth: 0 },
-  // The date as long as it is, beside the track, which has what is left.
-  shrink: { flexShrink: 1, minWidth: 0 },
-  heading: { color: c.text, fontSize: TYPE.heading, fontWeight: '600' },
-  updated: { color: c.textMuted, fontSize: TYPE.hint },
-  refresh: { marginLeft: SPACE.xs },
-  // The track on the right of the line it is in, taking what the date leaves, up to a width that reads as a control.
-  slide: { flexGrow: 1, minWidth: 150, maxWidth: 240, marginLeft: 'auto' },
-  slideBeside: { width: 220, marginLeft: SPACE.xs },
+  updated: { flex: 1, minWidth: 0, color: c.textMuted, fontSize: TYPE.hint },
+  // The face every control on the bar has (`controlFace`), with what it does in the middle of it.
+  refresh: { ...controlFace(c), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.s },
+  refreshLabel: { color: c.text, fontSize: TYPE.small, fontWeight: '600' },
+  off: { opacity: DISABLED },
 
-  status: { justifyContent: 'center' },
+  status: { justifyContent: 'center', paddingHorizontal: SPACE.l },
   statusColumn: { gap: SPACE.xs },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s },
   statusText: { flex: 1, minWidth: 0, color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.hint },

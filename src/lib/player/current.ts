@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import type { Track } from '../types.ts';
 import { createStore } from '../ui/store.ts';
+import { isDealt, startsWith } from './dealt.ts';
 
 /*
   What is in the player, outside its state, for a screen too large to be drawn
@@ -78,4 +79,77 @@ export function useSpeed(): number {
 
 export function usePitch(): number {
   return useSyncExternalStore(playbackPitch.subscribe, playbackPitch.get);
+}
+
+/** Whether anything is playing: for what moves only while it does (`PlayingMark`). */
+export function useSomethingPlaying(): boolean {
+  return useSyncExternalStore(playingTrack.subscribe, () => playingTrack.get() != null);
+}
+
+/*
+  Asked by every record's buttons on the screen at each drawing: worked out
+  once for each queue and record, and kept while both stand.
+*/
+const dealtCache = new WeakMap<readonly Track[], WeakMap<readonly { id: string }[], boolean>>();
+
+/** Whether [tracks] are what is playing shuffled (`isDealt`): for their shuffle button, lit while they are. */
+export function useDealt(tracks: readonly { id: string }[]): boolean {
+  return useSyncExternalStore(queueNow.subscribe, () => {
+    const queue = queueNow.get();
+    let byTracks = dealtCache.get(queue);
+    if (!byTracks) {
+      byTracks = new WeakMap();
+      dealtCache.set(queue, byTracks);
+    }
+    let dealt = byTracks.get(tracks);
+    if (dealt === undefined) {
+      dealt = isDealt(queue, tracks);
+      byTracks.set(tracks, dealt);
+    }
+    return dealt;
+  });
+}
+
+/**
+ * What a play button last started (`PlayButtons` [from]): the name it gave
+ * and the tracks it played, as they were at the press. A shelf's tracks
+ * change under it as it plays -- a song never played is played, and leaves
+ * the shelf of those -- and the shelf is still what is playing.
+ */
+export const startedFrom = createStore<{ from: string; ids: ReadonlySet<string> } | null>(null);
+
+const watchPlaying = (listener: () => void) => {
+  const stops = [currentTrack.subscribe(listener), queueNow.subscribe(listener), startedFrom.subscribe(listener)];
+  return () => stops.forEach((stop) => stop());
+};
+
+/** The ids of [tracks] as a set, kept while the list stands. */
+const idSets = new WeakMap<readonly { id: string }[], ReadonlySet<string>>();
+function idsOf(tracks: readonly { id: string }[]): ReadonlySet<string> {
+  let ids = idSets.get(tracks);
+  if (!ids) {
+    ids = new Set(tracks.map((track) => track.id));
+    idSets.set(tracks, ids);
+  }
+  return ids;
+}
+
+/**
+ * Whether what is in the player was started from [tracks] and is one of
+ * them: a shelf's, a record's or a list's play button showing pause only
+ * for its own, not for every song of its that is playing from elsewhere (27
+ * Nov, Kayra). Started by a button that names itself [from], as that button
+ * last played them; otherwise as the queue begins (`startsWith`), which is
+ * how a song tapped on a record's own page plays the record.
+ */
+export function usePlayingFrom(tracks: readonly { id: string }[], from?: string): boolean {
+  return useSyncExternalStore(watchPlaying, () => {
+    const id = currentTrack.get();
+    if (id == null) return false;
+    const queue = queueNow.get();
+    const started = startedFrom.get();
+    if (from != null && started?.from === from) return started.ids.has(id) && startsWith(queue, started.ids);
+    const ids = idsOf(tracks);
+    return ids.has(id) && startsWith(queue, ids);
+  });
 }

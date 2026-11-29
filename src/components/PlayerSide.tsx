@@ -5,7 +5,7 @@ import { Busy } from './Busy';
 import { TickIcon } from './Icons';
 import { Pressable } from './Pressable';
 import { makeStyles, outlined, useColours, usePressed } from '../lib/theme/index';
-import { RADIUS, TOUCH } from '../lib/theme/measures';
+import { TOUCH, ROUND } from '../lib/theme/measures';
 
 /*
   Keep and let go, at the two ends of the song's name in the player, for a
@@ -73,8 +73,8 @@ const SMALL = Math.round(TOUCH.normal * 0.9);
 
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
-    normal: { width: TOUCH.normal, height: TOUCH.normal, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' },
-    small: { width: SMALL, height: SMALL, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' },
+    normal: { width: TOUCH.normal, height: TOUCH.normal, borderRadius: ROUND, alignItems: 'center', justifyContent: 'center' },
+    small: { width: SMALL, height: SMALL, borderRadius: ROUND, alignItems: 'center', justifyContent: 'center' },
     button: { backgroundColor: c.surfaceRaised, ...outlined(c) },
   })
 );

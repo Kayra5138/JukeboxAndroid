@@ -20,7 +20,7 @@ import type { Theme } from '../tokens.ts';
 export const sepia: Theme = {
   id: 'sepia',
   nameKey: 'sepia',
-  group: 'light',
+  group: 'flatLight',
   base: 'light',
   colours: {
     bg: '#f1e6d2',

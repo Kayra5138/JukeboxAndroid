@@ -1,4 +1,4 @@
-import { memo, startTransition, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { Fragment, memo, startTransition, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { SPACE, TYPE } from '../../lib/theme/measures';
 import { Animated as Native, Dimensions, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -9,8 +9,11 @@ import { FastScroller, useFastScroll } from '../FastScroller';
 import { WALL_COLUMNS } from './shared';
 import { CLIP_SUBVIEWS, ROWS_KEPT } from '../../lib/ui/lists';
 import { backToTop } from '../../lib/ui/tabReselect';
+import { wallCellAt, wallMeasure, wallRows, WALL_GAP, WALL_PAD, type WallMeasure, type WallRow } from '../../lib/ui/wall';
 import type { EnrichedTrack } from '../../lib/media/merge';
-import { makeStyles } from '../../lib/theme/index';
+import { makeStyles, SquareCovers } from '../../lib/theme/index';
+import { CoverRow } from './CoverRow';
+import { haptic } from '../../lib/ui/haptics';
 import { useScreenReader } from '../../lib/ui/screenReader';
 
 /**
@@ -23,16 +26,10 @@ import { useScreenReader } from '../../lib/ui/screenReader';
  * Any list's: songs, records, artists, folders. A touch does what a touch on
  * the row does, and a long press what holding the row does.
  */
-type Row<T> =
-  | { kind: 'head'; key: string; label: string }
-  | { kind: 'row'; key: string; label: string; cells: { item: T; at: number }[] };
+type Row<T> = WallRow<T>;
 
-const PAD = 12;
-const GAP = 6;
-/** Between the covers of the walls of thirteen and twenty-one, where six would be half a cover. */
-const NARROW_GAP = 2;
-/** From how many to a row the covers are too small to be pressed one by one: the row is pressed, and where. */
-const DENSE = 13;
+const PAD = WALL_PAD;
+const GAP = WALL_GAP;
 
 type GridProps<T> = {
   items: readonly T[];
@@ -44,6 +41,15 @@ type GridProps<T> = {
   /** What the fast scroller says of an entry, and where in the list it is, where there are no headings to say it. */
   labelOf?: (item: T, at: number) => string;
   renderCover: (item: T, size: number) => ReactNode;
+  /**
+   * Where an entry's picture is, as far as it is known now, for a close wall to draw its rows as one each
+   * (`CoverRow`); without it a close wall's covers are drawn by [renderCover] one by one.
+   */
+  pictureNow?: (item: T, size: number) => string | null;
+  /** Sets finding an entry's picture going, where [pictureNow] does not know it yet. */
+  pictureAsk?: (item: T) => void;
+  /** Drawn over an entry's picture in a close wall drawn as one (`CoverRow`), [left] and [top] where the picture is in its row. */
+  markOf?: (item: T, size: number, left: number, top: number) => ReactNode;
   /** A song whose cover stands for the entry, in the fast scroller's bubble. */
   sleeveOf?: (item: T) => EnrichedTrack | null | undefined;
   header?: ReactElement | null;
@@ -310,6 +316,8 @@ export function ZoomStack<T>({
     register?.({ toTop: () => (zoom > 0 ? (askersOf(token)[zoom]?.toTop?.() ?? false) : false) });
   });
   const arrive = (level: number) => {
+    // A step of the pinch, felt as a slider's stop is (28 Nov).
+    haptic('notches', 'tick');
     toldOf.set(token, level);
     onZoom(level);
   };
@@ -484,6 +492,9 @@ function GridLevelOf<T>({
   sectionOf,
   labelOf,
   renderCover,
+  pictureNow,
+  pictureAsk,
+  markOf,
   sleeveOf,
   header: givenHeader,
   footer,
@@ -526,53 +537,13 @@ function GridLevelOf<T>({
     )
   ) : null;
   const fast = useFastScroll();
-  const named = columns <= 3;
+  const { rows, rowOf } = useMemo(() => wallRows(items, columns, sectionOf, labelOf), [columns, items, labelOf, sectionOf]);
 
-  const { rows, rowOf } = useMemo(() => {
-    const out: Row<T>[] = [];
-    // Which row each entry is in, by its place in the list.
-    const where: number[] = [];
-    let section: string | null = null;
-    let cells: { item: T; at: number }[] = [];
-    const flush = () => {
-      const first = cells[0];
-      if (first) {
-        for (const one of cells) where[one.at] = out.length;
-        out.push({ kind: 'row', key: `r${first.at}`, label: section ?? labelOf?.(first.item, first.at) ?? '', cells });
-      }
-      cells = [];
-    };
-    items.forEach((item, at) => {
-      if (sectionOf) {
-        const here = sectionOf(item);
-        if (here !== section) {
-          flush();
-          section = here;
-          out.push({ kind: 'head', key: `h${at}`, label: here });
-        }
-      }
-      cells.push({ item, at });
-      if (cells.length === columns) flush();
-    });
-    flush();
-    return { rows: out, rowOf: where };
-  }, [columns, items, labelOf, sectionOf]);
-
-  /*
-    Not with a screen reader on: a row that is one press, the cover picked
-    by where across it the finger lands, is no cover at all to a reader,
-    which presses the middle of what it has chosen. Each cover its own, then,
-    small as they are.
-  */
+  // Each cover its own with a screen reader on, small as they are: see `wallMeasure`.
   const reader = useScreenReader();
-  const dense = columns >= DENSE && !reader;
-  const gap = dense ? NARROW_GAP : GAP;
-  const cell = width > 0 ? (width - PAD * 2 - gap * (columns - 1)) / columns : 0;
-  // The names under each cover as tall as the phone's size of type makes them: kept at the size for the usual one, larger names ran into the row below.
   const { fontScale } = useWindowDimensions();
-  const lines = Math.min(fontScale, 2);
-  const rowHeight = cell + (named ? Math.ceil((detailOf ? 40 : 24) * lines) : gap);
-  const headHeight = columns >= 8 ? 34 : 42;
+  const measure = useMemo(() => wallMeasure(columns, width, fontScale, detailOf != null, reader), [columns, detailOf, fontScale, reader, width]);
+  const { dense, gap, cell, rowHeight, headHeight } = measure;
   // The header's height where there is one (not once something is searched, which takes the shelves away).
   const headed = givenHeader ? headerSpace : 0;
   const offsets = useMemo(() => {
@@ -600,7 +571,7 @@ function GridLevelOf<T>({
   const rowAt = (offset: number) => rowAtContent(offset + top);
 
   /** Which cover of a row a point across it is on. */
-  const cellAt = (x: number) => Math.max(0, Math.min(columns - 1, Math.floor((x - PAD) / Math.max(1, cell + gap))));
+  const cellAt = (x: number) => wallCellAt(measure, x);
 
   const api: LevelApi = {
     entryAt: (x, y) => {
@@ -674,79 +645,22 @@ function GridLevelOf<T>({
           onLayout={fast.onLayout}
           onContentSizeChange={fast.onContentSizeChange}
           scrollEventThrottle={16}
-          renderItem={({ item: row }) =>
-            row.kind === 'head' ? (
-              <View style={[styles.head, { height: headHeight }]}>
-                <Text style={[styles.headText, columns >= 8 && styles.headSmall]}>{row.label}</Text>
-              </View>
-            ) : dense ? (
-              /*
-                Hundreds of covers to a screen: one press for the row, and
-                the cover where it was, and no more to each cover than its
-                picture.
-              */
-              <Pressable
-                style={[styles.row, { height: rowHeight, gap }]}
-                onPress={(event) => {
-                  const one = row.cells[cellAt(event.nativeEvent.locationX)];
-                  if (one) onPress(one.item, one.at);
-                }}
-                onLongPress={
-                  onLongPress
-                    ? (event) => {
-                        const one = row.cells[cellAt(event.nativeEvent.locationX)];
-                        if (one) onLongPress(one.item, one.at);
-                      }
-                    : undefined
-                }>
-                {row.cells.map(({ item }) => (
-                  /*
-                    Nothing in a cover for a finger to land on: where it is
-                    across the row is read against the row, and a touch that
-                    landed in a cover was told where it was in that cover,
-                    which was always somewhere in the row's first.
-                  */
-                  <View key={keyOf(item)} style={{ width: cell }} pointerEvents="none">
-                    {renderCover(item, cell)}
-                  </View>
-                ))}
-              </Pressable>
-            ) : (
-              <View style={[styles.row, { height: rowHeight }]}>
-                {row.cells.map(({ item, at }) => (
-                  <Pressable
-                    key={keyOf(item)}
-                    style={({ pressed }) => [{ width: cell }, pressed && styles.pressed]}
-                    accessibilityRole="button"
-                    // Named even where the wall is too close for names under the covers.
-                    accessibilityLabel={[titleOf(item), detailOf?.(item)].filter(Boolean).join(', ')}
-                    accessibilityActions={onLongPress && holdLabel ? [{ name: 'longpress', label: holdLabel }] : undefined}
-                    onAccessibilityAction={
-                      onLongPress &&
-                      ((event) => {
-                        if (event.nativeEvent.actionName === 'longpress') onLongPress(item, at);
-                      })
-                    }
-                    onPress={() => onPress(item, at)}
-                    onLongPress={onLongPress ? () => onLongPress(item, at) : undefined}>
-                    {renderCover(item, cell)}
-                    {named ? (
-                      <>
-                        <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={2}>
-                          {titleOf(item)}
-                        </Text>
-                        {detailOf ? (
-                          <Text style={styles.detail} numberOfLines={1} maxFontSizeMultiplier={2}>
-                            {detailOf(item) ?? ''}
-                          </Text>
-                        ) : null}
-                      </>
-                    ) : null}
-                  </Pressable>
-                ))}
-              </View>
-            )
-          }
+          renderItem={({ item: row }) => (
+            <WallLine
+              row={row}
+              measure={measure}
+              keyOf={keyOf}
+              titleOf={titleOf}
+              detailOf={detailOf}
+              renderCover={renderCover}
+              pictureNow={pictureNow}
+              pictureAsk={pictureAsk}
+              markOf={markOf}
+              onPress={onPress}
+              onLongPress={onLongPress}
+              holdLabel={holdLabel}
+            />
+          )}
         />
       ) : null}
       {shown ? (
@@ -772,6 +686,132 @@ function GridLevelOf<T>({
     </View>
   );
 }
+
+/**
+ * One row of a wall, a heading or covers side by side, as [measure] has
+ * them: the same wherever a wall is drawn, in a list of its own here or
+ * under the shelves (`ZoomPage`).
+ */
+function WallLineOf<T>({
+  row,
+  measure,
+  keyOf,
+  titleOf,
+  detailOf,
+  renderCover,
+  pictureNow,
+  pictureAsk,
+  markOf,
+  onPress,
+  onLongPress,
+  holdLabel,
+}: Pick<GridProps<T>, 'keyOf' | 'titleOf' | 'detailOf' | 'renderCover' | 'pictureNow' | 'pictureAsk' | 'markOf' | 'onPress' | 'onLongPress' | 'holdLabel'> & {
+  row: WallRow<T>;
+  measure: WallMeasure;
+}) {
+  const styles = useStyles();
+  const { columns, named, dense, gap, cell, rowHeight, headHeight } = measure;
+  return row.kind === 'head' ? (
+    <View style={[styles.head, { height: headHeight }]}>
+      <Text style={[styles.headText, columns >= 8 && styles.headSmall]}>{row.label}</Text>
+    </View>
+  ) : dense ? (
+    /*
+      Hundreds of covers to a screen: one press for the row, and
+      the cover where it was, and no more to each cover than its
+      picture.
+    */
+    <Pressable
+      style={[styles.row, { height: rowHeight, gap }]}
+      onPress={(event) => {
+        const one = row.cells[wallCellAt(measure, event.nativeEvent.locationX)];
+        if (one) onPress(one.item, one.at);
+      }}
+      onLongPress={
+        onLongPress
+          ? (event) => {
+              const one = row.cells[wallCellAt(measure, event.nativeEvent.locationX)];
+              if (!one) return;
+              // Felt as a hold is everywhere (28 Nov): the walls' covers were held in silence.
+              haptic('holds', 'hold');
+              onLongPress(one.item, one.at);
+            }
+          : undefined
+      }>
+      {pictureNow ? (
+        <>
+        <CoverRow
+          coversOf={() => row.cells.map(({ item }) => pictureNow(item, cell))}
+          ask={pictureAsk ? () => row.cells.forEach(({ item }) => pictureAsk(item)) : undefined}
+          cell={cell}
+          gap={gap}
+          pad={PAD}
+        />
+        {markOf ? row.cells.map(({ item }, index) => <Fragment key={keyOf(item)}>{markOf(item, cell, PAD + index * (cell + gap), (rowHeight - cell) / 2)}</Fragment>) : null}
+        </>
+      ) : (
+      /* Square, however round covers are elsewhere: a rounded corner on each of hundreds was a third of the frames missed (`withSquareCovers`). */
+      <SquareCovers>
+        {row.cells.map(({ item }) => (
+          /*
+            Nothing in a cover for a finger to land on: where it is
+            across the row is read against the row, and a touch that
+            landed in a cover was told where it was in that cover,
+            which was always somewhere in the row's first.
+          */
+          <View key={keyOf(item)} style={{ width: cell }} pointerEvents="none">
+            {renderCover(item, cell)}
+          </View>
+        ))}
+      </SquareCovers>
+      )}
+    </Pressable>
+  ) : (
+    <View style={[styles.row, { height: rowHeight }]}>
+      {row.cells.map(({ item, at }) => (
+        <Pressable
+          key={keyOf(item)}
+          style={({ pressed }) => [{ width: cell }, pressed && styles.pressed]}
+          accessibilityRole="button"
+          // Named even where the wall is too close for names under the covers.
+          accessibilityLabel={[titleOf(item), detailOf?.(item)].filter(Boolean).join(', ')}
+          accessibilityActions={onLongPress && holdLabel ? [{ name: 'longpress', label: holdLabel }] : undefined}
+          onAccessibilityAction={
+            onLongPress &&
+            ((event) => {
+              if (event.nativeEvent.actionName === 'longpress') onLongPress(item, at);
+            })
+          }
+          onPress={() => onPress(item, at)}
+          onLongPress={
+            onLongPress
+              ? () => {
+                  haptic('holds', 'hold');
+                  onLongPress(item, at);
+                }
+              : undefined
+          }>
+          {renderCover(item, cell)}
+          {named ? (
+            <>
+              <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={2}>
+                {titleOf(item)}
+              </Text>
+              {detailOf ? (
+                <Text style={styles.detail} numberOfLines={1} maxFontSizeMultiplier={2}>
+                  {detailOf(item) ?? ''}
+                </Text>
+              ) : null}
+            </>
+          ) : null}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** Drawn again only for another row or another way of drawing one. */
+export const WallLine = memo(WallLineOf) as typeof WallLineOf;
 
 /*
   A list whose scrolling the scroll bar follows natively (see `FastScroll`):

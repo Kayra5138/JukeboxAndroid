@@ -1,9 +1,9 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { requireNativeViewManager } from 'expo-modules-core';
-import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 
 import { withAlpha } from './colour.ts';
-import { effectsOf, veilOf } from './effects.ts';
+import { veilOf } from './effects.ts';
 import { useColours } from './index';
 import type { Palette } from './tokens.ts';
 import { createStore } from '../ui/store.ts';
@@ -165,13 +165,11 @@ export function Behind({
   const c = useColours();
   /*
     Held still, not out of focus, which is a whole screen blurred again at
-    every frame anything under it moves: covered instead by a scrim thick
-    enough that what is under it is a shape and not something to read, as
-    on a phone that cannot blur (`scrimOf`).
+    every frame anything under it moves; nor covered by a tint any more
+    (`scrimOf`).
   */
   const still = useMotionReduced();
   const radius = veiled && CAN_BLUR && !still ? veilOf(c) : 0;
-  const covered = veiled && still && veilOf(c) > 0;
   useEffect(() => {
     if (!veiled) return;
     laidOver.set(laidOver.get() + 1);
@@ -195,7 +193,6 @@ export function Behind({
   return (
     <Veiled blur={radius} style={style} importantForAccessibility={veiled ? 'no-hide-descendants' : 'auto'}>
       {children}
-      {covered ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: thickScrimOf(c) }]} /> : null}
     </Veiled>
   );
 }
@@ -211,40 +208,18 @@ export function WindowBehind({ children }: { children: ReactNode }) {
 }
 
 
-const SCRIMS = new WeakMap<Palette, string>();
-const THICK = new WeakMap<Palette, string>();
-
-/** Over a screen a sheet lies over while the decoration is held still, under the sheet's own scrim: the two together as thick as `scrimOf` makes one where there is no blur. */
-function thickScrimOf(c: Palette): string {
-  let made = THICK.get(c);
-  if (!made) {
-    made = `${withAlpha(c.scrim, 1).slice(0, 7)}b0`;
-    THICK.set(c, made);
-  }
-  return made;
-}
-
 /**
- * The colour drawn over the screen behind a sheet: `c.scrim`, nearly always.
+ * The colour drawn over the screen behind a sheet or a card: none at all
+ * (26 Nov, Kayra). The screen behind is out of focus where the phone can
+ * blur (`Behind`), and the card stands on it by its own edge; a tint over it,
+ * laid over the pages but not the floating bars, drew a box round the bars
+ * that matched neither. What is behind is still the card's to close it with
+ * a touch, only no longer coloured.
  *
  *     backdrop: { flex: 1, backgroundColor: scrimOf(c) },
- *
- * A glass theme's scrim is thin, because the blur under it is what sets the
- * sheet apart and a thick one would hide the very thing that makes it glass.
- * On a phone that cannot blur there is nothing under it but the screen as it
- * was, sharp, showing through a sheet that is itself half clear; so there
- * the scrim is thickened until what is behind is a shape and no longer
- * something to read.
  */
-export function scrimOf(c: Palette): string {
-  if (CAN_BLUR || !effectsOf(c)?.veil) return c.scrim;
-  let made = SCRIMS.get(c);
-  if (!made) {
-    // Its own colour at most of its strength, whatever strength it was written at.
-    made = `${withAlpha(c.scrim, 1).slice(0, 7)}e0`;
-    SCRIMS.set(c, made);
-  }
-  return made;
+export function scrimOf(_c: Palette): string {
+  return 'transparent';
 }
 
 const styles = StyleSheet.create({ fill: { flex: 1 } });

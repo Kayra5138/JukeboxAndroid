@@ -1,5 +1,5 @@
 import { db, readSetting, writeSettingOrThrow } from './index';
-import { createPlaylist, playlist, playlistTrackIds } from './playlists';
+import { createPlaylist, playlist, playlistTrackIds, setListOrigin } from './playlists';
 import { reconcilePlaylist, type ImportedItem } from '../youtube/playlistSync';
 import type { DownloadJob, YouTubeVideo } from '../youtube/types';
 
@@ -33,6 +33,8 @@ export function registerYouTubePlaylist(videos: YouTubeVideo[], owned: ReadonlyM
     let entry = imports.find((item) => item.sourceId === source.id);
     if (!entry || !playlist(entry.playlistId)) {
       const fresh = { sourceId: source.id, playlistId: createPlaylist(source.name, Date.now()), items: [] };
+      // A playlist downloaded from YouTube: brought in, as far as the Lists tab's chips are concerned.
+      setListOrigin(fresh.playlistId, 'youtube');
       if (entry) imports.splice(imports.indexOf(entry), 1, fresh);
       else imports.push(fresh);
       entry = fresh;

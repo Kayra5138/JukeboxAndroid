@@ -2,8 +2,8 @@ import type { Strings } from '../en/index.ts';
 
 export const themes: Strings['themes'] = {
   system: 'Sistema',
-  light: 'Claro',
-  dark: 'Oscuro',
+  light: 'Básico',
+  dark: 'Básico',
 
   pastel: 'Pastel dulce',
   sepia: 'Sepia',
@@ -11,6 +11,7 @@ export const themes: Strings['themes'] = {
   mint: 'Menta',
   lavender: 'Lavanda',
   peach: 'Melocotón',
+  coverLight: 'Portada plana',
 
   black: 'Negro puro',
   midnight: 'Azul medianoche',
@@ -20,7 +21,7 @@ export const themes: Strings['themes'] = {
   plum: 'Ciruela',
 
   contrast: 'Alto contraste',
-  cover: 'Según la portada',
+  cover: 'Portada plana',
   material: 'Colores del sistema',
   custom: 'Personalizado',
 
@@ -28,12 +29,14 @@ export const themes: Strings['themes'] = {
   frost: 'Cristal esmerilado',
   aero: 'Aero',
   aurora: 'Cristal de portada',
-  auroraLight: 'Cristal de portada, claro',
-  sundown: 'Cristal de atardecer',
+  auroraLight: 'Cristal de portada',
+  sundown: 'Sundown',
+  dorfic: 'DORFic',
 
-  lightGroup: 'Claros',
-  darkGroup: 'Oscuros',
-  effectsGroup: 'Cristal y brillo',
+  flatLightGroup: 'Planos claros',
+  flatDarkGroup: 'Planos oscuros',
+  glassLightGroup: 'Cristal claro',
+  glassDarkGroup: 'Cristal oscuro',
   effectsNote: 'Desenfoque en vivo: más trabajo que los temas planos.',
   specialGroup: 'Especiales',
 };

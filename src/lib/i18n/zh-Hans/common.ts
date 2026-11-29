@@ -10,7 +10,7 @@ export const common: Strings['common'] = {
   cancel: '取消',
   /** For a moment after something is taken out, the way to have it back (`ui/undo.ts`). */
   undo: '撤销',
-  undone: { reset: '已重置', removedFromList: (title: string) => `已从歌单移除：${title}`, letGo: (title: string) => `已放弃：${title}` },
+  undone: { reset: '已重置', removedFromList: (title: string) => `已从歌单移除：${title}`, removedFromQueue: (title: string) => `已从队列移除：${title}`, letGo: (title: string) => `已放弃：${title}` },
   save: '保存',
   done: '完成',
   ok: '确定',
@@ -18,6 +18,9 @@ export const common: Strings['common'] = {
   wholeFrom: (min, max) => `${format.number(min)} 到 ${format.number(max)} 之间的整数`,
   close: '关闭',
   back: '返回',
+  /** What a sign at the end of a row that slides is, to a screen reader (`MoreSigns`). */
+  scrollBack: '向回滚动',
+  scrollOn: '继续滚动',
   delete: '删除',
   remove: '移除',
   add: '添加',
@@ -42,6 +45,7 @@ export const common: Strings['common'] = {
   nextTrack: '下一首',
   previousTrack: '上一首',
   shuffle: '随机播放',
+  playingShuffled: '随机播放，正在随机播放',
   addToQueue: '添加到播放队列',
   moveUp: '上移',
   moveDown: '下移',

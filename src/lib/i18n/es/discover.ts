@@ -6,7 +6,6 @@ const n = format.number;
 
 export const discover: Strings['discover'] = {
   panel: {
-    heading: 'Para lo próximo que escuches',
     refresh: 'Actualizar',
     /** On the knob's track, in the line of status while there is a list: a new one comes by sliding the knob along, not by a touch that could be a slip. */
     slideToRefresh: 'Desliza para actualizar',

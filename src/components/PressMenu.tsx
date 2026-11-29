@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { RADIUS, SPACE, TYPE } from '../lib/theme/measures';
+import { SPACE, TYPE } from '../lib/theme/measures';
 import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -211,7 +211,7 @@ const useStyles = makeStyles((c) =>
       maxWidth: RING_RADIUS * 2,
       paddingHorizontal: SPACE.m,
       paddingVertical: SPACE.xs,
-      borderRadius: RADIUS.card,
+      borderRadius: c.radius.card,
       overflow: 'hidden',
       color: c.text,
       fontSize: TYPE.small,

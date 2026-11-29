@@ -13,7 +13,7 @@ export const common = {
   cancel: 'Cancel',
   /** For a moment after something is taken out, the way to have it back (`ui/undo.ts`). */
   undo: 'Undo',
-  undone: { reset: 'Reset', removedFromList: (title: string) => `Taken out of the list: ${title}`, letGo: (title: string) => `Let go: ${title}` },
+  undone: { reset: 'Reset', removedFromList: (title: string) => `Taken out of the list: ${title}`, removedFromQueue: (title: string) => `Taken out of the queue: ${title}`, letGo: (title: string) => `Let go: ${title}` },
   save: 'Save',
   done: 'Done',
   ok: 'OK',
@@ -22,6 +22,9 @@ export const common = {
   wholeFrom: (min: number, max: number) => `A whole number from ${format.number(min)} to ${format.number(max)}`,
   close: 'Close',
   back: 'Back',
+  /** What a sign at the end of a row that slides is, to a screen reader (`MoreSigns`). */
+  scrollBack: 'Scroll back',
+  scrollOn: 'Scroll on',
   delete: 'Delete',
   remove: 'Remove',
   add: 'Add',
@@ -48,6 +51,8 @@ export const common = {
   nextTrack: 'Next track',
   previousTrack: 'Previous track',
   shuffle: 'Shuffle',
+  /** The shuffle of a record or a list, said while it is playing shuffled. */
+  playingShuffled: 'Shuffle, playing shuffled',
   addToQueue: 'Add to queue',
   /** A screen reader's way of moving a row of a list one place, where a finger would drag it. */
   moveUp: 'Move up',

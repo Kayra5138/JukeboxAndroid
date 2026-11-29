@@ -551,6 +551,9 @@ describe('one spelling per tag', () => {
     database.exec('ALTER TABLE track_metadata DROP COLUMN native_artist');
     database.exec('ALTER TABLE playlists DROP COLUMN kind');
     database.exec('ALTER TABLE playlists DROP COLUMN used_at');
+    database.exec('ALTER TABLE playlists DROP COLUMN pinned_at');
+    database.exec('ALTER TABLE playlists DROP COLUMN origin');
+    database.exec('ALTER TABLE playlists DROP COLUMN position');
     database.exec('ALTER TABLE podcasts DROP COLUMN fetch_next');
     database.exec('ALTER TABLE podcasts DROP COLUMN next_count');
     database.exec('ALTER TABLE podcasts DROP COLUMN folder');
@@ -638,6 +641,9 @@ describe('dating what was put away from Discover', () => {
     database.exec('ALTER TABLE track_metadata DROP COLUMN native_artist');
     database.exec('ALTER TABLE playlists DROP COLUMN kind');
     database.exec('ALTER TABLE playlists DROP COLUMN used_at');
+    database.exec('ALTER TABLE playlists DROP COLUMN pinned_at');
+    database.exec('ALTER TABLE playlists DROP COLUMN origin');
+    database.exec('ALTER TABLE playlists DROP COLUMN position');
     database.exec('ALTER TABLE podcasts DROP COLUMN fetch_next');
     database.exec('ALTER TABLE podcasts DROP COLUMN next_count');
     database.exec('ALTER TABLE podcasts DROP COLUMN folder');
@@ -676,6 +682,9 @@ describe('album artists, covers taken off, and covers shared by a record', () =>
     database.exec('ALTER TABLE track_metadata DROP COLUMN native_artist');
     database.exec('ALTER TABLE playlists DROP COLUMN kind');
     database.exec('ALTER TABLE playlists DROP COLUMN used_at');
+    database.exec('ALTER TABLE playlists DROP COLUMN pinned_at');
+    database.exec('ALTER TABLE playlists DROP COLUMN origin');
+    database.exec('ALTER TABLE playlists DROP COLUMN position');
     database.exec('ALTER TABLE podcasts DROP COLUMN fetch_next');
     database.exec('ALTER TABLE podcasts DROP COLUMN next_count');
     database.exec('ALTER TABLE podcasts DROP COLUMN folder');
@@ -703,6 +712,45 @@ describe('album artists, covers taken off, and covers shared by a record', () =>
         { track_id: 'missed', artwork_url: 'file:///covers/a.jpg', album_artist: null, cover_removed_at: null },
       ]
     );
+  });
+});
+
+describe('pinning lists', () => {
+  it('pins Favorites first and leaves every other list as it was', () => {
+    const database = open();
+    migrate(database);
+    database.exec(`INSERT INTO playlists (id, name, created_at, updated_at, kind) VALUES (1, 'Favoriler', 1, 1, 'favorites')`);
+    database.exec(`INSERT INTO playlists (id, name, created_at, updated_at) VALUES (2, 'Mine', 1, 1)`);
+    // Back to before the column, found by what the migration does rather than counted back from the end.
+    const pinning = MIGRATIONS.findIndex((sql) => sql.includes('ADD COLUMN pinned_at'));
+    assert.notEqual(pinning, -1, 'the pinning is no longer in the history');
+    database.exec('ALTER TABLE playlists DROP COLUMN pinned_at');
+    database.exec('ALTER TABLE playlists DROP COLUMN origin');
+    database.exec('ALTER TABLE playlists DROP COLUMN position');
+    database.exec(`PRAGMA user_version = ${pinning}`);
+    migrate(database);
+
+    assert.deepEqual(rows(database, 'SELECT id, pinned_at FROM playlists ORDER BY id'), [
+      { id: 1, pinned_at: 0 },
+      { id: 2, pinned_at: null },
+    ]);
+  });
+});
+
+describe('where a list came from and its own place', () => {
+  it('reach a database that had the pinning already', () => {
+    const database = open();
+    migrate(database);
+    // As a phone left by the build that added the pinning alone: that column there, these two not.
+    const after = MIGRATIONS.findIndex((sql) => sql.includes('ADD COLUMN origin'));
+    assert.notEqual(after, -1, 'the origin is no longer in the history');
+    database.exec('ALTER TABLE playlists DROP COLUMN origin');
+    database.exec('ALTER TABLE playlists DROP COLUMN position');
+    database.exec(`PRAGMA user_version = ${after}`);
+    migrate(database);
+
+    const columns = rows(database, 'PRAGMA table_info(playlists)').map((row) => (row as { name: string }).name);
+    assert.ok(columns.includes('pinned_at') && columns.includes('origin') && columns.includes('position'));
   });
 });
 

@@ -1,5 +1,5 @@
 import { requireNativeViewManager } from 'expo-modules-core';
-import { RADIUS, SPACE, TYPE, ICON } from '../../lib/theme/measures';
+import { SPACE, TYPE, ICON, ROUND } from '../../lib/theme/measures';
 import { memo, use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -1337,7 +1337,7 @@ function Face({ artist, photo, size }: { artist: Artist; photo: string | undefin
   const uri = photo ?? cover;
   return uri ? <Image source={{ uri }} style={faceStyle} contentFit="cover" recyclingKey={artist.key} drawnAt={size} /> : null;
 }
-const faceStyle = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: RADIUS.pill } as const;
+const faceStyle = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: ROUND } as const;
 
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
@@ -1354,7 +1354,7 @@ const useStyles = makeStyles((c) =>
       right: 10,
       padding: SPACE.m,
       gap: 10,
-      borderRadius: 16,
+      borderRadius: c.radius.card,
       backgroundColor: c.surfaceRaised,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: c.borderStrong,
@@ -1370,7 +1370,7 @@ const useStyles = makeStyles((c) =>
       right: 12,
       width: 44,
       height: 44,
-      borderRadius: 22,
+      borderRadius: ROUND,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: c.surfaceRaised,
@@ -1386,12 +1386,12 @@ const useStyles = makeStyles((c) =>
       backgroundColor: c.surfaceRaised,
       paddingHorizontal: SPACE.m,
       paddingVertical: 7,
-      borderRadius: RADIUS.card,
+      borderRadius: c.radius.card,
       overflow: 'hidden',
     },
     partners: { gap: 6, alignItems: 'center' },
     with: { color: c.textFaint, fontSize: TYPE.hint },
-    partner: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.card, backgroundColor: c.surface },
+    partner: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: c.radius.card, backgroundColor: c.surface },
     partnerText: { color: c.text, fontSize: TYPE.small },
   })
 );

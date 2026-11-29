@@ -8,7 +8,6 @@ const ofArtists = (done: number, total: number) =>
 
 export const discover: Strings['discover'] = {
   panel: {
-    heading: 'Für dich zusammengestellt',
     refresh: 'Aktualisieren',
     /** On the knob's track, in the line of status while there is a list: a new one comes by sliding the knob along, not by a touch that could be a slip. */
     slideToRefresh: 'Zum Aktualisieren schieben',

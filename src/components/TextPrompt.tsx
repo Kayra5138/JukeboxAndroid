@@ -173,13 +173,13 @@ function PromptCard({
     onSubmit(cleaned);
   };
 
-  // Cancel and the back gesture are the ways out.
+  // The cross and the back gesture are the ways out; the answer at its foot is only the one that does it (24 Nov, Kayra).
   return (
     <DialogCard
       onClose={onClose}
       title={heading}
+      crossed
       answers={[
-        { label: t.common.cancel, kind: 'quiet', onPress: onClose },
         { label: confirmLabel ?? t.common.save, disabled: !optional && !value.trim(), onPress: submit },
       ]}>
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}

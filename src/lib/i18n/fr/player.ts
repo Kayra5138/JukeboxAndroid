@@ -5,6 +5,8 @@ import type { Strings } from '../en/index.ts';
 export const player: Strings['player'] = {
   bar: {
     opensPlayer: 'Ouvre le lecteur',
+    /** While the bar is pulled to set the volume: how loud, as a share. */
+    volume: (share: string) => `Volume ${share}`,
     upNext: (title: string) => `Ensuite : ${title}`,
     lastInQueue: 'Dernier de la file',
     timeLeft: (clock: string) => `Encore ${clock}`,

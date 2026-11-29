@@ -16,7 +16,7 @@ import type { Theme } from '../tokens.ts';
 export const mint: Theme = {
   id: 'mint',
   nameKey: 'mint',
-  group: 'light',
+  group: 'flatLight',
   base: 'light',
   colours: {
     bg: '#eef6f0',

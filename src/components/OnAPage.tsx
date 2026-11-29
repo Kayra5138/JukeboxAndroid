@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { PageInCard, useInCard } from './CardPages';
 import { closingOf, dropPage, offerPage, pageClosed, pageOpen, updatePage, type Shown } from '../lib/ui/onAPage';
+import { useKeyboardGoesWith } from '../lib/ui/keyboard';
 
 /**
  * What would have been a sheet over the page, opened as a page of its own
@@ -20,6 +21,8 @@ import { closingOf, dropPage, offerPage, pageClosed, pageOpen, updatePage, type 
  * instead (`PageInCard`), so that nothing opened from it goes anywhere else.
  */
 export function OnAPage(props: { visible: boolean; title: string; onClose: () => void; children: ReactNode; bare?: boolean; locked?: boolean }) {
+  // A page with a box to write in takes the keyboard with it as it goes, as a card does (`Floating`).
+  useKeyboardGoesWith(props.visible);
   return useInCard() ? <PageInCard {...props} /> : <PageInTab {...props} />;
 }
 

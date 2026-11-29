@@ -9,7 +9,7 @@ export const common: Strings['common'] = {
   cancel: 'İptal',
   /** For a moment after something is taken out, the way to have it back (`ui/undo.ts`). */
   undo: 'Geri al',
-  undone: { reset: 'Sıfırlandı', removedFromList: (title: string) => `Listeden çıkarıldı: ${title}`, letGo: (title: string) => `Bırakıldı: ${title}` },
+  undone: { reset: 'Sıfırlandı', removedFromList: (title: string) => `Listeden çıkarıldı: ${title}`, removedFromQueue: (title: string) => `Kuyruktan çıkarıldı: ${title}`, letGo: (title: string) => `Bırakıldı: ${title}` },
   save: 'Kaydet',
   done: 'Bitti',
   ok: 'Tamam',
@@ -17,6 +17,9 @@ export const common: Strings['common'] = {
   wholeFrom: (min, max) => `${format.number(min)} ile ${format.number(max)} arasında bir tam sayı`,
   close: 'Kapat',
   back: 'Geri',
+  /** What a sign at the end of a row that slides is, to a screen reader (`MoreSigns`). */
+  scrollBack: 'Geri kaydır',
+  scrollOn: 'İleri kaydır',
   delete: 'Sil',
   remove: 'Kaldır',
   add: 'Ekle',
@@ -41,6 +44,7 @@ export const common: Strings['common'] = {
   nextTrack: 'Sonraki parça',
   previousTrack: 'Önceki parça',
   shuffle: 'Karıştır',
+  playingShuffled: 'Karıştır, karışık çalıyor',
   addToQueue: 'Sıraya ekle',
   moveUp: 'Yukarı taşı',
   moveDown: 'Aşağı taşı',

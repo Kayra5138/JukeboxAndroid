@@ -10,7 +10,7 @@
  */
 
 /** The kinds of moment there are to feel, each a switch of its own under Custom. */
-export const HAPTIC_GROUPS = ['holds', 'choices', 'notches', 'results', 'player', 'fun'] as const;
+export const HAPTIC_GROUPS = ['holds', 'choices', 'notches', 'results', 'player', 'menus', 'fun'] as const;
 export type HapticGroup = (typeof HAPTIC_GROUPS)[number];
 
 /**
@@ -19,13 +19,22 @@ export type HapticGroup = (typeof HAPTIC_GROUPS)[number];
  *  - `notches`: the places a slider stops — normal speed, nought decibels, the middle — and a chart's columns;
  *  - `results`: something asked for has worked, or has not;
  *  - `player`: the player's own buttons;
+ *  - `menus`: a menu or a card opening, felt only by somebody who asked for all of it;
  *  - `fun`: the game's keys, and the shuffle button pressed and pressed again.
  */
-export type HapticMode = 'off' | 'essential' | 'all' | 'custom';
-export const HAPTIC_MODES: readonly HapticMode[] = ['off', 'essential', 'all', 'custom'];
+export type HapticMode = 'off' | 'essential' | 'balanced' | 'all' | 'custom';
+export const HAPTIC_MODES: readonly HapticMode[] = ['off', 'essential', 'balanced', 'all', 'custom'];
 
 /** The ones that say most for what they cost: what a hold did, what came of something, and the game. */
 const ESSENTIAL: ReadonlySet<HapticGroup> = new Set(['holds', 'results', 'fun']);
+
+/*
+  Between the two, as the app comes (28 Nov, Kayra): the essential few and
+  the presses that would feel dead without it, a switch, a choice, the
+  player's buttons; and not what comes many times a second or with every
+  menu, the stops on a slider and the opening of a card, which are all's.
+*/
+const BALANCED: ReadonlySet<HapticGroup> = new Set([...ESSENTIAL, 'player', 'choices']);
 
 export type HapticSettings = {
   mode: HapticMode;
@@ -45,8 +54,9 @@ export const RECOMMENDED_STRENGTH = 1;
 export const STRONGEST = 3;
 
 export const DEFAULT_HAPTICS: HapticSettings = {
-  mode: 'all',
-  groups: { holds: true, choices: true, notches: true, results: true, player: true, fun: true },
+  mode: 'balanced',
+  // Under Custom, as Balanced has them, until each is set.
+  groups: { holds: true, choices: true, notches: false, results: true, player: true, menus: false, fun: true },
   strength: 0.7,
 };
 
@@ -57,6 +67,8 @@ export function feels(settings: HapticSettings, group: HapticGroup): boolean {
       return false;
     case 'essential':
       return ESSENTIAL.has(group);
+    case 'balanced':
+      return BALANCED.has(group);
     case 'all':
       return true;
     case 'custom':

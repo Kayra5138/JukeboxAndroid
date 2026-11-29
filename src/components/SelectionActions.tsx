@@ -6,7 +6,7 @@ import { ConfirmSheet } from './ConfirmSheet';
 import { Field } from './FormScroll';
 import { Note } from './Note';
 import { StyleSheet, Text, View } from 'react-native';
-import { MenuPage } from './MenuPage';
+import { MenuCard, MenuEntry, MenuHeader, MenuQuick, type MenuIcon } from './MenuSheet';
 import { OnAPage } from './OnAPage';
 import { useRows } from './settings/rows';
 import { Pressable } from './Pressable';
@@ -28,7 +28,6 @@ import {
   TagIcon,
   TrashIcon,
 } from './Icons';
-import { MenuEntry, MenuHeader, MenuQuick, type MenuIcon } from './MenuSheet';
 import { OptionSheet } from './OptionSheet';
 import { TagPrompt } from './TagPrompt';
 import { WriteFilesSheet } from './WriteFilesSheet';
@@ -506,8 +505,8 @@ function ActionSheet({
     (action !== 'write' || writable) && ((action !== 'share' && action !== 'shareFile') || sharing);
   const waiting = (action: SelectionAction) => busy && RUNS.has(action);
   return (
-    // A page of its own in the tab, the bars where they are (`MenuPage`).
-    <MenuPage visible={visible} title={said.heading(count)} onClose={onClose}>
+    // A card over the page, as every menu is (`MenuCard`, 24 Nov, Kayra).
+    <MenuCard visible={visible} onClose={onClose}>
           <MenuHeader
             title={said.heading(count)}
             picture={false}
@@ -542,7 +541,7 @@ function ActionSheet({
               />
             );
           })}
-    </MenuPage>
+    </MenuCard>
   );
 }
 

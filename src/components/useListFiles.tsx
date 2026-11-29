@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { LEADING, SPACE, TYPE, RADIUS } from '../lib/theme/measures';
+import { LEADING, SPACE, TYPE } from '../lib/theme/measures';
 import { TextButton } from './Button';
 import { CardAnswers } from './CardAnswers';
-import { Dialog } from './Dialog';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CardScroll, Dialog } from './Dialog';
+import { StyleSheet, Text, View } from 'react-native';
 import { Busy } from './Busy';
 import { Pressable } from './Pressable';
 import { Segmented } from './Segmented';
@@ -61,7 +61,7 @@ type Asking = { prepared: Ready; existing: { id: number; name: string }; rest: P
 /** Several playlists read, and which of them are ticked to come in, by place. */
 type Choosing = { files: Prepared[]; ticked: boolean[] };
 
-type Exporting = { kind: 'one'; source: ListSource } | { kind: 'all' };
+type Exporting = { kind: 'one'; source: ListSource } | { kind: 'all'; only?: readonly number[] };
 
 /** How many of a playlist's entries were found in the library. */
 const foundIn = (prepared: Ready) => prepared.results.filter((result) => result.trackId != null).length;
@@ -122,7 +122,7 @@ async function written(
       if (!result.saved) return null;
       return [said.saved(result.name), ...(result.left > 0 ? [said.leftOut(result.left)] : [])];
     }
-    const result = await exportAllLists(style, said.untitled);
+    const result = await exportAllLists(style, said.untitled, job.only);
     if (!result) return null;
     return [
       said.savedAll(result.written, result.folder),
@@ -148,6 +148,8 @@ export function useListFiles({
   importFiles: () => void;
   exportList: (source: ListSource) => void;
   exportAll: () => void;
+  /** Those of the lists chosen, by id, written out as all of them are. */
+  exportSome: (ids: readonly number[]) => void;
   element: ReactNode;
 } {
   const t = useT();
@@ -269,15 +271,32 @@ export function useListFiles({
     importFiles,
     exportList: (source) => ask({ kind: 'one', source }),
     exportAll: () => ask({ kind: 'all' }),
+    exportSome: (ids) => ask({ kind: 'all', only: ids }),
     element,
   };
 }
 
 /** The card every sheet here is drawn on, over a scrim; touching the scrim is [onClose] where there is one. */
-function Card({ visible, onClose, children }: { visible: boolean; onClose?: () => void; children: ReactNode }) {
+function Card({
+  visible,
+  onClose,
+  title,
+  crossed = false,
+  aside,
+  children,
+}: {
+  visible: boolean;
+  onClose?: () => void;
+  /** Its heading, the card's own (`Dialog`). */
+  title?: string;
+  /** With the cross that puts it away at the heading's right, for a card that is read or set and put away. */
+  crossed?: boolean;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
   // With no way out, Back and the scrim wait as the card does (`Dialog`).
   return (
-    <Dialog visible={visible} onClose={onClose ?? (() => {})}>
+    <Dialog visible={visible} onClose={onClose ?? (() => {})} title={title} crossed={crossed} aside={aside} edge={false}>
       {children}
     </Dialog>
   );
@@ -318,13 +337,14 @@ function Choose({
   const ticked = choosing ? choosing.ticked.filter(Boolean).length : 0;
   const every = choosing ? choosing.files.every((file, at) => file.kind !== 'ready' || choosing.ticked[at]) : false;
   return (
-    <Card visible={choosing != null} onClose={onClose}>
-      <View style={styles.chooseHead}>
-        <Text accessibilityRole="header" style={[styles.heading, styles.chooseHeading]}>{said.heading}</Text>
-        <TextButton label={every ? said.none : said.all} strong onPress={() => onAll(!every)} />
-      </View>
+    <Card
+      visible={choosing != null}
+      onClose={onClose}
+      title={said.heading}
+      crossed
+      aside={<TextButton label={every ? said.none : said.all} strong onPress={() => onAll(!every)} />}>
       <Text style={styles.hint}>{said.hint}</Text>
-      <ScrollView style={styles.scroll}>
+      <CardScroll>
         {(choosing?.files ?? []).map((file, at) => {
           if (file.kind !== 'ready') return null;
           const on = choosing!.ticked[at] === true;
@@ -345,10 +365,9 @@ function Choose({
             </Pressable>
           );
         })}
-      </ScrollView>
+      </CardScroll>
       <CardAnswers
         answers={[
-          { label: t.common.cancel, kind: 'quiet', onPress: onClose },
           { label: said.bring(ticked), disabled: ticked === 0, onPress: onBring },
         ]}
       />
@@ -362,10 +381,7 @@ function Conflict({ asking, onAnswer }: { asking: Asking | null; onAnswer: (choi
   const said = t.lists.files.conflict;
   const other = asking ? freeListName(asking.prepared.name, listNames()) : '';
   return (
-    <Card visible={asking != null} onClose={() => onAnswer('skip')}>
-      <Text accessibilityRole="header" style={styles.heading}>
-        {asking ? said.heading(asking.existing.name) : ''}
-      </Text>
+    <Card visible={asking != null} onClose={() => onAnswer('skip')} title={asking ? said.heading(asking.existing.name) : ''}>
       <Text style={styles.hint}>{said.hint}</Text>
       {/* Putting the new list over the one there cannot be taken back; keeping both or leaving it changes nothing there. */}
       <CardAnswers
@@ -407,9 +423,8 @@ function Outcomes({
   );
 
   return (
-    <Card visible={outcomes != null} onClose={onClose}>
-      <Text accessibilityRole="header" style={styles.heading}>{said.heading}</Text>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.outcomes}>
+    <Card visible={outcomes != null} onClose={onClose} title={said.heading} crossed>
+      <CardScroll contentStyle={styles.outcomes}>
         {(outcomes ?? []).map((outcome, index) => {
           if (outcome.kind !== 'imported') {
             return (
@@ -460,8 +475,7 @@ function Outcomes({
             </View>
           );
         })}
-      </ScrollView>
-      <CardAnswers answers={[{ label: t.common.close, onPress: onClose }]} />
+      </CardScroll>
     </Card>
   );
 }
@@ -484,8 +498,7 @@ function ExportSheet({
   const said = t.lists.files.exportSheet;
   const all = exporting?.kind === 'all';
   return (
-    <Card visible={exporting != null} onClose={onClose}>
-      <Text accessibilityRole="header" style={styles.heading}>{all ? said.headingAll : said.heading}</Text>
+    <Card visible={exporting != null} onClose={onClose} title={all ? said.headingAll : said.heading} crossed>
       {/* One under the other, each with what it means: the two are told apart by what the paths are for. */}
       <Segmented
         layout="stack"
@@ -500,7 +513,6 @@ function ExportSheet({
       {all ? <Text style={styles.hint}>{said.allHint}</Text> : null}
       <CardAnswers
         answers={[
-          { label: t.common.cancel, kind: 'quiet', onPress: onClose },
           { label: all ? said.chooseFolder : said.save, onPress: onRun },
         ]}
       />
@@ -524,12 +536,10 @@ function Message({ lines, onClose }: { lines: string[] | null; onClose: () => vo
 
 const useStyles = makeStyles((c) => StyleSheet.create({
   reading: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m },
-  heading: { color: c.text, fontSize: TYPE.body, fontWeight: '600' },
   body: { color: c.text, fontSize: TYPE.small, lineHeight: LEADING.small },
   hint: { color: c.textFaint, fontSize: TYPE.hint, lineHeight: LEADING.small },
 
 
-  scroll: { flexGrow: 0 },
   outcomes: { gap: SPACE.m },
   outcome: { gap: SPACE.xxs },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: SPACE.l },
@@ -541,14 +551,12 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   },
   missingName: { color: c.text, fontSize: TYPE.small },
 
-  chooseHead: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m },
-  chooseHeading: { flex: 1 },
   chosen: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m, minHeight: 56, paddingVertical: SPACE.s },
   chosenText: { flex: 1, minWidth: 0, gap: SPACE.xxs },
   tick: {
     width: 22,
     height: 22,
-    borderRadius: RADIUS.control,
+    borderRadius: c.radius.control,
     borderWidth: 1.5,
     borderColor: c.borderStrong,
     alignItems: 'center',

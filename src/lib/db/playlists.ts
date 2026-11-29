@@ -42,7 +42,42 @@ export type Playlist = {
    * nought and the screens count it themselves.
    */
   rules: string | null;
+  /**
+   * When it was pinned to the head of the Lists tab, or null where it is not:
+   * the pinned stand there in the order they were pinned. Favorites is pinned
+   * from the start, at nought, so that it comes first until somebody unpins it.
+   */
+  pinnedAt: number | null;
+  /** Where it came from: `import` for a playlist file or another service's, `youtube` for a playlist downloaded, null for one made here. */
+  origin: string | null;
+  /** Its place in an order of somebody's own on the Lists tab, or null before one was made. */
+  position: number | null;
 };
+
+/**
+ * What is read of a list, the same for one as for all of them. Its members are
+ * counted from whichever side holds them. The tagged count can read a little
+ * high on a library that has lost files, since a tag outlives the track it was
+ * put on; the list itself is resolved against the library when it is opened,
+ * which is where the number has to be right.
+ */
+const LIST_COLUMNS = `p.id,
+            p.name,
+            p.created_at    AS createdAt,
+            p.updated_at    AS updatedAt,
+            p.cover_track_id AS coverTrackId,
+            p.cover_uri      AS coverUri,
+            p.tag            AS tag,
+            p.kind           AS kind,
+            p.rules          AS rules,
+            p.pinned_at      AS pinnedAt,
+            p.origin         AS origin,
+            p.position       AS position,
+            CASE WHEN p.kind = 'smart' THEN 0
+              WHEN p.tag IS NULL
+              THEN (SELECT COUNT(*) FROM playlist_tracks t WHERE t.playlist_id = p.id)
+              ELSE (SELECT COUNT(DISTINCT t.track_id) FROM track_tags t WHERE t.tag = p.tag)
+            END AS trackCount`;
 
 /**
  * The lists, most recently touched first.
@@ -53,27 +88,7 @@ export type Playlist = {
  */
 export function playlists(): Playlist[] {
   return db().getAllSync<Playlist>(
-    `SELECT p.id,
-            p.name,
-            p.created_at    AS createdAt,
-            p.updated_at    AS updatedAt,
-            p.cover_track_id AS coverTrackId,
-            p.cover_uri      AS coverUri,
-            p.tag            AS tag,
-            p.kind           AS kind,
-            p.rules          AS rules,
-            /*
-              Counted from whichever side holds the members. The tagged count
-              can read a little high on a library that has lost files, since a
-              tag outlives the track it was put on; the list itself is resolved
-              against the library when it is opened, which is where the number
-              has to be right.
-            */
-            CASE WHEN p.kind = 'smart' THEN 0
-              WHEN p.tag IS NULL
-              THEN (SELECT COUNT(*) FROM playlist_tracks t WHERE t.playlist_id = p.id)
-              ELSE (SELECT COUNT(DISTINCT t.track_id) FROM track_tags t WHERE t.tag = p.tag)
-            END AS trackCount
+    `SELECT ${LIST_COLUMNS}
      FROM playlists p
      ORDER BY COALESCE(p.used_at, p.updated_at) DESC, p.id DESC`
   );
@@ -81,27 +96,7 @@ export function playlists(): Playlist[] {
 
 export function playlist(id: number): Playlist | null {
   return db().getFirstSync<Playlist>(
-    `SELECT p.id,
-            p.name,
-            p.created_at    AS createdAt,
-            p.updated_at    AS updatedAt,
-            p.cover_track_id AS coverTrackId,
-            p.cover_uri      AS coverUri,
-            p.tag            AS tag,
-            p.kind           AS kind,
-            p.rules          AS rules,
-            /*
-              Counted from whichever side holds the members. The tagged count
-              can read a little high on a library that has lost files, since a
-              tag outlives the track it was put on; the list itself is resolved
-              against the library when it is opened, which is where the number
-              has to be right.
-            */
-            CASE WHEN p.kind = 'smart' THEN 0
-              WHEN p.tag IS NULL
-              THEN (SELECT COUNT(*) FROM playlist_tracks t WHERE t.playlist_id = p.id)
-              ELSE (SELECT COUNT(DISTINCT t.track_id) FROM track_tags t WHERE t.tag = p.tag)
-            END AS trackCount
+    `SELECT ${LIST_COLUMNS}
      FROM playlists p WHERE p.id = ?`,
     id
   );
@@ -205,13 +200,60 @@ export function ensureFavorites(name: string, at: number): number {
   const had = favoritesId();
   if (had != null) return had;
   const result = db().runSync(
-    `INSERT INTO playlists (name, created_at, updated_at, kind) VALUES (?, ?, ?, 'favorites')`,
+    `INSERT INTO playlists (name, created_at, updated_at, kind, pinned_at) VALUES (?, ?, ?, 'favorites', 0)`,
     name.trim(),
     Math.round(at),
     Math.round(at)
   );
   listsChanged();
   return result.lastInsertRowId;
+}
+
+/** Pins the list [id] to the head of the Lists tab, after those pinned before it, or takes it off there. */
+export function setPinned(id: number, pinned: boolean, at: number): void {
+  db().runSync(`UPDATE playlists SET pinned_at = ? WHERE id = ?`, pinned ? Math.round(at) : null, id);
+  listsChanged();
+}
+
+/** Says where the list [id] came from: see [Playlist.origin]. */
+export function setListOrigin(id: number, origin: 'import' | 'youtube'): void {
+  db().runSync(`UPDATE playlists SET origin = ? WHERE id = ?`, origin, id);
+}
+
+/** Writes an order of somebody's own: [ids] in the order they are to stand, each given its place. */
+export function setListPositions(ids: readonly number[]): void {
+  const database = db();
+  database.withTransactionSync(() => {
+    ids.forEach((id, at) => database.runSync(`UPDATE playlists SET position = ? WHERE id = ?`, at, id));
+  });
+  listsChanged();
+}
+
+/**
+ * A copy of the list [id] under [name]: a smart list's rules, a followed
+ * tag, or the songs of a list of chosen ones, in their order. Favorites'
+ * copy is a list like any other. Answers the new list's id, or null where
+ * there was no list.
+ */
+export function copyPlaylist(id: number, name: string, at: number): number | null {
+  const from = playlist(id);
+  if (!from) return null;
+  if (from.kind === 'smart') return createSmartList(name, from.rules ?? '', at);
+  if (from.tag) {
+    const copy = createPlaylist(name, at, from.tag);
+    listsChanged();
+    return copy;
+  }
+  const copy = createPlaylist(name, at);
+  addToPlaylist(copy, playlistTrackIds(id), at);
+  return copy;
+}
+
+/** A new list of [trackIds], each once, in the order given: lists put together. Answers its id. */
+export function playlistOf(name: string, trackIds: readonly string[], at: number): number {
+  const id = createPlaylist(name, at);
+  addToPlaylist(id, [...new Set(trackIds)], at);
+  return id;
 }
 
 /** Whether [trackId] is in the list [id]. */

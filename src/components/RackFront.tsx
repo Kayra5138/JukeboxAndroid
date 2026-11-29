@@ -65,8 +65,7 @@ export function RackFront({
       <QueueList
         // A list of its own for each record, so that it starts at the top of the one come to.
         key={album.key}
-        // On a plate where screens are glass, as a record's own page has them.
-        plate
+        // Straight on the page under the rack, as the library's own rows are, and not on a plate of their own (24 Nov, Kayra).
         queue={album.tracks}
         // No place in a record is "the one playing"; the song playing is marked where it is in it all the same.
         currentIndex={-1}

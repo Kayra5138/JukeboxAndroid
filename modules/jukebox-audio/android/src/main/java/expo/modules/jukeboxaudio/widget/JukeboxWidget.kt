@@ -312,7 +312,9 @@ open class JukeboxWidget : AppWidgetProvider() {
         if (state.playing) R.drawable.jukebox_ic_pause else R.drawable.jukebox_ic_play
       )
 
-      val cover = state.artworkPath?.let { decodeArtwork(it, if (large) LARGE_ART_PIXELS else ART_PIXELS, rounded = large) }
+      val cover = state.artworkPath?.let {
+        decodeArtwork(it, if (large) LARGE_ART_PIXELS else ART_PIXELS, rounded = large, corners = coverScale(context))
+      }
       views.setImageViewBitmap(
         R.id.jukebox_widget_glass,
         WidgetGlass.background(
@@ -451,10 +453,10 @@ open class JukeboxWidget : AppWidgetProvider() {
      * square cover it always had.
      */
     @Synchronized
-    private fun decodeArtwork(path: String, pixels: Int, rounded: Boolean): Bitmap? {
+    private fun decodeArtwork(path: String, pixels: Int, rounded: Boolean, corners: Float): Bitmap? {
       val file = File(path)
       if (!file.isFile) return null
-      val key = "$path:${file.lastModified()}:$pixels:$rounded"
+      val key = "$path:${file.lastModified()}:$pixels:$rounded:$corners"
       decoded[key]?.let { return it }
 
       val bitmap = runCatching {
@@ -470,7 +472,7 @@ open class JukeboxWidget : AppWidgetProvider() {
         val sampled = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
           ?: return null
         val fitted = fit(sampled, pixels)
-        if (rounded) round(fitted) else fitted
+        if (rounded) round(fitted, corners) else fitted
       }.getOrNull() ?: return null
 
       decoded[key] = bitmap
@@ -488,8 +490,27 @@ open class JukeboxWidget : AppWidgetProvider() {
       return fitted
     }
 
-    /** A square crop with round corners, about as round as the cover tiles in the app. */
-    private fun round(bitmap: Bitmap): Bitmap {
+    /*
+      How round the covers are in the app, as a share of their middle step
+      (Settings › Look & feel › Cover corners, 28 Nov, Kayra): told by the app
+      as it changes and kept, so that a widget drawn with the app closed is
+      drawn as it last said. One, the middle step, until it has said.
+    */
+    private const val LOOK = "jukebox_widget_look"
+    private const val COVER_SCALE = "coverScale"
+
+    private fun coverScale(context: Context): Float =
+      context.applicationContext.getSharedPreferences(LOOK, Context.MODE_PRIVATE).getFloat(COVER_SCALE, 1f)
+
+    /** The app's cover corners, as a share of their middle step: kept, and the widgets drawn again with them. */
+    fun setCoverScale(context: Context, scale: Float) {
+      if (coverScale(context) == scale) return
+      context.applicationContext.getSharedPreferences(LOOK, Context.MODE_PRIVATE).edit().putFloat(COVER_SCALE, scale).apply()
+      refresh(context)
+    }
+
+    /** A square crop with round corners, as round as the covers in the app: [corners] of their middle step. */
+    private fun round(bitmap: Bitmap, corners: Float): Bitmap {
       val side = minOf(bitmap.width, bitmap.height)
       val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
       val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
@@ -499,7 +520,7 @@ open class JukeboxWidget : AppWidgetProvider() {
           })
         }
       }
-      val corner = side * 0.09f
+      val corner = minOf(side * 0.09f * corners, side / 2f)
       Canvas(out).drawRoundRect(RectF(0f, 0f, side.toFloat(), side.toFloat()), corner, corner, paint)
       bitmap.recycle()
       return out

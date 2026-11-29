@@ -225,11 +225,10 @@ function NameCard({ proposed, onSave, onClose }: { proposed: Name | null; onSave
     <DialogCard
       onClose={onClose}
       title={said.rename}
+      // A form's way out is its cross, as every card's (24 Nov, Kayra); the answer at its foot is the one that does it.
+      crossed
       body={said.sheetNote}
-      answers={[
-        { label: t.common.cancel, kind: 'quiet', onPress: onClose },
-        { label: t.common.save, disabled: !ready, onPress: submit },
-      ]}>
+      answers={[{ label: t.common.save, disabled: !ready, onPress: submit }]}>
       <Text style={styles.label}>{said.titleField}</Text>
       <Field value={title} onChangeText={setTitle} accessibilityLabel={said.titleField} autoCorrect={false} returnKeyType="next" />
       <Text style={styles.label}>{said.artistField}</Text>

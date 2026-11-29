@@ -3,11 +3,19 @@ import { test } from 'node:test';
 
 import { DEFAULT_HAPTICS, feels, HAPTIC_GROUPS, hapticsFrom, STRONGEST } from '../hapticsPlan.ts';
 
-test('everything is felt as the app comes, and nothing when switched off', () => {
+test('everything is felt under all, and nothing when switched off', () => {
   for (const group of HAPTIC_GROUPS) {
-    assert.equal(feels(DEFAULT_HAPTICS, group), true);
+    assert.equal(feels({ ...DEFAULT_HAPTICS, mode: 'all' }, group), true);
     assert.equal(feels({ ...DEFAULT_HAPTICS, mode: 'off' }, group), false);
   }
+});
+
+test('the app comes balanced: the essential few, switches and choices and the player, and not the stops or the menus', () => {
+  assert.equal(DEFAULT_HAPTICS.mode, 'balanced');
+  assert.deepEqual(
+    HAPTIC_GROUPS.filter((group) => feels(DEFAULT_HAPTICS, group)),
+    ['holds', 'choices', 'results', 'player', 'fun']
+  );
 });
 
 test('the essential few are holds, results and the game', () => {
@@ -34,5 +42,7 @@ test('a stored setting is read back, and anything wrong in it is as the app come
   // As strong as a motor goes, and no stronger: three times the recommended.
   assert.equal(read.strength, STRONGEST);
   assert.equal(hapticsFrom(JSON.stringify({ strength: 2.5 })).strength, 2.5);
-  assert.equal(hapticsFrom(JSON.stringify({ mode: 'loud' })).mode, 'all');
+  assert.equal(hapticsFrom(JSON.stringify({ mode: 'loud' })).mode, 'balanced');
+  // A setting stored before there were menus to feel keeps what it had, and has them off.
+  assert.equal(hapticsFrom(JSON.stringify({ mode: 'custom', groups: { holds: true } })).groups.menus, false);
 });

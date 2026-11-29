@@ -3,8 +3,8 @@ import type { Strings } from '../en/index.ts';
 /* "Design" is what Android itself calls a theme in German; the names are neuter to match. */
 export const themes: Strings['themes'] = {
   system: 'System',
-  light: 'Hell',
-  dark: 'Dunkel',
+  light: 'Basis',
+  dark: 'Basis',
 
   pastel: 'Zartes Pastell',
   sepia: 'Sepia',
@@ -12,6 +12,7 @@ export const themes: Strings['themes'] = {
   mint: 'Minze',
   lavender: 'Lavendel',
   peach: 'Pfirsich',
+  coverLight: 'Cover flach',
 
   black: 'Tiefschwarz',
   midnight: 'Mitternachtsblau',
@@ -21,7 +22,7 @@ export const themes: Strings['themes'] = {
   plum: 'Pflaume',
 
   contrast: 'Hoher Kontrast',
-  cover: 'Vom Cover',
+  cover: 'Cover flach',
   material: 'Systemfarben',
   custom: 'Eigenes',
 
@@ -29,12 +30,14 @@ export const themes: Strings['themes'] = {
   frost: 'Milchglas',
   aero: 'Aero',
   aurora: 'Coverglas',
-  auroraLight: 'Coverglas, hell',
-  sundown: 'Abendrot-Glas',
+  auroraLight: 'Coverglas',
+  sundown: 'Sundown',
+  dorfic: 'DORFic',
 
-  lightGroup: 'Hell',
-  darkGroup: 'Dunkel',
-  effectsGroup: 'Glas und Glanz',
+  flatLightGroup: 'Flach hell',
+  flatDarkGroup: 'Flach dunkel',
+  glassLightGroup: 'Glas hell',
+  glassDarkGroup: 'Glas dunkel',
   effectsNote: 'Live-Unschärfe: mehr Arbeit als die flachen Designs.',
   specialGroup: 'Spezial',
 };

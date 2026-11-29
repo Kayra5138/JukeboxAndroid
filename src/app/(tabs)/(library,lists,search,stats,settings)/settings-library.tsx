@@ -5,7 +5,9 @@ import { Text } from '../../../components/settings/Find';
 
 import { OptionSheet } from '../../../components/OptionSheet';
 import { Pressable } from '../../../components/Pressable';
-import { SettingsPage, useRows, SwitchRow, LinkRow, Chevron } from '../../../components/settings/rows';
+import { SettingsPage, useRows, SwitchRow, LinkRow, Chevron, SectionLabel } from '../../../components/settings/rows';
+import { OrderButtons } from '../../../components/settings/OrderButtons';
+import { Switch } from '../../../components/Switch';
 import { ShuffleSettingsRows } from '../../../components/ShuffleSettings';
 import { useT } from '../../../lib/i18n/index';
 import { pendingPairCount } from '../../../lib/identity/index';
@@ -25,21 +27,23 @@ import {
   useWriteLookups,
 } from '../../../lib/filetags/auto';
 import { usePressed } from '../../../lib/theme/index';
-import { setListSuggestions, useListSuggestions } from '../../../lib/ui/listSuggestions';
+import { withView } from '../../../lib/media/views';
+import { setLibraryViews, useLibraryViews, viewOrder } from '../../../lib/ui/libraryViews';
 
 /**
- * Where the music is and what is written in it: the folder, what is left out
- * of it, the tags, the files that may be one song under two names, and the
- * songs that are here twice.
- *
- * The folder, tags and same-song rows are the ones that were on the Settings
- * tab, as they were.
+ * The library: where the music is and what of it is left out, which views
+ * its switch offers, its shuffle button and what is written into the files;
+ * and under them, apart, the tools for putting it in order (28 Nov, Kayra):
+ * tags, songs set aside, files that may be one song, copies and downloads
+ * that may be the wrong song. Lists and storage are categories of their own.
  */
 export default function LibrarySettingsScreen() {
   const t = useT();
   const styles = useRows();
   const pressed = usePressed();
-  const suggesting = useListSuggestions();
+  /** The ways of looking at the library that its switch offers, and their order along it. */
+  const views = useLibraryViews();
+  const viewsInOrder = viewOrder.useOrder();
   const writeEdits = useWriteEdits();
   const writeLookups = useWriteLookups();
   /*
@@ -123,16 +127,6 @@ export default function LibrarySettingsScreen() {
         />
         <View style={styles.rule} />
         {/*
-          Beside what is left out, as the lighter of the two: kept in the
-          library, out of Tracks and of shuffling everything.
-        */}
-        <LinkRow
-          title={t.library.setAside.title}
-          hint={asideCount > 0 ? t.library.setAside.some(asideCount) : t.library.setAside.none}
-          href="/set-aside"
-        />
-        <View style={styles.rule} />
-        {/*
           Four choices, which would fit as chips; but each needs a unit to
           be understood, and four of them beside a name this long would not
           fit a narrow phone at a large font. The row says which, and opens
@@ -156,11 +150,115 @@ export default function LibrarySettingsScreen() {
           </View>
           <Text style={styles.muted}>{t.library.shortFiles.note}</Text>
         </Pressable>
-        <View style={styles.rule} />
+      </View>
+
+      {/*
+        Which of its shapes the library's switch offers, and in what order.
+
+        A switch each rather than a list to pick from, because they are not
+        alternatives: the question for each is whether it earns a place on
+        a row that gets more crowded with every one that does. Here and not
+        with the look of the app, being the library's own (28 Nov).
+      */}
+      <SectionLabel>{t.settings.sections.views}</SectionLabel>
+      <View style={styles.card}>
+        {viewsInOrder.map((view, index) => {
+          const on = views.includes(view);
+          /*
+            The last one left on cannot be turned off, and says so by not
+            moving. `withView` would refuse anyway; held still here so the
+            switch is not seen to flick over and back, which reads as the
+            app having failed to do what it was asked.
+          */
+          const only = on && views.length === 1;
+          return (
+            <View key={view}>
+              {index > 0 ? <View style={styles.rule} /> : null}
+              <View style={styles.row}>
+                <View style={styles.line}>
+                  <Text style={styles.title}>{t.library.views[view]}</Text>
+                  <View style={styles.choices}>
+                    <OrderButtons
+                      name={t.library.views[view]}
+                      first={index === 0}
+                      last={index === viewsInOrder.length - 1}
+                      onMove={(by) => viewOrder.move(view, by)}
+                    />
+                    <Switch
+                      accessibilityLabel={t.library.views[view]}
+                      accessibilityHint={only ? t.settings.views.onlyHint : t.settings.views.toggleHint}
+                      value={on}
+                      disabled={only}
+                      onValueChange={(wanted) => {
+                        setLibraryViews(withView(views, view, wanted));
+                      }}
+                    />
+                  </View>
+                </View>
+                <Text style={styles.muted}>{t.settings.views.notes[view]}</Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+      <Text style={styles.aside}>{views.length === 1 ? t.settings.views.asideOne : t.settings.views.asideMany}</Text>
+
+      {/* The shuffle button over the tracks, and the widget's and the car's with it. */}
+      <Text accessibilityRole="header" style={[styles.section, styles.sectionAfter]}>
+        {t.format.upper(t.library.shuffle.menu)}
+      </Text>
+      <View style={styles.card}>
+        <ShuffleSettingsRows />
+      </View>
+
+      {/*
+        Writing into the files without the button for it. Only where the
+        phone can write to files at all.
+      */}
+      {canWriteFiles() ? (
+        <>
+          <Text style={[styles.section, styles.sectionAfter]}>{t.format.upper(t.library.autoWrite.heading)}</Text>
+          <View style={styles.card}>
+            <SwitchRow
+              title={t.library.autoWrite.edits.title}
+              hint={t.library.autoWrite.edits.note}
+              value={writeEdits}
+              onChange={setWriteEdits}
+            />
+            <View style={styles.rule} />
+            <SwitchRow
+              title={t.library.autoWrite.lookups.title}
+              hint={t.library.autoWrite.lookups.note}
+              value={writeLookups}
+              onChange={setWriteLookups}
+            />
+          </View>
+        </>
+      ) : null}
+
+      {/*
+        The tools for putting the library in order, under its settings and
+        apart from them (28 Nov, Kayra): tags and covers, and the songs set
+        aside always; the files that may be one song, the copies and the
+        downloads that may be another song only while there is something in
+        them to decide, and then with how many on the way in.
+      */}
+      <SectionLabel>{t.settings.tidy}</SectionLabel>
+      <View style={styles.card}>
         <LinkRow
           title={t.nav.tags}
           hint={t.settings.tags.note}
           href="/metadata"
+        />
+        <View style={styles.rule} />
+        {/*
+          Kept in the library, out of Tracks and of shuffling everything:
+          the lighter of leaving out, and a list to go through.
+        */}
+        <LinkRow
+          title={t.library.setAside.title}
+          hint={asideCount > 0 ? t.library.setAside.some(asideCount) : t.library.setAside.none}
+          href="/set-aside"
         />
         {/*
           Only there when there is something to decide. Most of the time
@@ -203,63 +301,7 @@ export default function LibrarySettingsScreen() {
             />
           </>
         ) : null}
-        {/*
-          Always there, unlike the rows above it that come and go: what could go to make room
-          is worth a look whether or not anything is here twice.
-        */}
-        <View style={styles.rule} />
-        <LinkRow
-          title={t.space.title}
-          hint={t.space.rowNote}
-          href="/free-space"
-        />
       </View>
-
-      {/* The shuffle button over the tracks, and the widget's and the car's with it. */}
-      <Text accessibilityRole="header" style={[styles.section, styles.sectionAfter]}>
-        {t.format.upper(t.library.shuffle.menu)}
-      </Text>
-      <View style={styles.card}>
-        <ShuffleSettingsRows />
-      </View>
-
-      {/* The lists' pages: whether each says, under its songs, what else might belong in it. */}
-      <Text accessibilityRole="header" style={[styles.section, styles.sectionAfter]}>
-        {t.format.upper(t.nav.lists)}
-      </Text>
-      <View style={styles.card}>
-        <SwitchRow
-          title={t.settings.listSuggestions.title}
-          hint={t.settings.listSuggestions.note}
-          value={suggesting}
-          onChange={setListSuggestions}
-        />
-      </View>
-
-      {/*
-        Writing into the files without the button for it. Only where the
-        phone can write to files at all.
-      */}
-      {canWriteFiles() ? (
-        <>
-          <Text style={[styles.section, styles.sectionAfter]}>{t.format.upper(t.library.autoWrite.heading)}</Text>
-          <View style={styles.card}>
-            <SwitchRow
-              title={t.library.autoWrite.edits.title}
-              hint={t.library.autoWrite.edits.note}
-              value={writeEdits}
-              onChange={setWriteEdits}
-            />
-            <View style={styles.rule} />
-            <SwitchRow
-              title={t.library.autoWrite.lookups.title}
-              hint={t.library.autoWrite.lookups.note}
-              value={writeLookups}
-              onChange={setWriteLookups}
-            />
-          </View>
-        </>
-      ) : null}
     </SettingsPage>
   );
 }

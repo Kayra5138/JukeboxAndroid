@@ -6,7 +6,6 @@ export const settings: Strings['settings'] = {
   lastBuiltUnknown: 'Son derleme: güncel sürüm yüklendikten sonra görünür',
 
   sections: {
-    look: 'Görünüm ve his',
     sound: 'Ses',
     player: 'Oynatıcı',
     miniPlayer: 'Mini oynatıcı',
@@ -16,25 +15,43 @@ export const settings: Strings['settings'] = {
     data: 'Verilerin',
     views: 'Kütüphane görünümleri',
     experimental: 'Deneysel',
+    credits: 'Emeği geçenler',
+    layout: 'Ekran düzeni',
+    rows: 'Listeler ve satırlar',
+    motion: 'Hareket ve titreşim',
+    queue: 'Sırada ne çalsın',
+    lists: 'Listeler',
+    storage: 'Depolama',
+    about: 'Hakkında',
+  },
+  /** The headings the categories stand under on the tab: Language stands alone over them, Library is the category's own name. */
+  groups: { look: 'Görünüş', listening: 'Dinleme', other: 'Diğer' },
+  /** A row that stands for a setting whose own place is another page, to a screen reader: what it opens. */
+  elsewhere: (where: string) => `${where} sayfasını açar; bu ayar orada.`,
+  /** The heading over the library's tools for putting it in order, under its settings. */
+  tidy: 'Düzenle',
+  /** On the Player page, the way to a tape's own jump buttons, which are set with the tapes. */
+  tapeJumps: 'Kasetin atlaması',
+  /** About: which build this is. */
+  version: 'Sürüm',
+  /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
+  credits: {
+    note: 'Başkalarının yapıp uygulamada yer alanlar ve her birinin kaynağı. Satıra dokununca sayfası açılır.',
+    uses: { aero: 'Aero’nun arka planı', sundown: 'Sundown’un arka planı', dorfic: 'DORFic’in arka planı', frost: 'Buzlu cam’ın arka planı', night: 'Gece camı’nın arka planı' },
+    /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
+    licences: { CC0: 'CC0', permission: 'İzinle' },
+    edited: 'burada düzenlendi',
   },
   categories: {
-    look: 'Tema, hareket, titreşim ve kütüphanenin sunduğu görünümler.',
-    sound: 'Ekolayzer ve efektler, ses düzeyini eşitleme, çapraz geçiş, hız ve perde.',
-    player: 'Atlama düğmelerinin süresi, sıra bitince ne çalacağı ve şarkı sözlerinin çevrildiği dil.',
-    miniPlayer: 'Çalan şarkı çubuğunun gösterdikleri, düğmeleri, görünüşü ve kullanımı.',
-    tapes: 'Akıllı geri sarma, kasetin atlama düğmelerinin süresi ve podcast’leri yalnızca Wi‑Fi’de indirme.',
-    library: 'Müziğinin bulunduğu klasör, etiketler ve kapaklar, aynı şarkı olabilecek dosyalar.',
     waiting: (count) => `${format.number(count)} karar bekliyor`,
-    downloads: 'İndirme kuyruğu ve yüzen düğmesi, Keşfet ve YouTube indiricisini güncel tutma.',
-    data: 'Her şeyi yedekle ya da bir yedeği içe aktar; yeni sürüm denetimi ve ListenBrainz (deneysel).',
   },
 
   /** Finding a setting by a word it is shown with, on any page however far in: the field over Settings and its page. */
-  /** Settings → Look & feel: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
+  /** Settings → Lists and rows: whether the bar to take hold of beside a long list is there always, while it moves, or never. */
   scrollBar: { title: 'Kaydırma çubuğu', note: 'Uzun listelerin yanındaki, tutup bir anda uzağa gidebileceğin çubuk.', always: 'Her zaman', moving: 'Kaydırırken', never: 'Hiçbir zaman' },
   /** Settings → Library: whether a list's page says what else might belong in it. */
   listSuggestions: { title: 'Listelerin altında öneriler', note: 'Bir listenin şarkılarının altında, listenin dayandığı etiketlere bakarak kütüphaneden ona uyabilecek başka şarkılar.' },
-  /** Settings → Look & feel: whether a song taken out can be had back for a moment after. */
+  /** Settings → Lists and rows: whether a song taken out can be had back for a moment after. */
   undoOffers: { title: 'Çıkardıktan sonra geri al', note: 'Bir şarkı listeden çıkarıldıktan, oynatıcıdan bırakıldıktan ya da Keşfet’te reddedildikten sonra birkaç saniye, onu geri getiren bir düğme.' },
   search: {
     open: 'Ayarlarda ara',
@@ -55,12 +72,41 @@ export const settings: Strings['settings'] = {
       dark: 'Koyu modda',
       note: 'Sistem seçiliyken, telefon mod değiştirdikçe bu iki tema arasında geçilir.',
     },
+    corners: {
+      title: 'Köşeler',
+      note: 'Kartların, düğmelerin ve barların ne kadar yuvarlak olduğu. Kapakların ayrı ayarı aşağıda; yuvarlak düğmeler ve resimler yuvarlak kalır.',
+      steps: { sharp: 'Köşeli', slight: 'Hafif', normal: 'Normal', round: 'Yuvarlak', rounder: 'Çok yuvarlak', roundest: 'Daha da yuvarlak', fullest: 'En yuvarlak' },
+    },
+    /** The covers' own corners, a step of the same seven, apart from everything else's (28 Nov). */
+    coverCorners: {
+      title: 'Kapak köşeleri',
+      note: 'Albüm kapaklarının ve çalınanların resimlerinin ne kadar yuvarlak olduğu; kartlardan ve düğmelerden ayrı.',
+    },
+    /** The shelves of themes on the page of the theme, folded to the one in use or shown whole. */
+    shelves: { hide: 'Yalnız kullanılan temayı göster', show: 'Tüm temaları göster' },
+    /** Following the phone's light and dark: a switch under the shelves, and which side a tapped theme is for. */
+    follow: {
+      title: 'Telefonun açık ve koyu ayarını izle',
+      note: 'Bir taraf seç, sonra o taraf için bir temaya dokun.',
+      side: { light: 'Açık için', dark: 'Koyu için' },
+      /** Under the switch where a side is the other way up: said, not stopped (28 Nov, Kayra). */
+      crossed: 'Gündüz koyu, gece açık tema seçebilirsin; seni durduran yok, yalnızca haber veriyoruz.',
+      /** What a screen reader says of a theme on a side. */
+      used: { light: 'Açık modda', dark: 'Koyu modda' },
+    },
+    /** The pencil on the Custom theme's tile, to a screen reader. */
+    edit: 'Özel temayı düzenle',
+    /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'Her açılışta farklı tema',
-      on: 'Açık',
-      toggle: 'Uygulama her açıldığında seçilenlerden rastgele birini kullan',
-      note: 'Aralarından seçilecek temaları işaretle. Seçilen tema, uygulama bir sonraki açılışa kadar kullanılır; bu arada temayı elle de değiştirebilirsin.',
-      empty: 'Bunun bir işe yaraması için en az bir tema işaretle.',
+      note: 'Uygulama her açıldığında, tik attıkların arasından rastgele bir tema.',
+      tick: 'Tema seç',
+      done: 'Bitti',
+      all: 'Tümü',
+      none: 'Hiçbiri',
+      now: 'Şimdi değiştir',
+      split: (light: number, dark: number) => `${light} açık · ${dark} koyu`,
+      empty: 'Bunun bir işe yaraması için en az bir temaya tik at.',
     },
   },
   customTheme: {
@@ -145,7 +191,7 @@ export const settings: Strings['settings'] = {
   },
   discover: { note: 'Listenin uzunluğu, ne sıklıkla yenilendiği ve hariç tutulanlar.' },
   /** What stands where the cover is in the player: Settings → Player. See `ui/coverLook.ts`. */
-  /** Settings → Look & feel, under the theme: the row that opens how the player looks. */
+  /** Settings → Player: the row that opens how the player looks. */
   playerLook: { title: 'Oynatıcı görünümü', open: 'Kapağın yerinde ne duracağı ve müzikle ne hareket edeceği.' },
   coverLook: {
     songs: 'Şarkılar',
@@ -186,13 +232,13 @@ export const settings: Strings['settings'] = {
   scriptNames: { title: 'Diğer yazılardaki adlar', latin: 'Latin harfleri', original: 'Orijinal', note: 'Bir arama şarkının adını hem kendi yazısıyla (Japonca, Çince, Korece) hem Latin harfleriyle bulduysa kütüphanenin hangisini göstereceği. Bu eklenmeden önce aranmış şarkılar yeniden arandığında dolar.' },
   haptics: {
     title: "Titreşim",
-    open: "Uygulama parmağının altında ne kadar ve ne güçte titreşsin.",
     mode: "Titreşim",
-    modes: { off: "Kapalı", essential: "Temel", all: "Tamamı", custom: "Özel" },
+    modes: { off: "Kapalı", essential: "Temel", balanced: "Dengeli", all: "Tamamı", custom: "Özel" },
     modeNotes: {
       off: "Uygulama hiç titreşmez.",
       essential: "Yalnızca en çok şey anlattığı yerlerde: uzun basma, istediğin bir şeyin olup olmadığı ve oyun.",
-      all: "Uzun basma ve sürükleme, anahtarlar ve seçimler, kaydırıcı durakları, sonuçlar, oynatıcı düğmeleri ve oyun.",
+      balanced: "Uygulamanın varsayılanı: uzun basma, anahtarlar ve seçimler, sonuçlar, oynatıcı düğmeleri ve oyun; kaydırıcı durakları ve menü açılışları yok.",
+      all: "Her şey: uzun basma ve sürükleme, anahtarlar ve seçimler, kaydırıcı durakları, sonuçlar, oynatıcı düğmeleri, menülerin ve kartların açılması ve oyun.",
       custom: "Aşağıdan hangi anların titreşeceğini seç.",
     },
     strength: "Şiddet",
@@ -206,6 +252,7 @@ export const settings: Strings['settings'] = {
       notches: { title: "Duraklar ve adımlar", note: "Normal hız, 0 dB, kaydırıcının ortası, grafiğin sütunları." },
       results: { title: "Sonuçlar", note: "İstediğin şey oldu ya da olmadı: bulundu, yazıldı, eklendi, içe aktarıldı." },
       player: { title: "Oynatıcı düğmeleri", note: "Oynat, atla, tekrarla, kalp, sözlerde bir satıra dokunma." },
+      menus: { title: "Menüler ve kartlar", note: "Bir menünün ya da kartın açılması. Yalnızca Tamamı'nda." },
       fun: { title: "Oyun ve eğlence", note: "Piano Tiles'ın tuşları ve daha fazlası." },
     },
     phone: "Telefonun kendi ayarlarında dokunma titreşimi kapalıysa uygulama da titreşmez.",
@@ -214,6 +261,11 @@ export const settings: Strings['settings'] = {
     title: 'Satırlarda üç nokta',
     note:
       'Her şarkı ve albüm satırının sonunda durur ve basılı tutunca açılan menünün aynısını açar. Kapalıyken de satıra basılı tutabilirsin.',
+  },
+  removeButton: {
+    queue: 'Kuyruk satırlarında ✕',
+    lists: 'Liste satırlarında ✕',
+    note: 'Şarkıyı tek dokunuşla çıkarır. Kapalıyken satırı sola kaydırın ya da menüsünü kullanın.',
   },
   miniPlayer: {
     shows: 'Gösterdikleri',
@@ -256,8 +308,12 @@ export const settings: Strings['settings'] = {
     },
     handling: 'Dokunma',
     swipe: {
-      title: 'Kaydırarak şarkı değiştir',
-      note: 'Yana çekince önceki ya da sonraki şarkıya geçer. Kapalıyken yalnızca oynatıcıyı açar.',
+      title: 'Kaydırınca',
+      none: 'Hiçbir şey',
+      track: 'Şarkı değiştir',
+      seek: 'Şarkıda ileri-geri',
+      volume: 'Ses',
+      note: 'Yana çekince: önceki ya da sonraki şarkı; şarkıda parmağın bar üzerindeki yerine, sol kenar başı, sağ kenar sonu; ya da sesi açıp kısma.',
     },
     hold: {
       title: 'Basılı tutunca',
@@ -293,6 +349,22 @@ export const settings: Strings['settings'] = {
     aside: 'Kütüphane ve Ayarlar her zaman görünür.',
     names: 'Simgelerin altında adlar',
     namesNote: 'Kapalıyken bar yalnızca simgeleri gösterir ve biraz daha alçak olur. Yatayda hep öyledir.',
+    /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
+    floatingBars: 'Yüzen barlar',
+    floatingBarsNote: 'Üst bar, sekme barı ve mini oynatıcı tüm genişlik boyunca uzanmak yerine kenarlardan ayrık cam panolarda durur.',
+    floatingApart: 'Barları tek tek ayarla',
+    floatingApartNote: 'Üst bar, sekme barı ve mini oynatıcı için ayrı anahtarlar ve nasıl birleşecekleri. Yatayda hepsi birlikte yüzer: biri yüzerse hepsi yüzer.',
+    floating: 'Yüzen sekme barı',
+    floatingNote: 'Tüm genişlik boyunca uzanan bir şerit yerine kenarlardan ayrık bir kapsül. Mini oynatıcı da yüzüyorsa ikisi tek bir cam olur.',
+    topFloating: 'Yüzen üst bar',
+    topFloatingNote: 'Her sekmenin üstündeki denetimler, tüm genişlik boyunca uzanan bir bar yerine kenarlardan ayrık tek bir cam üzerinde durur.',
+    miniFloating: 'Yüzen mini oynatıcı',
+    miniFloatingNote: 'Tüm genişlik boyunca uzanmak yerine köşeleri yuvarlak, kenarlardan ayrık.',
+    miniLocked: 'Sekme barı yüzerken o da yüzer: ikisi tek bir camdır.',
+        topMerged: 'Tek üst cam',
+    topMergedNote: 'Sekmeler ile arama ve altındakiler tek bir camda. Kapalıyken sekmeler ayrı bir camda durur. Yalnız üst bar yüzerken.',
+    bottomMerged: 'Tek alt cam',
+    bottomMergedNote: 'Sekme barı ile mini oynatıcı tek bir camda. Kapalıyken ikisi ayrı kapsüller. Yalnız sekme barı yüzerken.',
   },
 
   views: {
@@ -348,10 +420,6 @@ export const settings: Strings['settings'] = {
     refused: (reason) => `${reason} Bu telefonda hiçbir şey değişmedi.`,
   },
 
-  playback: {
-    title: 'Oynatma',
-    note: (speed) => `Hız ve perde · ${speed}×`,
-  },
   equalizer: { note: 'Bantlar, bas, surround ve ses yüksekliği' },
   effects: { note: 'Genişlik, crossfeed, döndürme ve seviye' },
   /** The tape settings, apart from the music's: see `app/settings-tapes.tsx`. */

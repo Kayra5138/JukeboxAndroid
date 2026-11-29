@@ -2,7 +2,9 @@ import { createContext, use, useEffect, useId, useState, useSyncExternalStore, t
 import { StyleSheet, View } from 'react-native';
 
 import { useWindowVeil } from '../lib/theme/Veil';
+import { haptic } from '../lib/ui/haptics';
 import { useBack } from '../lib/ui/back';
+import { useKeyboardGoesWith } from '../lib/ui/keyboard';
 import { createStore, type Store } from '../lib/ui/store';
 import { Modal } from './Modal';
 import { useTabBarRoom } from './UnderBars';
@@ -141,6 +143,12 @@ export function Floating({
   // Only where it is a window: in the tab, the bars are not put out of focus.
   useWindowVeil(visible && layer == null);
   useBack(visible && layer != null, onClose);
+  // A card with a box to write in takes the keyboard with it as it goes.
+  useKeyboardGoesWith(visible);
+  // Felt as it opens, every card and menu alike, where the vibration asked for is all of it (`menus`).
+  useEffect(() => {
+    if (visible) haptic('menus', 'tick');
+  }, [visible]);
   // As it is now, every time it is drawn, for the layer to draw it the same.
   useEffect(() => {
     if (!layer) return;

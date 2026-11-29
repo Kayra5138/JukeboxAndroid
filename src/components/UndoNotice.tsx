@@ -3,8 +3,10 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FLOAT_MARGIN, useSpot } from './DownloadsButton';
+import { useFrontTabTarget, usePlayerTarget } from './Frosted';
 import { BesideDownloads, Snack } from './Snack';
 import { useT } from '../lib/i18n/index';
+import { usePlayerUp } from '../lib/player/NowPlayingSheet';
 import { haptic } from '../lib/ui/haptics';
 import { takeUndo, useUndoOffer, type UndoOffer } from '../lib/ui/undo';
 
@@ -26,14 +28,27 @@ function Offered({ offer }: { offer: UndoOffer }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const spot = useSpot(usePathname());
+  // Over the player, the bars along the foot are under it: at the foot of the screen, and the downloads button with them.
+  const playerUp = usePlayerUp();
+  // What is under it out of focus behind its words: the tab in front, or the player (24 Nov, Kayra).
+  const tab = useFrontTabTarget();
+  const player = usePlayerTarget();
   return (
     <BesideDownloads>
-      {(room) => (
+      {(beside) => {
+        const room = playerUp ? { left: 0, right: 0 } : beside;
+        return (
         <View
           pointerEvents="box-none"
           // As far from the left edge as from the right, and clear of the downloads button while it is there.
-          style={[SPOT, { left: insets.left + FLOAT_MARGIN, right: spot.right + room, bottom: spot.bottom }]}>
+          style={[
+            SPOT,
+            playerUp
+              ? { left: insets.left + FLOAT_MARGIN, right: insets.right + FLOAT_MARGIN, bottom: insets.bottom + FLOAT_MARGIN }
+              : { left: insets.left + FLOAT_MARGIN + room.left, right: spot.right + room.right, bottom: spot.bottom },
+          ]}>
           <Snack
+            behind={playerUp ? player : tab}
             text={offer.text}
             bad={offer.bad}
             action={
@@ -49,7 +64,8 @@ function Offered({ offer }: { offer: UndoOffer }) {
             }
           />
         </View>
-      )}
+        );
+      }}
     </BesideDownloads>
   );
 }

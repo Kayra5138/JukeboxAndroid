@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Note } from '../Note';
-import { RADIUS, SPACE, TYPE } from '../../lib/theme/measures';
+import { coverAtStep, SPACE, TYPE } from '../../lib/theme/measures';
 import { Button, TextButton } from '../Button';
 import { Image } from '../Picture';
 import {
@@ -522,7 +522,7 @@ export function GeneralTab({
 
 const useStyles = makeStyles((c) => StyleSheet.create({
   coverRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.l },
-  cover: { width: 124, height: 124, borderRadius: RADIUS.control },
+  cover: { width: 124, height: 124, borderRadius: coverAtStep(c.radius, 10) },
   coverEmpty: {
     backgroundColor: c.surfaceRaised,
     alignItems: 'center',

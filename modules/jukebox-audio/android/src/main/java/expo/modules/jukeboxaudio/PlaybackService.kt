@@ -652,6 +652,8 @@ class PlaybackService : MediaLibraryService() {
     val fade = FadeGainProvider(windDown)
 
     val player = ExoPlayer.Builder(this, FadingRenderersFactory(this, fade))
+      // A song found its way around exactly, as the crossfade's tail finds it: see [ExactSeeking].
+      .setMediaSourceFactory(expo.modules.jukeboxaudio.transitions.ExactSeeking.songsNotTapes(this))
       .setLoadControl(Buffering.loadControl())
       .setAudioAttributes(
         CallQuiet.MUSIC,
@@ -698,6 +700,12 @@ class PlaybackService : MediaLibraryService() {
       player.addListener(it)
       Loudness.register(it)
       it.refresh()
+    }
+
+    // The music's speed and pitch as they were left, over the service being made again: see [MusicSpeed].
+    MusicSpeed(this, player).also {
+      it.restore()
+      player.addListener(it)
     }
 
     /*
