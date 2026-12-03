@@ -101,7 +101,8 @@ export function systemThemesFrom(light: string | null, dark: string | null): Sys
  */
 export const systemThemes = createStore<SystemThemes>({ light: SYSTEM_LIGHT, dark: SYSTEM_DARK });
 
-export const DEFAULT_THEME_CHOICE: ThemeChoice = 'system';
+/** The app as it comes: Night glass (3 Dec, Kayra), rather than following the phone. */
+export const DEFAULT_THEME_CHOICE: ThemeChoice = 'glass';
 
 /** The shelves the themes are laid out on, in their order. */
 export const THEME_GROUPS = ['flatLight', 'flatDark', 'glassLight', 'glassDark', 'special'] as const satisfies readonly ThemeGroup[];
@@ -110,8 +111,12 @@ export function themeOf(id: ThemeId): Theme {
   return THEMES.find((theme) => theme.id === id) ?? dark;
 }
 
-/** The choice a stored setting means. A theme that has since been removed is no choice at all. */
+/**
+ * The choice a stored setting means. Following the phone, where it was
+ * chosen, is kept; a theme that has since been removed is no choice at all.
+ */
 export function themeChoiceFrom(stored: string | null): ThemeChoice {
+  if (stored === 'system') return 'system';
   return THEMES.find((theme) => theme.id === stored)?.id ?? DEFAULT_THEME_CHOICE;
 }
 

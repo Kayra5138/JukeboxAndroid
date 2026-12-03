@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { coverSkyOf, huesFor, type CoverSky } from './coverGlass.ts';
+import { coverSkyOf, huesFor, plainSkyOf, type CoverSky } from './coverGlass.ts';
 import { edgesAt, type Edges, type SkyPattern } from './effects.ts';
 import { themeSurroundings } from './registry.ts';
 
@@ -18,12 +18,13 @@ const huesNow = () => themeSurroundings.get().coverHues ?? null;
  * a page whose theme says its sky is the cover's (`Effects.coverSky`); null
  * for any other. Only what reads this is drawn again when the record
  * changes: the sky, and not the palette or anything written with it (29 Nov,
- * Kayra). With nothing playing, the last record's sky.
+ * Kayra). With nothing playing, the last record's sky. [plain], the same
+ * sky as a plain gradient (`plainSkyOf`).
  */
-export function useCoverSky(side: 'day' | 'night' | undefined): DrawnSky | null {
+export function useCoverSky(side: 'day' | 'night' | undefined, plain = false): DrawnSky | null {
   const hues = useSyncExternalStore(themeSurroundings.subscribe, huesNow);
   if (!side) return null;
-  const sky = coverSkyOf(huesFor(hues), side === 'day');
+  const sky = (plain ? plainSkyOf : coverSkyOf)(huesFor(hues), side === 'day');
   let drawn = DRAWN.get(sky);
   if (!drawn) {
     drawn = { backdrop: { experimental_backgroundImage: sky.backdrop.join(', '), ...edgesAt(0) }, pattern: sky.pattern };

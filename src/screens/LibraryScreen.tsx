@@ -1,12 +1,11 @@
 import { ROW_SIDE } from '../components/MediaRow';
-import { CONTROL, coverAtStep, ROUND, ROW_COVER, SPACE, TYPE } from '../lib/theme/measures';
+import { coverAtStep, ICON, ROUND, ROW_COVER, SPACE, TYPE } from '../lib/theme/measures';
 import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Animated,
   Dimensions,
-  Easing,
   FlatList,
   Keyboard,
   ScrollView,
@@ -20,15 +19,16 @@ import {
 } from 'react-native';
 import { BlurArea, GlassScene } from '../components/Frosted';
 import { Pressable } from '../components/Pressable';
-import { LabelButton } from '../components/LabelButton';
+import { LabelButton, VALUE_SIGN } from '../components/LabelButton';
 import { ControlIcon } from '../components/ControlBar';
 import { PlayingMark } from '../components/PlayingMark';
 import { TopBar, useTopBar } from '../components/TopBar';
 
-import { LookIcon, MarksIcon, PlayIcon, PlusIcon, SearchIcon, SettingsIcon, ShuffleIcon } from '../components/Icons';
+import { LookIcon, MarksIcon, OrderIcon, PlayIcon, PlusIcon, SearchIcon, SettingsIcon, ShuffleIcon, SortIcon, type OrderSign } from '../components/Icons';
 import { PressRing } from '../components/PressMenu';
 import { useTrackRing } from '../components/trackRing';
 import { useTrackMenu, WITHOUT_ALBUM } from '../components/useTrackMenu';
+import { Aside } from '../components/Aside';
 import { SearchField, type SearchBox } from '../components/SearchField';
 import { readSetting, SETTINGS, writeSetting } from '../lib/db/index';
 import { useT } from '../lib/i18n/index';
@@ -36,6 +36,7 @@ import { makeStyles, outlined, outlinedClip, scene, useColours, usePressed } fro
 import { underGlass, Veiled } from '../lib/theme/Veil';
 import { SelectIcon } from '../components/Icons';
 import { useHiddenTabs } from '../lib/ui/tabs';
+import { useTopHider } from '../lib/ui/topHide';
 import { useScreenReader } from '../lib/ui/screenReader';
 import { rackWanted, useLandscape, useListColumns } from '../lib/ui/layout';
 import { useDragSelect } from '../lib/ui/useDragSelect';
@@ -124,7 +125,7 @@ import { usePlayTapped, type TapPlace } from '../lib/player/usePlayTapped';
 import { currentTrack, playingTrack, useHoldsCurrent } from '../lib/player/current';
 import { usePlayerActions } from '../lib/player/PlayerProvider';
 import { useDownloadLibraryRevision } from '../lib/youtube/DownloadsProvider';
-import { motionReduced, useMotionReduced } from '../lib/ui/motion';
+import { useMotionReduced } from '../lib/ui/motion';
 import { CLIP_SUBVIEWS, ROWS_KEPT, windowPast } from '../lib/ui/lists';
 import { followsScrolling } from '../lib/ui/moving';
 import { laidEvenly } from '../lib/ui/rowWindow';
@@ -286,16 +287,15 @@ function tickedOf(episodes: readonly EnrichedTrack[], selected: ReadonlySet<stri
 }
 
 /*
-  How each order is named on the button, and how it is read out, are
-  `library.screen.sortShort` and `library.screen.sortedBy` in the string tables
-  — and `groupSortShort` and `groupSortedBy` for the artists and the folders,
-  which are asked different things.
-
-  The written form has to be short enough to sit beside the search box without
-  taking anything from it, which rules out saying anything about *what* is
-  being ordered — a reader can see that for themselves, since the list is right
-  there. The spoken form is under no such pressure and says it properly.
+  Each order is a sign on the button (`OrderIcon`, 2 Dec, Kayra: signs, not
+  words), and read out as `library.screen.sortedBy` in the string tables, or
+  `groupSortedBy` for the artists and the folders, which are asked different
+  things. The short words (`sortShort`, `groupSortShort`) are kept for where
+  a word is wanted.
 */
+
+/** The sign of each order of the artists and the folders: by how many songs, how often played, how new. */
+const GROUP_SIGNS: Record<ArtistSort | FolderSort, OrderSign> = { name: 'name', tracks: 'count', played: 'plays', added: 'new' };
 
 /*
   The order's button is declared rather than measured, unlike the switch
@@ -633,20 +633,14 @@ export default function LibraryScreen() {
   /** What the button says, and what it is read out as, in this view. */
   const sortShown =
     view === 'artists'
-      ? {
-          short: t.library.screen.groupSortShort[artistSort],
-          spoken: t.library.screen.groupSortedBy[artistSort],
-        }
+      ? { sign: GROUP_SIGNS[artistSort], spoken: t.library.screen.groupSortedBy[artistSort] }
       : view === 'folders'
-        ? {
-            short: t.library.screen.groupSortShort[folderSort],
-            spoken: t.library.screen.groupSortedBy[folderSort],
-          }
+        ? { sign: GROUP_SIGNS[folderSort], spoken: t.library.screen.groupSortedBy[folderSort] }
         : racked
-          ? { short: t.library.screen.sortShort[rackSort], spoken: t.library.screen.sortedBy[rackSort] }
+          ? { sign: rackSort, spoken: t.library.screen.sortedBy[rackSort] }
         : view === 'tapes'
-          ? { short: t.library.screen.sortShort[tapeSort], spoken: t.library.screen.sortedBy[tapeSort] }
-          : { short: t.library.screen.sortShort[sort], spoken: t.library.screen.sortedBy[sort] };
+          ? { sign: tapeSort, spoken: t.library.screen.sortedBy[tapeSort] }
+          : { sign: sort, spoken: t.library.screen.sortedBy[sort] };
   const columns = useListColumns();
   /*
     How many to a row each view's list was last laid out with while it was
@@ -1630,30 +1624,11 @@ export default function LibraryScreen() {
   );
 
   /*
-    The switch stepping aside for the search box.
-
-    Its width has to be measured rather than declared, because it is the width
-    of a few words in whatever font the phone ended up using. Measured once, on
-    the layout that happens before anything animates: after that the view is
-    being given a width, and reading it back would be reading the animation.
+    The switch, and the order, stepping aside for the search box while it is
+    typed in (`Aside`), measured by what they say: the views on offer in the
+    language in use.
   */
   const [searching, setSearching] = useState(false);
-  /*
-    Once for each set of words, that is. The switch says whichever views are
-    on offer, so the measurement is kept with the set it was taken of, and a
-    different set coming back from Settings finds nothing measured for it and
-    is laid out freely until it has been.
-  */
-  const offering = offered.join(',');
-  const [measured, setMeasured] = useState({ of: '', width: 0 });
-  const viewsWidth = measured.of === offering ? measured.width : 0;
-  const measureViews = useCallback(
-    (event: LayoutChangeEvent) => {
-      const width = event.nativeEvent.layout.width;
-      if (viewsWidth === 0 && width > 0) setMeasured({ of: offering, width });
-    },
-    [offering, viewsWidth]
-  );
 
   /*
     Where the switch goes once it has more than two things to say.
@@ -1672,55 +1647,8 @@ export default function LibraryScreen() {
     switch away — and rotating mid-search would otherwise strand it.
   */
   const aside = searching && !landscape;
-  const [reveal] = useState(() => new Animated.Value(1));
-  useEffect(() => {
-    // Straight there where the decoration is to hold still.
-    if (motionReduced()) {
-      reveal.setValue(aside ? 0 : 1);
-      return;
-    }
-    Animated.timing(reveal, {
-      toValue: aside ? 0 : 1,
-      duration: 190,
-      easing: Easing.out(Easing.quad),
-      // Width is a layout property, which the native driver cannot touch. One
-      // small view for a fifth of a second is well within what JavaScript can
-      // keep up with.
-      useNativeDriver: false,
-    }).start();
-  }, [aside, reveal]);
-
-  /*
-    Nothing until the width is known, so the first layout is the one that
-    measures. The gap to the search box is animated with it — left behind, it
-    is ten points of nothing where the switch used to be.
-  */
-  // The switch and, where any view has another look, the view button beside it, as wide as the sort and a gap away.
-  const slotWidth = viewsWidth + (offered.some(lookable) ? CONTROL.labelWidth + 6 : 0);
-  const slot = viewsWidth
-    ? {
-        width: reveal.interpolate({ inputRange: [0, 1], outputRange: [0, slotWidth] }),
-        marginRight: reveal.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }),
-        opacity: reveal,
-      }
-    : null;
-
-  /*
-    The sort button leaves with the switch, and for the same reason: while a
-    query is being typed the box wants everything it can get, and nobody
-    reaches for the order of a list they are in the middle of narrowing.
-
-    Its own width is known in advance, so unlike the switch it needs no
-    measuring pass. The negative margin on the way out is the row's `gap`: a
-    child collapsed to no width still has one on either side of it, and without
-    taking one back there would be a dozen points of nothing where the button
-    had been.
-  */
-  const sortSlot = {
-    width: reveal.interpolate({ inputRange: [0, 1], outputRange: [0, CONTROL.labelWidth] }),
-    marginRight: reveal.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] }),
-    opacity: reveal,
-  };
+  // What the switch says, which is the width it stands aside from: the views' words, and the view button where there is one.
+  const switchSays = `${offered.map((candidate) => t.library.views[candidate]).join('|')}${offered.some(lookable) ? '|look' : ''}`;
 
   /*
     Two things worth doing to a row without opening anything, reached by
@@ -1978,6 +1906,8 @@ export default function LibraryScreen() {
     top: topRoom + headerHeight,
   });
   // What the tracks' list does at each step it scrolls besides moving its scroll bar: see `onScroll` on it.
+  // The tapes' list has no scroll bar of its own to tell the bar along the top: see `topHide.ts`.
+  const tapesHide = useTopHider();
   const tracksScrolled = useCallback(
     (y: number) => {
       restoreTo.current = y;
@@ -2400,11 +2330,7 @@ view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
       layout={stacked ? 'fill' : 'fit'}
       // And past what fits there, run on sideways at their size rather than each word made smaller (24 Nov, Kayra).
       scrolls={stacked}
-      style={!stacked && viewsWidth ? { width: viewsWidth } : null}
       optionStyle={!stacked && offered.length > 2 ? styles.viewTight : null}
-      // Only beside the box is there a width worth knowing: on a row of its
-      // own the switch is as wide as the screen and is never moved aside.
-      onLayout={stacked ? undefined : measureViews}
       options={offered.map((candidate) => ({ value: candidate, label: t.library.views[candidate] }))}
       value={chosenView}
       onChange={chooseView}
@@ -2423,12 +2349,11 @@ view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
   const canLook = lookable(view) && !selecting;
   const lookButton = offered.some(lookable) ? (
     <LabelButton
-      label={t.library.screen.view}
       spoken={canLook ? `${t.library.screen.view}: ${t.library.screen.looks[lookOf(view)]}` : t.library.screen.view}
       hint={canLook ? t.library.screen.lookSwitch : undefined}
       disabled={!canLook}
       onPress={stepLook}>
-      <LookIcon look={canLook ? lookOf(view) : 'list'} size={15} color={c.text} />
+      <LookIcon look={canLook ? lookOf(view) : 'list'} size={ICON} color={c.text} />
     </LabelButton>
   ) : null;
 
@@ -2690,12 +2615,12 @@ view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
           not about to be pressed.
         */}
         {switchable && !stacked ? (
-          <Animated.View style={[styles.viewsSlot, slot]}>
+          <Aside away={aside} of={switchSays} room={10} toward="right">
             <View style={styles.viewsRow}>
               {views}
               {lookButton}
             </View>
-          </Animated.View>
+          </Aside>
         ) : null}
         <View style={[styles.searchRow, styles.searchGrow]}>
           <View style={styles.searchGrow}>
@@ -2705,28 +2630,32 @@ view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
               onChangeText={setQuery}
               onFocus={() => setSearching(true)}
               onBlur={() => setSearching(false)}
-              placeholder={t.library.screen.searchHints[view]}
+              placeholder={t.library.screen.searchShort[view]}
+              accessibilityLabel={t.library.screen.searchHints[view]}
             />
           </View>
           {/*
             What the library is in order of, and the only way to change it.
 
-            A word rather than a glyph. The three orders are not degrees of one
-            thing that an arrow could point along, and an icon that has to be
-            tapped before it means anything is no use to the reader who only
-            wants to know where they are — which is most of the times this is
-            looked at. Stacked over a label, because `Added` on its own reads
-            as a filter, something the list has been reduced to; it is the
-            small grey word above it that makes it an ordering. Stacking is
-            also what fits it into less width than the two laid side by side
-            would need, and the width here belongs to the search box.
+            A sign for each order, under a small sign of ordering (2 Dec,
+            Kayra: as few words as there can be; the words were cut, SIRALAM
+            over Dinlenm). The order's own sign alone would read as a filter,
+            something the list has been reduced to; it is the small grey
+            sign over it that makes it an ordering. Square, so that the width
+            here stays the search box's; read out whole (`sortedBy`).
           */}
           {/* Over the tapes too, which have orders of their own: see `tapes/sort.ts`. */}
-          <Animated.View style={[styles.sortSlot, sortSlot]}>
-            <LabelButton label={t.library.screen.sort} spoken={sortShown.spoken} hint={t.library.screen.sortHint} onPress={stepSort}>
-              {sortShown.short}
+          {/* The room either side of it its own, which goes with it (`Aside`): the row's gap would stay as room round nothing. */}
+          <Aside away={aside} of={t.library.screen.sort} room={SPACE.xs}>
+            <LabelButton
+              mark={(size, ink) => <SortIcon size={size} color={ink} />}
+              spoken={sortShown.spoken}
+              hint={t.library.screen.sortHint}
+              onPress={stepSort}>
+              <OrderIcon by={sortShown.sign} size={VALUE_SIGN} color={c.text} />
             </LabelButton>
-          </Animated.View>
+          </Aside>
+          <View style={styles.beforeSelect} />
           <ControlIcon
             icon={(size, ink) => <SelectIcon size={size} color={ink} />}
             label={selecting ? t.library.screen.stopSelecting : t.library.screen.selectTracks}
@@ -3033,6 +2962,9 @@ view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
               <FlatList
                 removeClippedSubviews={CLIP_SUBVIEWS}
                 {...ROWS_KEPT}
+                // The bar along the top going out of the way as it goes down, as the other views' lists do through their scroll bars.
+                onScroll={tapesHide}
+                scrollEventThrottle={16}
                 data={tapeRows}
                 {...listOf.ends[TAPES]}
                 ref={listOf.refs[TAPES]}
@@ -3210,7 +3142,9 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   columnsAcross: { flexDirection: 'row' },
   swipeShared: { flex: 1, minWidth: 0 },
   listWrapper: { flex: 1 },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
+  // No gap: the room round what stands aside is that one's own (`Aside`), and before the ticking button is `beforeSelect`.
+  searchRow: { flexDirection: 'row', alignItems: 'center' },
+  beforeSelect: { width: SPACE.xs },
   /** Where the lists are: the room under the top, or all of it where the top is laid over them. */
   listArea: { flex: 1 },
   paneShown: { flex: 1 },
@@ -3225,16 +3159,6 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   */
   pane: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   headerRow: { flexDirection: 'row', alignItems: 'center' },
-  /*
-    The slot clips; the switch inside is pinned to the width it measured.
-
-    Clipping alone was not enough. A child of a view whose width is animating
-    to nothing is still laid out against that width, so the two words wrapped
-    into columns of letters on the way out and the header grew a centimetre
-    taller — the box appeared to change height when what moved was the row
-    above holding it down.
-  */
-  viewsSlot: { overflow: 'hidden', flexShrink: 0 },
   // Three or four words beside the box, sideways: each gives up a little of
   // its margin so the box keeps a width worth typing in.
   viewTight: { paddingHorizontal: SPACE.s },
@@ -3242,10 +3166,6 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   // kinds of shortcut line up rather than each finding their own left edge.
   albumActionIcon: { width: 22, height: 22, borderRadius: coverAtStep(c.radius, 5), overflow: 'hidden' },
   searchGrow: { flex: 1 },
-  // Clips the button on its way out, exactly as the switch's slot does; the
-  // button inside keeps the width it was given so that nothing inside it
-  // reflows while that is happening.
-  sortSlot: { overflow: 'hidden', flexShrink: 0 },
   // The switch and the button beside it, as tall as each other.
   viewsRow: { flexDirection: 'row', alignItems: 'stretch', gap: SPACE.xs },
   viewsGrow: { flex: 1, minWidth: 0 },

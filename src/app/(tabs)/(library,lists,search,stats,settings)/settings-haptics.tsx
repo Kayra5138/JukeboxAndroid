@@ -51,7 +51,8 @@ export default function HapticsSettingsScreen() {
   return (
     <SettingsPage>
       <View style={styles.card}>
-        <SwitchRow title={t.settings.still.title} hint={t.settings.still.note} value={still} onChange={setStillChosen} />
+        {/* What it does to glass said under it as well: the bars lose their blur for a thicker film (30 Nov, Kayra). */}
+        <SwitchRow title={t.settings.still.title} hint={`${t.settings.still.note} ${t.settings.still.glassNote}`} value={still} onChange={setStillChosen} />
       </View>
       <View style={[styles.card, styles.sectionAfter]}>
         <View style={styles.row}>

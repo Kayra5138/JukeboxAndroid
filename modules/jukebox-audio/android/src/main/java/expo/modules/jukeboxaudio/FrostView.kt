@@ -66,8 +66,10 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
   private var lensZoom = 0f
   private var lensAcross = 0f
   private var lensFish = 0f
-  /** What the strip's lens was made for: made again only when that changes. */
-  private var lensMade = ""
+  /** What the strip's lens was made for, as numbers: made again only when one of them changes. */
+  private val lensMade = FloatArray(15)
+  private val lensAsked = FloatArray(15)
+  private var lensSet = false
   /** The lens's program, made the first time it is wanted: see [Lens.shader]. */
   private var lensShader: RuntimeShader? = null
   /** The part of the strip that is on the screen, for the lens to take from: see [Lens.effect]. */
@@ -99,6 +101,9 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
   /** The radius the strip's blur was made for: made again only when that changes, not with every frame. */
   private var blurred = 0f
   private val kept = Rect()
+  /** What the strip is a picture of, in the pixels of what it blurs. */
+  private val wanted = Rect()
+  private val spot = IntArray(2)
   private val here = IntArray(2)
   private val there = IntArray(2)
 
@@ -262,7 +267,8 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
       // A lens reaches further: what it bends in at the edge is from beyond it.
       val lens = lensOn()
       // A lens draws from inside itself, and needs room round it only for its blur and for the edge of its rim.
-      val reach = if (lens) maxOf(radius * 3f, lensRim * 0.25f) else radius
+      // Whole pixels, so that a picture shared with the panes near it lines up with this one's strip.
+      val reach = ceil(if (lens) maxOf(radius * 3f, lensRim * 0.25f) else radius)
       val full = Build.VERSION.SDK_INT < 31
       /*
         The strip at half its size, to be halved further from 12 and softened
@@ -272,71 +278,65 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
         of a scroll, on the phones least able to.
       */
       /*
-        With a lens, at its own size: drawn small and scaled up, the lens and
-        its blur were worked out where the picture had been scaled to, not in
-        the strip's own measures, and bent and blurred only the top and left
-        of the bar, the rest of it coming through sharp (26 Nov, Kayra). It is
-        one bar's strip, and the bending wants the detail.
+        With a lens, at half its size too, the lens and its blur worked out in
+        the strip's own measures (1 Dec): at its full size it was some four
+        times the pixels of the bars without one, run through a program and a
+        blur on every frame of a scroll, the dearest thing a theme of glass
+        drew. Tried once before and given up (26 Nov), because the part of the
+        strip on the screen ([lensDrawn]) was handed over in the screen's
+        measures and not the strip's, and only the top and left of the bar
+        were bent and blurred, the rest of it sharp.
       */
-      val scale = if (lens) 1f else 2f
+      val scale = 2f
       val wideAt = ceil((width + reach * 2) / scale).toInt()
       val highAt = ceil((height + reach * 2) / scale).toInt()
       strip.setPosition(0, 0, wideAt, highAt)
+      // What it is a picture of, in the pixels of what it blurs: the bar, and the room round it.
+      val fromX = drawnAtX - reach.toInt()
+      val fromY = drawnAtY - reach.toInt()
+      wanted.set(fromX, fromY, fromX + width + 2 * reach.toInt(), fromY + height + 2 * reach.toInt())
       val record = strip.beginRecording()
-      record.scale(1 / scale, 1 / scale)
-      record.translate(-(here[0] - there[0] - reach), -(here[1] - there[1] - reach))
-      // What is behind the list where it is see-through, as the library put there.
-      appContext.currentActivity?.window?.decorView?.background?.let { behind ->
-        // The window's own, sized here for the list and given back its size after: the window
-        // drew itself to the list's size otherwise, and below a list shorter than the screen drew
-        // nothing, so that the glass over there was drawn over what was there before, frame on frame.
-        // Its view is not told, which would draw the window again for nothing.
-        val view = behind.callback
-        behind.callback = null
-        behind.copyBounds(kept)
-        // And as far as the bar reaches past the list's edge as well: the tabs' bar runs on to the foot of the
-        // screen, past the open tab, and the strip under it with nothing behind there showed through unblurred.
-        val fromX = drawnAtX - reach.toInt()
-        val fromY = drawnAtY - reach.toInt()
-        behind.setBounds(
-          minOf(0, fromX),
-          minOf(0, fromY),
-          maxOf(ref.width, fromX + width + 2 * reach.toInt()),
-          maxOf(ref.height, fromY + height + 2 * reach.toInt())
-        )
-        behind.draw(record)
-        behind.bounds = kept
-        behind.callback = view
+      if (list != null) {
+        // From the picture shared by the panes near it: see [FrostTargetView.share].
+        val shared = list.share(this, wanted, behind, scale) { canvas, area -> drawBehind(canvas, area, ref, recorded) }
+        record.translate((shared.area.left - wanted.left) / scale, (shared.area.top - wanted.top) / scale)
+        record.drawRenderNode(shared.node)
+      } else {
+        record.scale(1 / scale, 1 / scale)
+        record.translate(-wanted.left.toFloat(), -wanted.top.toFloat())
+        drawBehind(record, wanted, ref, null)
       }
-      behind?.takeIf { it.isShown && it.width > 0 }?.let { sky ->
-        sky.getLocationInWindow(far)
-        record.save()
-        record.translate((far[0] - there[0]).toFloat(), (far[1] - there[1]).toFloat())
-        sky.draw(record)
-        record.restore()
-      }
-      if (recorded != null) record.drawRenderNode(recorded)
       strip.endRecording()
       canvas.save()
       // Only the bar: the room round the strip is for the blur to draw from, not to be seen.
       canvas.clipRect(0, 0, width, height)
       canvas.translate(-reach, -reach)
-      if (!lens && lensMade.isNotEmpty()) {
+      if (!lens && lensSet) {
         // A lens taken off: the strip as it was, without it.
-        lensMade = ""
+        lensSet = false
         strip.setRenderEffect(null)
       }
       if (lens && Build.VERSION.SDK_INT >= 33) {
         // At its own size, through the lens and then a light blur: see [Lens].
         // The part of the strip on the screen: the bar's place in the window, less the room round it.
+        // In the strip's own pixels, which are the screen's over [scale].
         val screen = rootView
-        lensDrawn[0] = maxOf(0f, reach - here[0])
-        lensDrawn[1] = maxOf(0f, reach - here[1])
-        lensDrawn[2] = minOf(wideAt.toFloat(), reach + screen.width - here[0]) - 1f
-        lensDrawn[3] = minOf(highAt.toFloat(), reach + screen.height - here[1]) - 1f
-        val made = "$width:$height:$reach:$radius:$lensCorner:$lensRim:$lensStrength:$lensZoom:$lensAcross:$lensFish:${lensDrawn.joinToString(",")}"
-        if (lensMade != made) {
-          lensMade = made
+        lensDrawn[0] = maxOf(0f, reach - here[0]) / scale
+        lensDrawn[1] = maxOf(0f, reach - here[1]) / scale
+        lensDrawn[2] = minOf(wideAt.toFloat(), (reach + screen.width - here[0]) / scale) - 1f
+        lensDrawn[3] = minOf(highAt.toFloat(), (reach + screen.height - here[1]) / scale) - 1f
+        /*
+          What it is made for, compared as numbers: written out as words and
+          compared, it was a new string with every frame of a scroll, for each
+          bar, to find that nothing had changed.
+        */
+        lensAsked[0] = width.toFloat(); lensAsked[1] = height.toFloat(); lensAsked[2] = reach; lensAsked[3] = radius
+        lensAsked[4] = lensCorner; lensAsked[5] = lensRim; lensAsked[6] = lensStrength; lensAsked[7] = lensZoom
+        lensAsked[8] = lensAcross; lensAsked[9] = lensFish; lensAsked[10] = scale
+        lensAsked[11] = lensDrawn[0]; lensAsked[12] = lensDrawn[1]; lensAsked[13] = lensDrawn[2]; lensAsked[14] = lensDrawn[3]
+        if (!lensSet || !lensAsked.contentEquals(lensMade)) {
+          lensSet = true
+          lensAsked.copyInto(lensMade)
           val program = lensShader ?: Lens.shader().also { lensShader = it }
           strip.setRenderEffect(
             Lens.effect(
@@ -374,6 +374,39 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
       canvas.restore()
     }
     if (overlay != 0) canvas.drawColor(overlay)
+  }
+
+  /**
+   * What is behind the glass over [area] (in the pixels of [ref], what it
+   * blurs), into [record] in those pixels: the window's colour where the
+   * page is see-through, the sky, and the list, where there is one.
+   */
+  private fun drawBehind(record: Canvas, area: Rect, ref: View, recorded: RenderNode?) {
+    // What is behind the list where it is see-through, as the library put there.
+    appContext.currentActivity?.window?.decorView?.background?.let { colour ->
+      // The window's own, sized here for the list and given back its size after: the window
+      // drew itself to the list's size otherwise, and below a list shorter than the screen drew
+      // nothing, so that the glass over there was drawn over what was there before, frame on frame.
+      // Its view is not told, which would draw the window again for nothing.
+      val view = colour.callback
+      colour.callback = null
+      colour.copyBounds(kept)
+      // And as far as the bar reaches past the list's edge as well: the tabs' bar runs on to the foot of the
+      // screen, past the open tab, and the strip under it with nothing behind there showed through unblurred.
+      colour.setBounds(minOf(0, area.left), minOf(0, area.top), maxOf(ref.width, area.right), maxOf(ref.height, area.bottom))
+      colour.draw(record)
+      colour.bounds = kept
+      colour.callback = view
+    }
+    behind?.takeIf { it.isShown && it.width > 0 }?.let { sky ->
+      sky.getLocationInWindow(far)
+      ref.getLocationInWindow(spot)
+      record.save()
+      record.translate((far[0] - spot[0]).toFloat(), (far[1] - spot[1]).toFloat())
+      sky.draw(record)
+      record.restore()
+    }
+    if (recorded != null) record.drawRenderNode(recorded)
   }
 
   /** [from], [wide] by [high], drawn into [to] at half that, as a picture of its own. */

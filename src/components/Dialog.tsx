@@ -43,6 +43,8 @@ type DialogProps = {
    * Kayra). The cross is the one the player's settings card has (`TabbedCard`).
    */
   crossed?: boolean;
+  /** Put away by its cross or Back alone, not by a touch beside it: see `CardFrame`. */
+  firm?: boolean;
   /** Beside the title, before its cross: a word that acts on all of what is in the card (All, None). */
   aside?: ReactNode;
   body?: string;
@@ -52,10 +54,10 @@ type DialogProps = {
 };
 
 /** The card itself, for one drawn in a `Floating` of its own making (`TextPrompt`, made afresh each time it opens). */
-export function DialogCard({ onClose, title, crossed = false, aside, body, answers, edge = false, children }: DialogProps) {
+export function DialogCard({ onClose, title, crossed = false, firm = false, aside, body, answers, edge = false, children }: DialogProps) {
   const styles = useStyles();
   return (
-    <CardFrame onClose={onClose} style={[styles.inside, edge && styles.edge]}>
+    <CardFrame onClose={onClose} firm={firm} style={[styles.inside, edge && styles.edge]}>
         {title && (crossed || aside) ? (
           <View style={[styles.titleRow, edge && styles.inset]}>
             <Text accessibilityRole="header" style={[styles.title, styles.titleBeside]}>
@@ -86,10 +88,17 @@ export function DialogCard({ onClose, title, crossed = false, aside, body, answe
 export function CardFrame({
   onClose,
   scrolls = false,
+  firm = false,
   style,
   children,
 }: {
   onClose: () => void;
+  /**
+   * Not put away by a touch beside it, only by its cross or Back: for what
+   * has to be read before it goes, a word said once (30 Nov, Kayra: the
+   * warning a theme of glass is held still under went before it was read).
+   */
+  firm?: boolean;
   /**
    * What is in it scrolls itself, a page's lists (`PageCard`): the card is
    * then not a press inside its scrim but stands over it beside it, so that
@@ -105,7 +114,7 @@ export function CardFrame({
   if (scrolls) {
     return (
       <View style={styles.around}>
-        <Pressable style={[StyleSheet.absoluteFill, styles.scrim]} onPress={onClose} accessible={false} />
+        <Pressable style={[StyleSheet.absoluteFill, styles.scrim]} onPress={firm ? undefined : onClose} accessible={false} />
         <FloatingCard held={false} style={[styles.card, style]}>
           {children}
         </FloatingCard>
@@ -115,7 +124,7 @@ export function CardFrame({
   return (
     // Neither the backdrop nor the card is a stop for a screen reader: both are pressable only to sort touches, and as
     // stops they read the heading as a button that does nothing, or one that closes the card unasked.
-    <Pressable style={styles.backdrop} onPress={onClose} accessible={false}>
+    <Pressable style={styles.backdrop} onPress={firm ? undefined : onClose} accessible={false}>
       <FloatingCard style={[styles.card, style]}>{children}</FloatingCard>
     </Pressable>
   );

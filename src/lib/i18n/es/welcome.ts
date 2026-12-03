@@ -32,8 +32,7 @@ export const welcome: Strings['welcome'] = {
     look: {
       heading: 'Elige un aspecto',
       note: 'Toca uno para probarlo.',
-      more:
-        'Hay más temas, y la elección de los dos que se usan al seguir el sistema, en Ajustes → Tema.',
+      more: 'Puedes cambiarlo cuando quieras en Ajustes.',
     },
     views: {
       heading: 'Qué muestra la biblioteca',
@@ -79,6 +78,8 @@ export const welcome: Strings['welcome'] = {
       'Bajo los controles, el botón de la letra la muestra mientras suena la canción, y cuando está a la vista, el botón que aparece a su lado la traduce. El engranaje reúne la velocidad y el tono, los efectos y el temporizador de apagado.',
     discover:
       'Descubrir encuentra canciones que aún no tienes. Hasta que hayas escuchado un tiempo, parte de los artistas de los que más canciones tienes, y aprende de lo que escuchas.',
+    history: '¿Vienes de Spotify, YouTube Music, Apple Music o Last.fm? Trae tu historial de escucha a Jukebox y tus estadísticas empezarán hace años, no hoy.',
+    historyGo: 'Ver cómo',
     dismiss: 'Entendido',
     dismissHint: 'Oculta este consejo para siempre',
   },

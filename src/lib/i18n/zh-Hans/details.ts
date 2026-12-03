@@ -241,7 +241,6 @@ export const details: Strings['details'] = {
       },
       addToList: { label: '添加到歌单', hint: '放入你的某个歌单' },
       share: { label: '分享', hint: '把这些文件发送到其他应用：聊天、邮件或附近的手机' },
-      shareFile: { label: '以文件分享', hint: '以文件本身发送：聊天中作为文档保存' },
       reset: {
         label: '重置',
         hint: '忘掉在线查询为它们找到的信息。你自己编辑的内容会保留。',

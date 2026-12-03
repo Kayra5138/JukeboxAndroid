@@ -203,6 +203,8 @@ declare class JukeboxAudioModule extends NativeModule<JukeboxAudioEvents & Sleep
    * anything done to its level is heard as a fault rather than as a response.
    */
   gameAudio?(on: boolean): void;
+  /** The record played as it is while a run of the game is on: no crossfade, no effects, no equaliser, stopping at its end. See `PlainPlay.kt`. */
+  plainPlay?(on: boolean): void;
   /**
    * Something happened on the board, and which of three things it was.
    *

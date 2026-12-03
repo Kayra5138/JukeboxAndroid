@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useDownloads } from '../../lib/youtube/DownloadsProvider';
 import { useDownloadsLookedAt } from '../../lib/ui/downloadsButton';
@@ -26,7 +26,8 @@ export function useBatch(): Batch {
     now = Date.now();
     setSeen({ all, at: now });
   }
-  const batch = batchOf(all, now, lookedAt);
+  // The same object while nothing it is made of changes, so that it can be kept and compared.
+  const batch = useMemo(() => batchOf(all, now, lookedAt), [all, now, lookedAt]);
   const goesAt = batch.goesAt;
   useEffect(() => {
     if (goesAt == null) return;

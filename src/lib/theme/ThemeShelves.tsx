@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 
 import { Button, TextButton } from '../../components/Button';
+import { Dialog } from '../../components/Dialog';
 import { Pressable } from '../../components/Pressable';
 import { FadingScroll } from '../../components/FadingScroll';
 import { Note } from '../../components/Note';
@@ -12,8 +13,10 @@ import { Chevron, Rule, SwitchRow, useRows } from '../../components/settings/row
 import { useT } from '../i18n/index';
 import { SETTINGS } from '../db/index';
 import { haptic } from '../ui/haptics';
+import { motionReduced } from '../ui/motion';
 import { switchSetting } from '../ui/switchSetting';
 import {
+  choosePlainGlass,
   chooseSystemTheme,
   chooseTheme,
   drawThemeNow,
@@ -24,6 +27,7 @@ import {
   previewTheme,
   setThemeShuffle,
   setThemeShuffled,
+  usePlainGlass,
   useSystemThemes,
   useThemeOffers,
   useThemeShuffle,
@@ -31,10 +35,20 @@ import {
   type ThemeOffer,
 } from './index';
 import { SPACE, TYPE } from './measures';
+import { hasDrawnSky } from './plainSky';
+import { themeOf } from './registry';
 import { GLASSY, HEADINGS_OF, ThemeTile } from './ThemePicker';
+import { glassOf } from './Veil';
 
 /** Whether the shelves are shown whole, or folded to the theme in use (28 Nov, Kayra). Shown unless folded. */
 const shelvesShown = switchSetting(SETTINGS.themeShelvesShown, true);
+
+/**
+ * Whether the card saying a theme of glass held still has no blur has been
+ * read: once, put away by its cross, which a notice along the foot was not,
+ * cut short and gone before it was read (30 Nov, Kayra).
+ */
+const stillGlassTold = switchSetting(SETTINGS.stillGlassTold, false);
 
 /**
  * The themes, on shelves at the top of Look & feel (28 Nov, Kayra), where
@@ -57,8 +71,13 @@ const shelvesShown = switchSetting(SETTINGS.themeShelvesShown, true);
  * Folded, only the theme in use is shown, or the two following the phone
  * goes between. A tile held is the whole app in that theme until it is let
  * go, nothing chosen.
+ *
+ * At the [first] start, the shelves alone and open, every theme on them
+ * (2 Dec, Kayra: no handful picked out), a tap choosing the theme outright;
+ * following the phone, the plain glass and a different one each time are
+ * left to Settings, as is the custom theme's pencil.
  */
-export function ThemeShelves() {
+export function ThemeShelves({ first = false }: { first?: boolean } = {}) {
   const t = useT();
   const styles = useStyles();
   const rows = useRows();
@@ -74,9 +93,12 @@ export function ThemeShelves() {
   const [ticking, setTicking] = useState(false);
   // Whether a tile is being held for its preview, so that letting go of it lets go of the preview and is not a tap.
   const holding = useRef(false);
-  const ticks = shuffle.on && ticking;
-  const shown = shelvesShown.useOn();
+  const ticks = !first && shuffle.on && ticking;
+  const shown = shelvesShown.useOn() || first;
+  const plainGlass = usePlainGlass();
   const said = t.settings.theme;
+  // The card saying a theme of glass held still has no blur: see `stillGlassTold`.
+  const [tellingStill, setTellingStill] = useState(false);
   // The list a tick goes on: the side's, following the phone; the one list otherwise.
   const listed = following ? side : 'any';
   const pool = shuffle.pools[listed];
@@ -89,8 +111,10 @@ export function ThemeShelves() {
       return;
     }
     haptic('choices', 'click');
-    if (following) chooseSystemTheme(side, id);
+    if (following && !first) chooseSystemTheme(side, id);
     else chooseTheme(id);
+    // A theme of glass chosen with the decoration held still is told, the first time, that it will be without its blur.
+    if (motionReduced() && glassOf(themeOf(id).colours) > 0 && !stillGlassTold.isOn()) setTellingStill(true);
   };
 
   const tile = (offer: ThemeOffer, folded = false) => {
@@ -100,7 +124,7 @@ export function ThemeShelves() {
         key={offer.id}
         offer={offer}
         on={following ? id === pair[side] : id === chosen}
-        side={following ? { light: id === pair.light, dark: id === pair.dark } : undefined}
+        side={following && !first ? { light: id === pair.light, dark: id === pair.dark } : undefined}
         ticked={ticks && !folded ? pool.includes(id) : undefined}
         // Folded, a tile is the way back to the shelves.
         onPress={folded ? () => shelvesShown.set(true) : () => pick(id)}
@@ -119,13 +143,61 @@ export function ThemeShelves() {
           holding.current = false;
           previewTheme(null);
         }}
-        onEdit={id === 'custom' ? () => router.push('/theme') : undefined}
+        onEdit={id === 'custom' && !first ? () => router.push('/theme') : undefined}
       />
     );
   };
 
   const all = groups.flatMap((group) => group.offers);
   const inUse = following ? [...new Set([pair.light, pair.dark])] : [chosen];
+
+  const stillCard = (
+    // Read and put away by its cross alone (`firm`), and not shown again once it has been.
+    <Dialog
+      visible={tellingStill}
+      onClose={() => {
+        setTellingStill(false);
+        stillGlassTold.set(true);
+      }}
+      title={t.settings.still.title}
+      body={said.stillGlass}
+      crossed
+      firm
+    />
+  );
+
+  const shelves = (
+    <View style={styles.shelves}>
+      {groups.map(({ group, offers }) => {
+        const ids = offers.map((offer) => offer.id as ThemeId);
+        const whole = ids.every((id) => pool.includes(id));
+        return (
+          <View key={group} style={styles.shelf}>
+            <View style={styles.shelfHead}>
+              <Text style={styles.heading}>{t.themes[HEADINGS_OF(group)]}</Text>
+              {/* While ticking, the whole shelf at once. */}
+              {ticks ? (
+                <TextButton label={whole ? said.shuffle.none : said.shuffle.all} onPress={() => setThemeShuffled(ids, !whole, listed)} />
+              ) : null}
+            </View>
+            {GLASSY.has(group) ? <Text style={styles.note}>{t.themes.effectsNote}</Text> : null}
+            <FadingScroll horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+              {offers.map((offer) => tile(offer))}
+            </FadingScroll>
+          </View>
+        );
+      })}
+    </View>
+  );
+
+  if (first) {
+    return (
+      <View>
+        {shelves}
+        {stillCard}
+      </View>
+    );
+  }
 
   return (
     <View>
@@ -147,27 +219,7 @@ export function ThemeShelves() {
         </Pressable>
       </View>
       {shown ? (
-        <View style={styles.shelves}>
-          {groups.map(({ group, offers }) => {
-            const ids = offers.map((offer) => offer.id as ThemeId);
-            const whole = ids.every((id) => pool.includes(id));
-            return (
-              <View key={group} style={styles.shelf}>
-                <View style={styles.shelfHead}>
-                  <Text style={styles.heading}>{t.themes[HEADINGS_OF(group)]}</Text>
-                  {/* While ticking, the whole shelf at once. */}
-                  {ticks ? (
-                    <TextButton label={whole ? said.shuffle.none : said.shuffle.all} onPress={() => setThemeShuffled(ids, !whole, listed)} />
-                  ) : null}
-                </View>
-                {GLASSY.has(group) ? <Text style={styles.note}>{t.themes.effectsNote}</Text> : null}
-                <FadingScroll horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-                  {offers.map((offer) => tile(offer))}
-                </FadingScroll>
-              </View>
-            );
-          })}
-        </View>
+        shelves
       ) : (
         <View style={[styles.row, styles.folded]}>
           {inUse.map((id) => {
@@ -176,6 +228,19 @@ export function ThemeShelves() {
           })}
         </View>
       )}
+
+      {/*
+        The page of a theme of glass plain, in place of its photograph or its
+        cover's sky (1 Dec, Kayra): faded while no theme in use has one.
+      */}
+      <Rule />
+      <SwitchRow
+        title={said.plainGlass.title}
+        hint={said.plainGlass.note}
+        value={plainGlass}
+        onChange={choosePlainGlass}
+        disabled={!inUse.some((id) => hasDrawnSky(themeOf(id)))}
+      />
 
       <Rule />
       {/*
@@ -235,6 +300,7 @@ export function ThemeShelves() {
           ) : null}
         </View>
       ) : null}
+      {stillCard}
     </View>
   );
 }

@@ -104,6 +104,7 @@ export const PAGES = [
     file: `${SHARED}/settings-data.tsx`,
     rows: ['src/components/AutoBackupSettings.tsx', 'src/components/ListenBrainzSettings.tsx'],
   },
+  { page: 'settings-history', parent: 'settings-data', title: 'backup.history.title', file: `${SHARED}/settings-history.tsx`, rows: ['src/components/HistorySheet.tsx'] },
   { page: 'settings-about', parent: 'settings', title: 'settings.sections.about', file: `${SHARED}/settings-about.tsx`, rows: ['src/components/support/UpdateRows.tsx'] },
   { page: 'settings-credits', parent: 'settings-about', title: 'settings.sections.credits', file: `${SHARED}/settings-credits.tsx`, rows: [] },
 ];

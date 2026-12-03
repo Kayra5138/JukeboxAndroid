@@ -20,6 +20,7 @@ import { useSheetOpen } from '../lib/theme/Veil';
 import { usePlayerUp } from '../lib/player/NowPlayingSheet';
 import { FLOATING_MARGIN } from '../lib/ui/miniPlayer';
 import { useFloats, useMiniFloats } from '../lib/ui/floatingBars';
+import { useSteadyShown } from '../lib/ui/steadyShown';
 import { downloadsLookedAt, setDownloadsButtonPlace, useDownloadsButtonPlace, useDownloadsButtonWanted } from '../lib/ui/downloadsButton';
 import { landing } from '../lib/ui/buttonPlace';
 import { announce } from '../lib/ui/announce';
@@ -111,13 +112,21 @@ function Watching() {
     hadLeft.current = left;
   }, [left, batch.done, batch.failed, batch.total, t]);
 
-  if (batch.total === 0 || typing || sheet || NOT_HERE.has(pathname)) return null;
+  /*
+    Kept from blinking (`useSteadyShown`): a download over in a moment, as
+    Discover's own often are, is never shown, and the button once there
+    stays a few seconds; drawn meanwhile with the last downloads it had.
+  */
+  const { drawn, opacity } = useSteadyShown(batch.total > 0);
+  const [kept, setKept] = useState(batch);
+  if (batch.total > 0 && batch !== kept) setKept(batch);
+  if (!drawn || typing || sheet || NOT_HERE.has(pathname)) return null;
   // Made afresh for each screen, so that a bubble left open on one is not
   // found open on the next.
-  return <Floating key={pathname} batch={batch} pathname={pathname} />;
+  return <Floating key={pathname} batch={batch.total > 0 ? batch : kept} pathname={pathname} opacity={opacity} />;
 }
 
-function Floating({ batch, pathname }: { batch: Batch; pathname: string }) {
+function Floating({ batch, pathname, opacity }: { batch: Batch; pathname: string; opacity: Animated.Value }) {
   const { paused } = useDownloads();
   const t = useT();
   const c = useColours();
@@ -277,6 +286,7 @@ function Floating({ batch, pathname }: { batch: Batch; pathname: string }) {
         style={[
           styles.spot,
           spot,
+          { opacity },
           held && styles.held,
           { transform: [...drag.getTranslateTransform(), { scale: held ? 1.12 : 1 }] },
         ]}>

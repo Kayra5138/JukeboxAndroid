@@ -17,7 +17,7 @@ import { withoutTapes } from '../lib/tapes/tape';
 import { markTape } from '../lib/tapes/places';
 import { seriesOf } from '../lib/podcasts/series';
 import { folderKey } from '../lib/media/folders';
-import { shareTracks } from '../lib/media/share';
+import { useShare } from './share/ShareMenu';
 
 /** For a row of a record's own page, where "go to album" would lead to itself. */
 export const WITHOUT_ALBUM: readonly TrackAction[] = ['album'];
@@ -93,6 +93,8 @@ export function useTrackMenu({
   */
   const hooks = useRef({ onChanged, onAdded, leave });
   hooks.current = { onChanged, onAdded, leave };
+  // Asks how a song goes, where it can go more than one way: see `ShareMenu`.
+  const { share, element: sharing } = useShare({ onFailed: onAdded });
 
   // Stable, because rows are memoised and are handed this directly.
   const open = useCallback(
@@ -174,12 +176,7 @@ export function useTrackMenu({
         setWithFavorites(false);
         setAddingTo([track.id]);
       }
-      else if (action === 'share' || action === 'shareFile') {
-        void shareTracks([track], action === 'shareFile').catch((error: unknown) => {
-          haptic('results', 'reject');
-          hooks.current.onAdded?.(error instanceof Error ? error.message : String(error));
-        });
-      }
+      else if (action === 'share') share([track]);
       else if (action === 'favorite') {
         const on = !isFavorite(track.id);
         setFavorite(track.id, on);
@@ -236,7 +233,7 @@ export function useTrackMenu({
         goTo(() => router.push({ pathname: '/details', params: { trackId: track.id } }));
       }
     },
-    [addToQueue, erase, playNext, playQueue, router]
+    [addToQueue, erase, playNext, playQueue, router, share]
   );
 
 
@@ -262,6 +259,7 @@ export function useTrackMenu({
           hooks.current.onChanged?.();
         }}
       />
+      {sharing}
     </>
   );
 

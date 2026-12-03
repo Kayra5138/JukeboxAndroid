@@ -14,6 +14,7 @@ import { useColumnsInSight } from '../lib/ui/tabOpen';
 import { DiscoverTip } from './welcome/DiscoverTip';
 import { useUnderBars } from './UnderBars';
 import { CLIP_SUBVIEWS } from '../lib/ui/lists';
+import { useTopHider } from '../lib/ui/topHide';
 
 const keyOf = (id: string) => id;
 
@@ -59,12 +60,16 @@ export function DiscoverPanel() {
   const top = tipped ? 0 : under.top;
   const saying = useDiscoverSaying();
   const headerHeight = top + discoverHeaderHeight(fontScale, saying);
+  // The bar along the top going out of the way as the list goes down, where that is turned on: see `topHide.ts`.
+  const hide = useTopHider();
 
   return (
     <View style={styles.panel}>
       <DiscoverTip />
       <FlatList
               removeClippedSubviews={CLIP_SUBVIEWS}
+        onScroll={hide}
+        scrollEventThrottle={16}
         data={ids}
         // Remounted when the count changes: a list will not take a new
         // numColumns in place, and turning the phone is when it changes.

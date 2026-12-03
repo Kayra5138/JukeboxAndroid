@@ -70,7 +70,7 @@ object Loudness {
   @Volatile private var levels = NONE
 
   /** Asked by the audio thread, once a buffer. */
-  fun level(id: String?): Applied = levels.of(id)
+  fun level(id: String?): Applied = if (expo.modules.jukeboxaudio.PlainPlay.on) UNITY else levels.of(id)
 
   /** The service's to set; null for "leave everything alone". */
   fun publish(next: Levels?) {

@@ -1,6 +1,7 @@
 /*
   What the app carries that others made: the photographs behind the themes,
-  and whatever comes after them from outside (28 Nov, Kayra). Each with who
+  the recap's typeface, and whatever comes after them from outside (28 Nov,
+  Kayra). Each with who
   made it and where it is from, as Settings › Credits shows it, and the
   licence it is under. THIRD_PARTY_NOTICES.md says the same for whoever reads
   the source.
@@ -9,7 +10,10 @@
 */
 
 /** What each is used for, named for its line in `settings.credits.uses`. */
-export type CreditUse = 'aero' | 'sundown' | 'dorfic' | 'frost' | 'night';
+export type CreditUse = 'aero' | 'sundown' | 'dorfic' | 'frost' | 'night' | 'recapType';
+
+/** The credits of the themes' photographs, one for each picture in `assets/backdrops`. */
+export const BACKDROP_USES: readonly CreditUse[] = ['aero', 'sundown', 'dorfic', 'frost', 'night'];
 
 export type Credit = {
   use: CreditUse;
@@ -21,8 +25,8 @@ export type Credit = {
   from: string;
   /** Its page there. */
   url: string;
-  /** CC0, free to anybody; or used with its maker's permission, given to Kayra. */
-  licence: 'CC0' | 'permission';
+  /** CC0, free to anybody; the SIL Open Font License, a typeface's; or used with its maker's permission, given to Kayra. */
+  licence: 'CC0' | 'OFL' | 'permission';
   /** Changed here from how it was found: cropped, its colours edited. */
   changed: boolean;
 };
@@ -78,10 +82,21 @@ export const CREDITS: readonly Credit[] = [
     licence: 'permission',
     changed: false,
   },
+  {
+    use: 'recapType',
+    work: 'Fira Sans Condensed Heavy',
+    by: 'Carrois Apostrophe for Mozilla',
+    from: 'Fira',
+    url: 'https://github.com/mozilla/Fira',
+    licence: 'OFL',
+    // Cut down to the scripts the app writes in (2 Dec 2026).
+    changed: true,
+  },
 ];
 
 /** Where each licence is set out: a permission is a word between two people, set out nowhere. */
 export const LICENCE_URLS: Record<Credit['licence'], string | null> = {
   CC0: 'https://creativecommons.org/publicdomain/zero/1.0/',
+  OFL: 'https://openfontlicense.org/open-font-license-official-text/',
   permission: null,
 };

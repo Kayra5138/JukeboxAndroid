@@ -23,7 +23,17 @@ export const setUndoOffers = offering.set;
 export const UNDO_MS = 6000;
 
 /** What stands at the foot: an offer to take something back, or only word of how something went ([bad] where it failed). */
-export type UndoOffer = { id: number; text: string; undo?: () => void; commit?: () => void; bad?: boolean };
+export type UndoOffer = {
+  id: number;
+  text: string;
+  undo?: () => void;
+  commit?: () => void;
+  bad?: boolean;
+  /** Something to do from it other than undo, at its right (`offerNotice`). */
+  act?: { label: string; onPress: () => void };
+  /** Put away with its cross: a notice that stays until it is answered (`offerNotice`). */
+  close?: () => void;
+};
 
 const offer = createStore<UndoOffer | null>(null);
 let made = 0;
@@ -62,11 +72,12 @@ export function offerUndo(text: string, undo: () => void, commit?: () => void): 
  * [bad] where it did not go, said in the colour of a failure and at once to a
  * screen reader. Not turned off with the offers: it is not one.
  */
-export function tell(text: string, { bad = false }: { bad?: boolean } = {}): void {
+export function tell(text: string, { bad = false, crossed = false }: { bad?: boolean; crossed?: boolean } = {}): void {
   settle();
   haptic('results', bad ? 'reject' : 'confirm');
   made += 1;
-  offer.set({ id: made, text, bad });
+  // [crossed]: with a cross to put it away sooner, where it lies over what somebody goes on with (2 Dec, Kayra: the recap's "Saved").
+  offer.set({ id: made, text, bad, close: crossed ? settle : undefined });
   timer = setTimeout(settle, actionTime(UNDO_MS));
 }
 
@@ -81,4 +92,35 @@ export function takeUndo(): void {
 
 export function useUndoOffer(): UndoOffer | null {
   return useSyncExternalStore(offer.subscribe, offer.get);
+}
+
+/**
+ * A notice that stays until it is answered (2 Dec, Kayra: the year's recap,
+ * offered at the foot of the screen and not gone by itself): [act] at its
+ * right, a cross to put it away, [onClose] told of that. Another notice
+ * coming takes its place; whoever offered it then learns it was neither taken
+ * nor put away, and may offer it again another time.
+ */
+export function offerNotice(text: string, act: { label: string; onPress: () => void }, onClose: () => void): void {
+  settle();
+  made += 1;
+  const id = made;
+  const gone = () => {
+    if (offer.get()?.id === id) offer.set(null);
+  };
+  offer.set({
+    id,
+    text,
+    act: {
+      label: act.label,
+      onPress: () => {
+        gone();
+        act.onPress();
+      },
+    },
+    close: () => {
+      gone();
+      onClose();
+    },
+  });
 }

@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
-import { colouredStops, type CoverReading } from './coverAccent.ts';
+import { colouredStops, huesOf, type CoverReading } from './coverAccent.ts';
 import { themeSurroundings } from './registry.ts';
 import type { CoverHue } from './tokens.ts';
 import { readSystemPalette } from './systemPalette.ts';
@@ -125,14 +125,6 @@ export function ThemeSurroundings() {
   }, []);
 
   return null;
-}
-
-/** The families of colour a reading has, as Cover glass wants them; null where there was no reading, or no families read. */
-function huesOf(read: CoverReading | readonly string[] | null | undefined): readonly CoverHue[] | null {
-  if (!read || Array.isArray(read)) return null;
-  const hues = (read as CoverReading).hues;
-  if (!hues) return null;
-  return hues.map(([hue = 0, chroma = 0, weight = 0]) => ({ hue, chroma, weight }));
 }
 
 /** Whether two lists of families are the same colours, to the hundredth of a degree and of chroma. */

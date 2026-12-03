@@ -5,19 +5,15 @@ import { finishOf, page } from './effects';
 import { atStep, ROUND } from './measures';
 import { MoonIcon, PencilIcon, SunIcon, TickIcon } from '../../components/Icons';
 import {
-  chooseTheme,
   makeStyles,
   outlined,
   useColours,
   usePressed,
-  useThemeOffers,
   type Palette,
   type ThemeOffer,
-  type ThemeChoice,
   type ThemeGroup,
 } from './index';
 import { useT, type Strings } from '../i18n/index';
-import { haptic } from '../ui/haptics';
 
 /** The heading over each group. The first has none: it is the app as it comes. */
 const HEADINGS: Record<ThemeGroup, keyof Strings['themes']> = {
@@ -27,95 +23,6 @@ const HEADINGS: Record<ThemeGroup, keyof Strings['themes']> = {
   glassDark: 'glassDarkGroup',
   special: 'specialGroup',
 };
-
-/**
- * The themes, to choose between by looking.
- *
- * Three could be a row of words. A dozen cannot: "Midnight blue" and "Forest"
- * say something, but not enough to choose on, and trying each in turn to see
- * is a dozen redraws of the whole app. So each is offered as a small picture
- * of itself — its page, a card on it, a line of its text, a dot of its
- * accent — with its name underneath, and they are set out in the groups the
- * registry puts them in: the app as it comes, then the light ones, the dark
- * ones, and the ones that are something else.
- *
- * The pictures are painted with the theme's own tokens, which is the one
- * place outside a `ThemeScope` that colours not belonging to the theme in
- * use are drawn; everything around them — the names, the ring round the one
- * chosen — is the theme in use, as it is everywhere.
- *
- * Left alone it is for choosing the theme: the one in use is ringed, and a
- * tap changes it. Given [marked] and [onPick] it is the same pictures for
- * ticking any number of — the themes a draw is made from — and then
- * following the phone is left out, being a choice and not a theme.
- *
- * Given [only], it offers those and no others, in the registry's order and
- * groups: the first start shows a handful, one of each kind, and leaves the
- * rest to Settings.
- */
-export function ThemePicker({
-  marked,
-  onPick,
-  one = false,
-  only,
-}: {
-  /** The themes to ring, in place of the one in use. */
-  marked?: readonly ThemeChoice[];
-  /** What a tap does, in place of choosing the theme. */
-  onPick?: (theme: ThemeChoice) => void;
-  /** The one marked is the answer to a question of one, as a light or dark theme to follow the phone with is: a tap picks, and is not felt as a box unticked. */
-  one?: boolean;
-  /** The choices to offer, where not all of them. Following the phone is offered only where it is one of these: the first start. */
-  only?: readonly ThemeChoice[];
-} = {}) {
-  const t = useT();
-  const styles = useStyles();
-  const offers = useThemeOffers();
-  const { chosen } = offers;
-  const groups = only
-    ? offers.groups
-        .map((entry) => ({ ...entry, offers: entry.offers.filter((offer) => only.includes(offer.id)) }))
-        .filter((entry) => entry.offers.length > 0)
-    : offers.groups;
-  const many = marked !== undefined;
-  const tile = (offer: ThemeOffer) => {
-    const on = many ? marked.includes(offer.id) : offer.id === chosen;
-    return (
-      <ThemeTile
-        key={offer.id}
-        offer={offer}
-        on={on}
-        role={many ? 'checkbox' : 'radio'}
-        onPress={() => {
-          if (many && !one) haptic('choices', on ? 'toggleOff' : 'toggleOn');
-          else if (!on) haptic('choices', 'click');
-          (onPick ?? chooseTheme)(offer.id);
-        }}
-      />
-    );
-  };
-
-  return (
-    <View style={styles.picker}>
-      {only?.includes('system') && !many ? <View style={styles.tiles}>{tile(offers.system)}</View> : null}
-      {groups.map(({ group, offers }) => (
-        <View key={group} style={styles.group}>
-          <Text style={styles.heading}>{t.themes[HEADINGS[group]]}</Text>
-          {/* The glass is blurred afresh with every frame of whatever moves behind it, where the rest are flat colour: said, so that it is chosen knowing. */}
-          {GLASSY.has(group) ? <Text style={styles.note}>{t.themes.effectsNote}</Text> : null}
-          {/*
-            One choice among all of them, for choosing the theme, and said
-            so: each group is a set of radio buttons to a screen reader,
-            with the one in use checked.
-          */}
-          <View style={styles.tiles} accessibilityRole={many ? undefined : 'radiogroup'}>
-            {offers.map(tile)}
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
 
 /** The shelves of glass, which carry a word on what glass costs. */
 export const GLASSY: ReadonlySet<ThemeGroup> = new Set(['glassLight', 'glassDark']);
@@ -253,16 +160,6 @@ const sample = StyleSheet.create({
 });
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  picker: { gap: 14, marginTop: 8, marginBottom: 6 },
-  group: { gap: 8 },
-  heading: { color: c.textFaint, fontSize: 12, fontWeight: '600' },
-  note: { color: c.textFaint, fontSize: 11.5, marginTop: -4 },
-  /*
-    As many to a row as fit, at one width, so that the rows line up down the
-    card whatever the width of the phone and a last row of one is not a tile
-    stretched to the width of three.
-  */
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 10 },
   tile: { width: 86, gap: 4 },
   /*
     The mark of the one chosen, and room for it round the ones that are not,

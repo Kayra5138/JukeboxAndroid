@@ -329,3 +329,15 @@ export function withoutUploadNotes(title: string): string {
   // A title that was nothing but a note is still a title.
   return bare || title;
 }
+
+/**
+ * The song's name as it would be said: without the artist in front of it and
+ * without the notes about how this copy was issued.
+ *
+ * This is what a suggestion is shown as and searched for by. `Numb (2011
+ * Remaster)` is found on YouTube as `Numb`, and asking for the remaster by
+ * name finds a worse upload of the same thing or nothing.
+ */
+export function plainTitle(title: string, artist: string | null): string {
+  return withoutUploadNotes(bareTitle(title, artist)).trim() || title;
+}

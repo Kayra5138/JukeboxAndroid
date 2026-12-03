@@ -38,9 +38,9 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Сделано другими и входит в приложение, с источником. Строка открывает его страницу.',
-    uses: { aero: 'Фон Aero', sundown: 'Фон Sundown', dorfic: 'Фон DORFic', frost: 'Фон «Матовое стекло»', night: 'Фон «Ночное стекло»' },
+    uses: { aero: 'Фон Aero', sundown: 'Фон Sundown', dorfic: 'Фон DORFic', frost: 'Фон «Матовое стекло»', night: 'Фон «Ночное стекло»', recapType: 'Шрифт итогов' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
-    licences: { CC0: 'CC0', permission: 'С разрешения' },
+    licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'С разрешения' },
     edited: 'изменено здесь',
   },
   categories: {
@@ -66,6 +66,8 @@ export const settings: Strings['settings'] = {
     note: 'Язык приложения. Он не зависит от языка телефона.',
   },
   theme: {
+    /** The card a theme of glass is first chosen under while the decoration is held still, under the setting's name. */
+    stillGlass: 'Оно включено, поэтому стекло этой темы рисуется без размытия, под более плотной плёнкой, чтобы текст легко читался. Его можно выключить в Настройках › Движение и вибрация.',
     title: 'Тема',
     open: 'Цвета, стекло или своя тема.',
     note: '«Системная» следует светлому или тёмному режиму телефона.',
@@ -98,6 +100,7 @@ export const settings: Strings['settings'] = {
     },
     /** The pencil on the Custom theme's tile, to a screen reader. */
     edit: 'Изменить свою тему',
+    plainGlass: { title: 'Простой фон стекла', note: 'Стеклянные темы показывают мягкий градиент своих цветов вместо фото или неба из обложки.' },
     /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'Новая тема при каждом запуске',
@@ -230,6 +233,8 @@ export const settings: Strings['settings'] = {
     title: 'Без украшений',
     note:
       'Для телефона, который не успевает за анимацией. Страницы и окна открываются без анимации, обложки не проявляются постепенно, пластинка и визуализации стоят на месте, а стекло рисуется без размытия.',
+    /** Under the switch: what it does to a theme of glass (`Frost`). */
+    glassNote: 'В стеклянной теме у панелей нет размытия, поэтому их стекло делается плотнее, чтобы текст оставался легко читаемым.',
   },
   scriptNames: { title: 'Названия в других письменностях', latin: 'Латиница', original: 'Оригинал', note: 'Если поиск нашёл название песни и латиницей, и в её собственной письменности (японской, китайской, корейской), какое показывает медиатека. Песни, найденные раньше, дополнятся при следующем поиске.' },
   haptics: {
@@ -244,7 +249,7 @@ export const settings: Strings['settings'] = {
       custom: "Выберите ниже, какие моменты вибрируют.",
     },
     strength: "Сила",
-    strengthNote: "Ощущается, когда отпустите. 100 % — рекомендуемое значение; выше те же касания становятся сильнее, а выше 200 % мотор работает на полную. На телефонах, где силу мотора менять нельзя, до этого остаётся своя сила.",
+    strengthNote: "Ощущается, когда отпустите. 100 % — рекомендуемое значение; выше те же касания становятся сильнее, до самых сильных при 200 %. На телефонах, где силу мотора менять нельзя, остаётся своя сила.",
     /** Beside the strength where it is the one the app comes with and suggests. */
     recommended: "рекомендуется",
     groupsHeading: "Что вибрирует",
@@ -354,6 +359,9 @@ export const settings: Strings['settings'] = {
     /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
     floatingBars: 'Плавающие панели',
     floatingBarsNote: 'Верхняя панель, панель вкладок и мини-плеер стоят на стеклянных панелях в стороне от краёв, а не тянутся во всю ширину.',
+    /** The bar along the top of every tab going out of the way as a list is scrolled down (`ui/topHide.ts`). */
+    autoHide: 'Скрывать верхнюю панель при прокрутке',
+    autoHideNote: 'Уходит, когда список прокручивается вниз, и возвращается при первом движении вверх.',
     floatingApart: 'Каждая панель отдельно',
     floatingApartNote: 'Отдельный переключатель для верхней панели, панели вкладок и мини-плеера, а также то, как они объединяются. В горизонтальном положении они плавают все вместе: если плавает одна, плавают все.',
     floating: 'Плавающая панель вкладок',

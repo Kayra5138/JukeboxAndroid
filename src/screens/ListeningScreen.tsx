@@ -50,7 +50,9 @@ import {
   type Which,
   WHICH,
 } from '../lib/stats/period';
-import { buildReport, worthReporting } from '../lib/stats/report';
+import { namedNow, worthReporting, type RecapSource } from '../lib/stats/report';
+import { recapAskTaken, useRecapAsk } from '../lib/stats/recapAsk';
+import { useLibraryTracks } from '../lib/library/useLibrary';
 import { makeStyles, outlined, scene, useColours } from '../lib/theme/index';
 import { useLandscape } from '../lib/ui/layout';
 import { useTopOnReselect } from '../lib/ui/tabReselect';
@@ -82,8 +84,14 @@ type Data = {
   totals: Tally[];
   listens: Listen[];
   tracks: TopEntry[];
+  /** More of the most played than the chart shows, for the recap's wall of covers to find enough albums among. */
+  played: TopEntry[];
   artists: TopEntry[];
   genres: TopEntry[];
+  /** Which period and which reading of it this is, for what waits on one being read. */
+  of: string;
+  /** The stretch of history read, for the recap to read its own charts from. */
+  range: Span;
   /** Whether anything has ever been listened to, as against in this period. */
   everListened: boolean;
   /** When the first listen of all was. */
@@ -92,6 +100,10 @@ type Data = {
 
 /** How long a reading of the history stands for, with nothing played since: the periods are told by the clock as well. */
 const STILL_FRESH_MS = 5 * 60 * 1000;
+
+/** How many of the most played are looked through for the recap's wall: enough that a few albums played over and over still leave it a different cover in every place. */
+const WALL_LOOK = 80;
+
 
 export default function StatsScreen() {
   // As last chosen from the first drawing, and not the week until the choice was read, which showed for a moment each time.
@@ -132,7 +144,7 @@ export default function StatsScreen() {
     const at = Date.now();
     const range = rangeOf(id, at, reading);
     const earlier = previousRange(id, at, reading);
-    const [first, rows, summary, before, beforeListens, tracks, artists, genres] = await Promise.all([
+    const [first, rows, summary, before, beforeListens, tracks, artists, genres, played] = await Promise.all([
       firstPlayAt(),
       listens(range),
       summarize(range),
@@ -143,11 +155,20 @@ export default function StatsScreen() {
       // Genres come from the metadata table, so they only appear for tracks
       // that have been looked up.
       topGenres(8, range),
+      topTracks(WALL_LOOK, range),
     ]);
+    const genreEntry = (row: (typeof genres)[number]): TopEntry => ({
+      key: row.key,
+      label: row.genre,
+      playCount: row.playCount,
+      totalSeconds: row.totalSeconds,
+      sample: row.sample ?? null,
+    });
     if (mine !== readings.current) return;
     const buckets = bucketsOf(id, at, first, t, reading);
 
     setData({
+      of: `${id}|${reading}`,
       at,
       title: titleOf(id, at, t, reading),
       summary,
@@ -158,14 +179,10 @@ export default function StatsScreen() {
       totals: tally(rows, buckets),
       listens: rows,
       tracks,
+      played,
       artists,
-      genres: genres.map((row) => ({
-        key: row.key,
-        label: row.genre,
-        playCount: row.playCount,
-        totalSeconds: row.totalSeconds,
-        sample: row.sample ?? null,
-      })),
+      genres: genres.map(genreEntry),
+      range,
       everListened: first != null,
       first,
     });
@@ -246,6 +263,25 @@ export default function StatsScreen() {
     []
   );
 
+  /*
+    The year's recap asked for from its notice (`YearRecapOffer`): the year
+    chosen as if chosen here, and the recap opened once that year is read, not
+    on whatever was showing before it.
+  */
+  const ask = useRecapAsk();
+  const [opening, setOpening] = useState<string | null>(null);
+  useEffect(() => {
+    if (!ask) return;
+    recapAskTaken();
+    choose('year');
+    read(ask.which);
+    setOpening(`year|${ask.which}`);
+  }, [ask, choose, read]);
+  if (opening && data?.of === opening) {
+    setOpening(null);
+    setRecapOpen(true);
+  }
+
   const values = useMemo(
     () => (data ? data.totals.map((total) => (metric === 'time' ? total.seconds : total.plays)) : []),
     [data, metric]
@@ -253,6 +289,47 @@ export default function StatsScreen() {
 
   // Its tab pressed again: back to the top of it.
   const backUp = useTopOnReselect();
+
+  /*
+    The recap's cards, made once for what is shown and not at every drawing of
+    this screen: the recap looks its covers and photographs up afresh whenever
+    its cards are new, and with new ones at every drawing it was forever
+    starting the search again and covers came in late (1 Dec).
+  */
+  const library = useLibraryTracks();
+  // The charts of tracks under their names now (`namedNow`): the library's, where the track is still in it.
+  const named = useMemo(() => {
+    const byId = new Map(library.map((track) => [track.id, track]));
+    const now = (id: string) => {
+      const track = byId.get(id);
+      return track ? { title: track.title, artist: track.artist ?? null } : null;
+    };
+    return data ? namedNow(data.tracks, now) : null;
+  }, [data, library]);
+  /*
+    What the recap is made from: the period as read here, and nothing of the
+    recap's own choices. The recap reads its charts and makes its cards
+    itself, on its own page, since this screen is put to sleep behind it and
+    a choice made there reached cards made here only once it woke (2 Dec,
+    Kayra: ten chosen and five shown).
+  */
+  const recapSource = useMemo<RecapSource | null>(
+    () =>
+      data?.everListened
+        ? {
+            period,
+            which,
+            at: data.at,
+            range: data.range,
+            summary: data.summary,
+            before: data.before,
+            listens: data.listens,
+            days: countedDays(data.buckets, data.at, data.first),
+            played: data.played,
+          }
+        : null,
+    [data, period, which]
+  );
 
   if (!data) return <View style={styles.screen} />;
 
@@ -302,7 +379,7 @@ export default function StatsScreen() {
     : null;
 
   const lists = [
-    { of: 'tracks', entries: data.tracks },
+    { of: 'tracks', entries: named ?? data.tracks },
     { of: 'artists', entries: data.artists },
     { of: 'genres', entries: data.genres },
   ] as const;
@@ -503,21 +580,7 @@ export default function StatsScreen() {
       <ReportViewer
         visible={recapOpen}
         stamp={data.title}
-        cards={buildReport(
-          {
-            period,
-            which,
-            at: data.at,
-            summary,
-            before: data.before,
-            listens: data.listens,
-            tracks: data.tracks,
-            artists: data.artists,
-            genres: data.genres,
-            days,
-          },
-          t
-        )}
+        source={recapSource}
         onClose={() => setRecapOpen(false)}
       />
     </ScrollView>

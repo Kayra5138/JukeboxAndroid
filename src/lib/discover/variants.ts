@@ -1,6 +1,9 @@
 import { looseTitle } from '../album/rest.ts';
 import { splitCredit } from '../metadata/credit.ts';
-import { bareTitle, foldForMatch, VARIANT_MARKERS, withoutUploadNotes } from '../metadata/text.ts';
+import { foldForMatch, plainTitle, VARIANT_MARKERS } from '../metadata/text.ts';
+
+// Its home is the text helpers now, where the recap uses it too; still to be had from here.
+export { plainTitle };
 
 /**
  * Telling a song from another recording of it, for a list of songs to go and
@@ -191,18 +194,6 @@ export function isTalk(tags: readonly string[]): boolean {
  */
 export function isNobody(artist: string): boolean {
   return /^\s*[\[<]/.test(artist);
-}
-
-/**
- * The song's name as it would be said: without the artist in front of it and
- * without the notes about how this copy was issued.
- *
- * This is what a suggestion is shown as and searched for by. `Numb (2011
- * Remaster)` is found on YouTube as `Numb`, and asking for the remaster by
- * name finds a worse upload of the same thing or nothing.
- */
-export function plainTitle(title: string, artist: string | null): string {
-  return withoutUploadNotes(bareTitle(title, artist)).trim() || title;
 }
 
 /** The name a credit is filed under: the first one written in it. */

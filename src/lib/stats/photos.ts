@@ -52,31 +52,31 @@ export function pictureFor(
 }
 
 /**
- * How a photograph is credited on a card.
- *
- * Photographer and licence, because that is what the licence asks for and it is
- * short enough to sit in a corner. Where Commons names nobody the licence still
- * has to be stated, so the line keeps its shape and loses only the name.
- *
- * The name and the licence are written exactly as they came in whatever [t]
- * the line is said in: they are the photographer's, and the licence's own
- * identifier is what makes it one. Only the word in front is translated.
+ * Licences that owe no credit: a photograph given to everyone is not named.
+ * Every other licence on Commons asks for the photographer and the licence.
  */
-export function creditLine(photo: ArtistPhoto, t: Strings = strings()): string {
-  return photo.credit
-    ? t.stats.cards.credit(photo.credit, photo.licence)
-    : t.stats.cards.creditUnnamed(photo.licence);
-}
+const OWES_NOTHING = /^(public domain|pd\b|cc0)/i;
+
+/** A Commons account's name as it is credited, without the `User:` it is filed under. */
+const nameOf = (credit: string) => credit.replace(/^user:\s*/i, '').trim();
 
 /**
- * Every credit a card owes, in the order its pictures are drawn, once each.
+ * The credit a card owes for its photographs, as one short line, or nothing.
+ *
+ * Who took them and under which licences, which is what the licences ask for,
+ * said once: "Photos: Jane Doe, Ali Veli · CC BY-SA 3.0, CC BY 4.0" rather than
+ * a line a photograph, which ran to two lines of small writing on a chart of
+ * five artists (1 Dec, Kayra). A photograph given to everyone is left out, and
+ * a photographer Commons does not name leaves only the licence.
  *
  * Driven off the card rather than off the set of photographs found, because the
  * duty follows what is actually on the picture that gets saved and shared: a
- * card of album covers owes nothing and must stay clean, and a chart showing
- * three photographs by one person says their name once.
+ * card of album covers owes nothing and must stay clean. The names and the
+ * licences are written as they came in whatever [t] the line is said in: they
+ * are the photographers', and the licence's own identifier is what makes it
+ * one. Only the word in front is translated.
  */
-export function creditsOn(card: ReportCard, photos: Photos, t: Strings = strings()): string[] {
+export function creditsOn(card: ReportCard, photos: Photos, t: Strings = strings()): string | null {
   const shown: ArtistPhoto[] = [];
 
   if (card.kind === 'ranking' && card.of === 'artists') {
@@ -90,5 +90,24 @@ export function creditsOn(card: ReportCard, photos: Photos, t: Strings = strings
     if (photo) shown.push(photo);
   }
 
-  return [...new Set(shown.map((photo) => creditLine(photo, t)))];
+  // The new artist listened to longest is drawn by their photograph, where there is one.
+  if (card.kind === 'newFaces' && card.stuck) {
+    const photo = photos.get(card.stuck.name);
+    if (photo) shown.push(photo);
+  }
+
+  // The artists in the picture of the kind of listener, where they are drawn by their photographs.
+  if (card.kind === 'listener') {
+    for (const picture of card.pictures) {
+      const photo = picture.name ? photos.get(picture.name) : undefined;
+      if (photo) shown.push(photo);
+    }
+  }
+
+  const owed = shown.filter((photo) => !OWES_NOTHING.test(photo.licence.trim()));
+  if (owed.length === 0) return null;
+  const names = [...new Set(owed.map((photo) => (photo.credit ? nameOf(photo.credit) : '')).filter(Boolean))];
+  // Each licence kept whole on a line: broken after `CC` it reads as two things.
+  const licences = [...new Set(owed.map((photo) => photo.licence.trim().replace(/\s+/g, '\u00a0')))];
+  return t.stats.cards.photos(owed.length, names.join(', ') || null, licences.join(', '));
 }

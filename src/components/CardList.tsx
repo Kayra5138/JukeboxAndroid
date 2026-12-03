@@ -42,8 +42,8 @@ export type Choosing = {
   /** Every card ticked, or, where every one already is, none. */
   toggleAll: () => void;
   clear: () => void;
-  /** [some] ticked or unticked together: a group's box. */
-  set: (some: readonly string[], on: boolean) => void;
+  /** [some] ticked or unticked together: a group's box. [quiet], with nothing felt: ticked by the page and not a finger. */
+  set: (some: readonly string[], on: boolean, quiet?: boolean) => void;
   /** The ticked, in the order of [keys]. */
   picked: () => string[];
 };
@@ -79,13 +79,13 @@ export function useChoosing(keys: readonly string[]): Choosing {
       setTicked(all ? NONE : new Set(keys));
     },
     clear,
-    set: (some, on) => {
+    set: (some, on, quiet = false) => {
       const next = new Set(chosen);
       for (const key of some) {
         if (on) next.add(key);
         else next.delete(key);
       }
-      haptic('choices', on ? 'toggleOn' : 'toggleOff');
+      if (!quiet) haptic('choices', on ? 'toggleOn' : 'toggleOff');
       setTicked(next);
     },
     picked: () => keys.filter((key) => chosen.has(key)),

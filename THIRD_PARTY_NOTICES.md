@@ -92,6 +92,19 @@ Notes:
   that commit, rejects them if their SHA-256 does not match, and compiles the
   single C file in `modules/jukebox-audio/android/src/main/cpp` against them.
 
+## The recap's typeface
+
+| Font | Version | Licence |
+| --- | --- | --- |
+| [Fira Sans Condensed](https://github.com/mozilla/Fira) Heavy, by Carrois Apostrophe for Mozilla | 4.301 | [SIL OFL 1.1](assets/fonts/FiraSans-OFL.txt) |
+
+Notes:
+
+- Bundled as `assets/fonts/FiraSansCondensed-Heavy.ttf`, cut down with
+  fontTools' `pyftsubset` to Latin, Greek and Cyrillic, the scripts the app
+  writes in. The font declares no Reserved Font Name, so the cut-down copy
+  keeps its name. The licence travels beside it.
+
 ## Writing tags into files
 
 | Project | Version | Licence |

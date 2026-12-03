@@ -248,7 +248,6 @@ export const details: Strings['details'] = {
       },
       addToList: { label: 'リストに追加', hint: '自分のリストのどれかに追加します' },
       share: { label: '共有', hint: 'ファイルを別のアプリに送ります（チャット、メール、近くのスマホなど）' },
-      shareFile: { label: 'ファイルとして共有', hint: 'ファイルそのものとして送信：チャットではドキュメントとして残ります' },
       reset: {
         label: 'リセット',
         hint: '自動取得で見つかった情報を破棄します。自分で編集した内容は残ります。',

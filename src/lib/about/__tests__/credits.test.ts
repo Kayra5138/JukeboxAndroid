@@ -3,13 +3,13 @@ import { readdirSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { CREDITS, LICENCE_URLS } from '../credits.ts';
+import { BACKDROP_USES, CREDITS, LICENCE_URLS } from '../credits.ts';
 
 describe('the credits', () => {
   it('name every photograph the themes carry', () => {
     const backdrops = fileURLToPath(new URL('../../../../assets/backdrops/', import.meta.url));
     // One credit for each picture in the app, by the same count: a picture added without one fails here.
-    assert.equal(CREDITS.length, readdirSync(backdrops).length);
+    assert.equal(CREDITS.filter((credit) => BACKDROP_USES.includes(credit.use)).length, readdirSync(backdrops).length);
   });
 
   it('say where each is from, under a licence that is set out', () => {

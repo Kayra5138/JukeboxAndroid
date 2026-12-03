@@ -11,6 +11,7 @@ import { useT } from '../../../lib/i18n/index';
 import { chooseCoverRoundness, chooseRoundness, useCoverRoundness, useRoundness } from '../../../lib/theme/index';
 import { ROUNDNESS, SPACE } from '../../../lib/theme/measures';
 import { useLandscape } from '../../../lib/ui/layout';
+import { topAutoHide } from '../../../lib/ui/topHide';
 import { setAllFloat, useAllFloat } from '../../../lib/ui/floatingBars';
 import { miniFloating } from '../../../lib/ui/miniPlayer';
 import { OPTIONAL_TABS } from '../../../lib/ui/tabChoice';
@@ -33,6 +34,7 @@ export default function LayoutSettingsScreen() {
   const t = useT();
   const styles = useRows();
   const landscape = useLandscape();
+  const autoHide = topAutoHide.useOn();
   const tabsInOrder = tabOrder.useOrder();
   /** Held where the tab bar watches it, so a switch here changes the bar at once. */
   const hiddenTabs = useHiddenTabs();
@@ -123,6 +125,9 @@ export default function LayoutSettingsScreen() {
                 onChange={bottomMerged.set}
               />
             </FoldRow>
+            <View style={styles.rule} />
+            {/* Off unless turned on (1 Dec, Kayra): see `ui/topHide.ts`. */}
+            <SwitchRow title={t.settings.tabs.autoHide} hint={t.settings.tabs.autoHideNote} value={autoHide} onChange={topAutoHide.set} />
           </View>
           <View style={[styles.card, styles.sectionAfter]}>
             {/*

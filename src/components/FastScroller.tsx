@@ -17,6 +17,7 @@ import { makeStyles } from "../lib/theme/index";
 import { haptic } from "../lib/ui/haptics";
 import { unlessStill } from "../lib/ui/motion";
 import { useScrollBarMode } from "../lib/ui/scrollBar";
+import { makeTopHider, useOpenHider } from "../lib/ui/topHide";
 
 /**
  * A long list's own scroll bar, to be taken hold of: it comes up down the
@@ -108,6 +109,9 @@ export function useFastScroll(): FastScroll {
   const [scrollY] = useState(() => new Animated.Value(0));
   const [contentY] = useState(() => new Animated.Value(0));
   const [viewportY] = useState(() => new Animated.Value(0));
+  // The bar along the top going out of the way as the list goes down, where that is turned on: see `topHide.ts`.
+  const [hider] = useState(makeTopHider);
+  useOpenHider(hider);
   return useMemo(
     () => ({
       offset,
@@ -118,6 +122,7 @@ export function useFastScroll(): FastScroll {
         useNativeDriver: true,
         listener: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
           offset.set(event.nativeEvent.contentOffset.y);
+          hider.onEvent(event);
           const heard = listeningOf(token);
           heard.extra?.(event);
           heard.wake?.();
@@ -137,6 +142,7 @@ export function useFastScroll(): FastScroll {
       },
       onScroll: (y: number) => {
         offset.set(y);
+        hider.at(y, content.get(), viewport.get());
         listeningOf(token).wake?.();
       },
       measured: (told: () => void) => {
@@ -157,7 +163,7 @@ export function useFastScroll(): FastScroll {
         listeningOf(token).sized?.();
       },
     }),
-    [content, contentY, offset, scrollY, token, viewport, viewportY],
+    [content, contentY, hider, offset, scrollY, token, viewport, viewportY],
   );
 }
 

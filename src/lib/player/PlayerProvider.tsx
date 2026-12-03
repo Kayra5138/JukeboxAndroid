@@ -42,7 +42,7 @@ import { currentTrack, playbackPitch, playbackSpeed, playingTrack, queueNow } fr
 import { readTail, restoreTail, tailOf, writeTail } from './autoplay/tail.ts';
 import { artistKey, spreadShuffle } from '../media/shuffle.ts';
 import { readSetting, SETTINGS, writeSetting } from '../db/index.ts';
-import { recordPlay, recordSkip } from '../db/history.ts';
+import { recordPlay, recordSkip, recordTapeListen } from '../db/history.ts';
 import { listenRecorded } from '../scrobble/index.ts';
 import { isTape } from '../tapes/tape.ts';
 import { refreshTapePlaces } from '../tapes/places.ts';
@@ -296,7 +296,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       likes the sound of a voice reading, and it would be sent to ListenBrainz
       as a song: it is kept out of all of them. Its place is the player's.
     */
-    if (isTape(play.track)) return;
+    if (isTape(play.track)) {
+      // Counted apart, for the recap's cards of tapes and nothing else (`tape_listens`).
+      try {
+        recordTapeListen(play);
+      } catch (failure) {
+        console.warn('Could not record a stretch of a tape', failure);
+      }
+      return;
+    }
     try {
       const row = recordPlay(play);
       // Told last and only of a listen that was written down. It decides for

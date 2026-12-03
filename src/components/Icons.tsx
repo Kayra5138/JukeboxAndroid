@@ -254,6 +254,12 @@ export function ShareIcon({ size = 20, color: asked }: { size?: number; color?: 
   return <VectorIcon source={require('../../assets/icons/share.svg')} size={size} color={color} />;
 }
 
+/** Two links of a chain: a link to it, and not the thing itself. */
+export function LinkIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/link.svg')} size={size} color={color} />;
+}
+
 /** A record: the album it is on. */
 export function DiscIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
   const color = useInk(asked);
@@ -273,6 +279,46 @@ export function LookIcon({ look, size = 14, color: asked }: { look: 'list' | 'sh
           : require('../../assets/icons/look-list.svg');
   return <VectorIcon source={source} size={size} color={color} />;
 }
+
+/**
+ * What a list is put in order by, as a sign where the button stepping through
+ * the orders said it in a word (2 Dec, Kayra: as few words as there can be).
+ * By name is the alphabet's two ends, which say it better than a picture.
+ */
+export type OrderSign = 'name' | 'added' | 'played' | 'colour' | 'count' | 'plays' | 'new' | 'length' | 'manual';
+
+const ORDER_SIGNS: Record<Exclude<OrderSign, 'name'>, number> = {
+  added: require('../../assets/icons/calendar-add.svg'),
+  played: require('../../assets/icons/history.svg'),
+  colour: require('../../assets/icons/palette.svg'),
+  count: require('../../assets/icons/count.svg'),
+  plays: require('../../assets/icons/plays.svg'),
+  new: require('../../assets/icons/sparkle.svg'),
+  length: require('../../assets/icons/hourglass.svg'),
+  manual: require('../../assets/icons/grip.svg'),
+};
+
+export function OrderIcon({ by, size = 18, color: asked }: { by: OrderSign; size?: number; color?: string }) {
+  const color = useInk(asked);
+  if (by === 'name') {
+    return (
+      <Text allowFontScaling={false} style={[orderStyles.name, { color, fontSize: size * 0.62, lineHeight: size }]}>
+        A–Z
+      </Text>
+    );
+  }
+  return <VectorIcon source={ORDER_SIGNS[by]} size={size} color={color} />;
+}
+
+/** Lines shortening under an arrow down: that what is under it is an order. */
+export function SortIcon({ size = 12, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/sort.svg')} size={size} color={color} />;
+}
+
+const orderStyles = StyleSheet.create({
+  name: { fontWeight: '800', letterSpacing: -0.3, textAlign: 'center' },
+});
 
 /** A lasso: some of a map drawn round, to be taken together. */
 export function LassoIcon({ size = 20, color: asked }: { size?: number; color?: string }) {

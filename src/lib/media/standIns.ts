@@ -83,3 +83,12 @@ export function standInFor(track: Track): Promise<string | null> {
   void asking.finally(() => making.delete(name));
   return asking;
 }
+
+/**
+ * The sleeve for a song known only by its name and its artist, as its history
+ * has it: one whose file is not in the library (`coverOfHeard`). The same
+ * sleeve a track of that name with no record would have.
+ */
+export function standInForSong(title: string, artist: string | null): Promise<string | null> {
+  return standInFor({ title, artist, album: null, albumArtist: null } as unknown as Track);
+}

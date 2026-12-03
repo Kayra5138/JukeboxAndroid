@@ -37,6 +37,10 @@ import { useLandscape } from '../lib/ui/layout';
  *   the strip itself. [foot] is the height of a bar of the page's own laid
  *   over its foot above those, such as the one of what to do with what is
  *   chosen (`CardListPage`).
+ * - [still]: a page that does not scroll, laid out to fill what it is given
+ *   (the recap). Its foot is the same margin as its top over the bars, not
+ *   the room for scrolling the last row up into the open, which on a page
+ *   that cannot scroll is only a gap under it.
  *
  * Handed to what scrolls as the room inside it, never round it: room round a
  * scroller is taken off how far it scrolls, and its last row stops short of
@@ -47,7 +51,12 @@ import { useLandscape } from '../lib/ui/layout';
  * In the player's card of settings (`PageInCard`), the card's own room, and
  * nothing of the bars, which are nowhere near it.
  */
-export function usePageRoom({ edge = false, foot = 0, root = false }: { edge?: boolean; foot?: number; root?: boolean } = {}) {
+export function usePageRoom({
+  edge = false,
+  foot = 0,
+  root = false,
+  still = false,
+}: { edge?: boolean; foot?: number; root?: boolean; still?: boolean } = {}) {
   const insets = useSafeAreaInsets();
   const sides = usePageSides();
   const landscape = useLandscape();
@@ -61,7 +70,7 @@ export function usePageRoom({ edge = false, foot = 0, root = false }: { edge?: b
     paddingTop: PAGE.top + (root ? (landscape ? 0 : insets.top) : under.top),
     paddingLeft: margin + sides.left,
     paddingRight: margin + sides.right,
-    paddingBottom: PAGE.bottom + bars,
+    paddingBottom: (still ? PAGE.top : PAGE.bottom) + bars,
   };
 }
 

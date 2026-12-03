@@ -1,7 +1,7 @@
 import { joinSongs } from '../backup/apply.ts';
 import { emptyTables, type Cell, type Row } from '../backup/format.ts';
 import type { BackupDb } from '../backup/store.ts';
-import type { FileRow, Noted, Pair } from './plan.ts';
+import type { FileRow, Noted, Orphan, Pair } from './plan.ts';
 
 /**
  * Where the descriptions of files are kept, and the moving of everything from
@@ -97,6 +97,21 @@ export function describeLost(database: BackupDb, here: (id: string) => boolean):
       durationSec: lengths.get(row.id) ?? 0,
       size: null,
     }));
+}
+
+/**
+ * The histories with no file to their name: listened to under an id that is
+ * not in the library now (`orphansAlike`), whether or not its file was ever
+ * described. Each as it was called the last time it was played.
+ */
+export function readOrphans(database: BackupDb, here: (id: string) => boolean): Orphan[] {
+  // As in [describeLost], the bare columns are read from the row of the last listen.
+  return database
+    .all<Orphan & { latest: number }>(
+      `SELECT track_id AS id, title, artist, MAX(plays.id) AS latest FROM plays GROUP BY track_id`
+    )
+    .filter((row) => !here(row.id))
+    .map((row) => ({ id: row.id, title: row.title, artist: row.artist }));
 }
 
 export function readPairs(database: BackupDb): Noted[] {
@@ -260,6 +275,8 @@ export function readdress(database: BackupDb, moves: Pair[], stays: (id: string)
     ['shared_covers', 'track_id'],
     // A tape's marks go with it to its new name. Where it was left is the player's, and stays with the old.
     ['tape_marks', 'track_id'],
+    // And the time it was listened to, which the recap counts.
+    ['tape_listens', 'track_id'],
   ] as const) {
     const moving = held(database, table, column, froms);
     if (moving.length === 0) continue;
@@ -377,12 +394,19 @@ export type Suggestion = { from: Side; to: Side };
 function side(database: BackupDb, id: string): Side {
   const file = database.all<FileRow>(`SELECT ${FILE_COLUMNS} FROM track_files WHERE track_id = ?`, id)[0];
   const count = (sql: string) => database.all<{ n: number }>(sql, id)[0]?.n ?? 0;
+  // A history with no file to its name (`orphansAlike`) is known by its last listen.
+  const heard = file
+    ? undefined
+    : database.all<{ title: string | null; artist: string | null; filename: string | null }>(
+        `SELECT title, artist, filename FROM plays WHERE track_id = ? ORDER BY id DESC LIMIT 1`,
+        id
+      )[0];
   return {
     id,
-    title: file?.title ?? null,
-    artist: file?.artist ?? null,
+    title: file?.title ?? heard?.title ?? null,
+    artist: file?.artist ?? heard?.artist ?? null,
     folder: file?.folder ?? null,
-    filename: file?.filename ?? null,
+    filename: file?.filename ?? heard?.filename ?? null,
     listens: count(`SELECT COUNT(*) AS n FROM plays WHERE track_id = ?`),
     tags: count(`SELECT COUNT(*) AS n FROM track_tags WHERE track_id = ?`),
     lyrics:

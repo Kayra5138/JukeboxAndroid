@@ -1,5 +1,5 @@
 import { contrast, fromLch, inkOn, mix, readableOn, toLch } from './colour.ts';
-import type { Palette } from './tokens.ts';
+import type { CoverHue, Palette } from './tokens.ts';
 
 /** The four tokens that are the accent: the colour, what is written on it, and its two quieter fills. */
 export type Accent = Pick<Palette, 'accent' | 'onAccent' | 'accentMuted' | 'accentSoft'>;
@@ -107,6 +107,18 @@ export function colouredStops(
   if (!stops || stops.length === 0) return null;
   if (typeof main === 'string' && toLch(main).c < GREY) return null;
   return stops;
+}
+
+/**
+ * The families of colour a reading has, as Cover glass and a recap card's
+ * mesh want them (`CoverHues.kt`); null where there was no reading, or no
+ * families read, and empty for a grey cover.
+ */
+export function huesOf(read: CoverReading | readonly string[] | null | undefined): readonly CoverHue[] | null {
+  if (!read || isStops(read)) return null;
+  const hues = read.hues;
+  if (!hues) return null;
+  return hues.map(([hue = 0, chroma = 0, weight = 0]) => ({ hue, chroma, weight }));
 }
 
 /** `Array.isArray` loses a readonly array's type; this keeps it. */

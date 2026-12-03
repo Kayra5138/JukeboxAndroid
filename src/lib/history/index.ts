@@ -5,6 +5,8 @@ import { scanEverything } from '../media/library.ts';
 import { withMetadata } from '../media/merge.ts';
 import { isTape } from '../tapes/tape.ts';
 import { planImport, readHistory, type ForeignListen, type HeldListen, type ImportPlan, type LibrarySong } from './import.ts';
+import { withYouTubeSongs, youtubeSongs, type YouTubeSong } from './youtube.ts';
+import { missingSongs, type HeardSong } from './missing.ts';
 
 export type { ImportPlan } from './import.ts';
 
@@ -39,7 +41,9 @@ export async function openHistory(): Promise<ImportPlan | null> {
   const picked = await native.pickHistoryFilesAsync();
   if (picked.length === 0) return null;
 
-  const listens: ForeignListen[] = [];
+  let listens: ForeignListen[] = [];
+  // The songs of a YouTube Music library, chosen with its history: what each video heard was.
+  const songs = new Map<string, YouTubeSong>();
   let read = 0;
   let tooBig = false;
   let unreadable = false;
@@ -64,6 +68,12 @@ export async function openHistory(): Promise<ImportPlan | null> {
         tooBig = true;
         continue;
       }
+      // The library's table first: its columns would otherwise be taken for a Last.fm export with no heading.
+      const library = youtubeSongs(contents);
+      if (library) {
+        for (const [video, song] of library) songs.set(video, song);
+        continue;
+      }
       const found = readHistory(contents);
       if (!found) continue;
       read++;
@@ -73,10 +83,29 @@ export async function openHistory(): Promise<ImportPlan | null> {
     }
   }
   if (read === 0) {
+    // The table of a YouTube Music library is not a history: the history is beside it.
+    if (songs.size > 0) throw new HistoryError(said.youtubeLibraryOnly);
     throw new HistoryError(tooBig ? said.tooBig : unreadable ? strings().common.fileUnreadable : said.notHistory);
   }
+  listens = withYouTubeSongs(listens, songs);
 
   return planImport(listens, await librarySongs(), heldBetween(listens));
+}
+
+/**
+ * The songs listened to in another app, brought in with its history, that
+ * are not on the phone: the most listened to first (`missingSongs`).
+ */
+export async function songsNotHere(): Promise<HeardSong[]> {
+  // The latest listen's names for each, as SQLite takes the other columns from the row MAX() chose.
+  const heard = db().getAllSync<HeardSong>(
+    `SELECT p.track_id AS id, p.title AS title, p.artist AS artist, COUNT(*) AS plays, MAX(p.started_at) AS lastAt,
+            v.video_id AS videoId, p.source AS source
+       FROM plays p LEFT JOIN history_videos v ON v.track_id = p.track_id
+      WHERE p.track_id LIKE 'absent:%'
+      GROUP BY p.track_id`
+  );
+  return missingSongs(heard, await librarySongs());
 }
 
 /**
@@ -131,8 +160,11 @@ export async function applyHistory(plan: ImportPlan): Promise<number> {
       `INSERT INTO plays (track_id, title, artist, filename, started_at, seconds_played, completed, source)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     );
+    // The videos of songs not here, heard on YouTube Music: what fetching them later downloads (`missing.ts`).
+    const video = database.prepareSync(`INSERT OR REPLACE INTO history_videos (track_id, video_id) VALUES (?, ?)`);
     try {
       for (const row of plan.rows) {
+        if (row.video_id) video.executeSync(row.track_id, row.video_id);
         insert.executeSync(
           row.track_id,
           row.title,
@@ -146,6 +178,7 @@ export async function applyHistory(plan: ImportPlan): Promise<number> {
       }
     } finally {
       insert.finalizeSync();
+      video.finalizeSync();
     }
   });
   return plan.rows.length;

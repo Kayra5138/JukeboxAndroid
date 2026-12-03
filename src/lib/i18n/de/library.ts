@@ -94,6 +94,7 @@ export const library: Strings['library'] = {
       folders: 'Ordner durchsuchen',
       tapes: 'Kassetten, Sendungen und Autoren suchen',
     },
+    searchShort: { tracks: 'Titel suchen', albums: 'Alben suchen', artists: 'Künstler suchen', folders: 'Ordner suchen', tapes: 'Kassetten suchen' },
     /*
       The small capitals over the order read "SORTIERT", and the order under
       them finishes it: it must fit a button 56 points wide.
@@ -254,8 +255,7 @@ export const library: Strings['library'] = {
     series: { label: 'Sendung öffnen', hint: 'Ihre Folgen und wie neue geladen werden' },
     tapeFolder: { label: 'Ordner öffnen', hint: 'Alles andere im selben Ordner' },
     tapeDetails: { label: 'Details ansehen', hint: 'Wie weit du bist, woher sie stammt, und die Datei' },
-    share: { label: 'Teilen', hint: 'Als Ton gesendet: ein Chat spielt ihn direkt ab' },
-    shareFile: { label: 'Als Datei teilen', hint: 'Als die Datei selbst gesendet: ein Chat behält sie als Dokument' },
+    share: { label: 'Teilen', hint: 'Fragt, wie: als Link, als Audio oder als Dokument' },
     album: { label: 'Zum Album', hint: 'Der Rest des Albums, in Reihenfolge' },
     addToPlaylist: { label: 'Zu einer Liste hinzufügen', hint: 'Eine deiner Listen oder eine neue' },
     setAside: { label: 'Beiseitelegen', hint: 'Nicht mehr in „Titel“ und in „Alles zufällig“' },

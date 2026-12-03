@@ -1,12 +1,13 @@
-import type { ReactNode } from 'react';
+import { use, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Busy } from './Busy';
+import { InControlBar } from './ControlBar';
 import { GlassMagnify, paneEdge } from './Frosted';
 import { Pressable } from './Pressable';
 import { controlGo, makeStyles, outlinedControl, useColours, usePressed } from '../lib/theme/index';
 import { magnifyOf } from '../lib/theme/effects';
-import { DISABLED, LEADING, SPACE, TOUCH, TYPE, ROUND, lineFor } from '../lib/theme/measures';
+import { CONTROL, DISABLED, LEADING, SPACE, TOUCH, TYPE, ROUND, lineFor } from '../lib/theme/measures';
 
 /**
  * A button: the one the app has, in its kinds, drawn from the app's measures
@@ -72,6 +73,8 @@ export function Button({
   const c = useColours();
   const pressed = usePressed();
   const off = disabled || busy;
+  // On the bar over a list, as tall as everything on it (`CONTROL.height`), where a finger's 44 made its row the thicker (1 Dec, Kayra).
+  const onBar = use(InControlBar);
   // Given glass-magnify, in a theme that has it: cut to its shape, with its edge.
   const magnified = magnify && magnifyOf(c) != null;
   const ink = kind === 'primary' ? c.onPrimary : kind === 'danger' ? c.danger : kind === 'go' ? controlGo(c).ink : c.text;
@@ -88,6 +91,7 @@ export function Button({
         styles.button,
         styles[kind],
         size === 'small' ? styles.small : styles.normal,
+        onBar && size === 'normal' && !mark && styles.onBar,
         shape === 'pill' && styles.pill,
         mark && (size === 'small' ? styles.markedSmall : styles.marked),
         wide && styles.wide,
@@ -101,7 +105,8 @@ export function Button({
         {busy ? <Busy size={16} color={ink} /> : mark ? mark(ink) : icon}
         {mark ? null : <Text
           style={[styles.label, size === 'small' && styles.labelSmall, kind !== 'primary' && kind !== 'danger' && styles.labelQuiet, { color: ink }]}
-          numberOfLines={2}>
+          // On a bar, one line, as everything there is; elsewhere a long label may take two.
+          numberOfLines={onBar ? 1 : 2}>
           {label}
         </Text>}
       </View>
@@ -164,6 +169,7 @@ const useStyles = makeStyles((c) =>
     button: { alignItems: 'center', justifyContent: 'center', borderRadius: c.radius.control },
     normal: { minHeight: TOUCH.normal, paddingHorizontal: SPACE.l, paddingVertical: SPACE.s },
     small: { minHeight: TOUCH.small, paddingHorizontal: SPACE.m, paddingVertical: SPACE.xs },
+    onBar: { minHeight: 0, height: CONTROL.height, paddingVertical: 0 },
     pill: { borderRadius: c.radius.pill },
     // A mark alone, round: as wide as it is high, a finger's size, and nothing to make it wider down a narrow column.
     marked: { width: TOUCH.normal, paddingHorizontal: 0, borderRadius: ROUND },

@@ -18,6 +18,12 @@ export const tiles = {
     earlier: '−20 ms',
     later: '+20 ms',
     offset: (ms: number) => `${ms} ms`,
+    /** The words of the song over the board while a run is played: whether they are, in which language, and what is known of them. */
+    lyrics: 'Lyrics over the board',
+    lyricsOriginal: 'Original',
+    lyricsTranslated: 'Translated',
+    lyricsLooking: 'Looking for the lyrics…',
+    lyricsNone: 'This one has no timed lyrics, so none are shown.',
     start: 'Play from the top',
     starting: 'Starting…',
     /**

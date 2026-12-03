@@ -4,7 +4,7 @@ import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, us
 import { findNodeHandle, Image, Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { luminance } from '../lib/theme/colour';
-import { barWashOf, finishOf, frostedWashOf, grainOf, laid, magnifyOf, paneFinishOf } from '../lib/theme/effects';
+import { barWashOf, finishOf, frostedWashOf, grainOf, magnifyOf, paneFinishOf } from '../lib/theme/effects';
 import { withAlpha } from '../lib/theme/colour';
 import { outlineWidth, useColours } from '../lib/theme/index';
 import type { Colours, Palette } from '../lib/theme/tokens';
@@ -185,8 +185,8 @@ export function useFrosted(target: Target | null): boolean {
   const inside = use(InsideContext);
   /*
     Held still as well: then not blurred, which is the dearest thing glass
-    does at every frame of a scroll, but under a veil of one flat colour
-    (`Frost`), which costs nothing as it scrolls. Its own see-through fill
+    does at every frame of a scroll, but under a film of one flat colour as
+    thick as reads over anything (`Frost`), which costs nothing as it scrolls. Its own see-through fill
     left as it was, the bar was clear glass over a sharp page (26 Nov, Kayra).
   */
   return CAN_FROST && barsLaidOver(c) && target != null && !inside.includes(target);
@@ -205,20 +205,6 @@ export function useFrosted(target: Target | null): boolean {
  * the line: a gap between the bar of what is playing and the tabs. So the
  * blur reaches under where the edge is, and the edge is drawn over it.
  */
-/** How thick the veil a bar of glass is held still under is: half of a fill (26 Nov, Kayra: "a 50% veil"). */
-const STILL_VEIL = 0.5;
-const STILL_VEILS = new WeakMap<Palette, string>();
-
-/** The bar's wash as it looks over the page's colour, at [STILL_VEIL]: what glass is held still under, in place of a blur. */
-function stillVeilOf(c: Palette): string {
-  let made = STILL_VEILS.get(c);
-  if (!made) {
-    made = withAlpha(laid(frostedWashOf(c), c.bg), STILL_VEIL);
-    STILL_VEILS.set(c, made);
-  }
-  return made;
-}
-
 /** The grain's picture: fine noise, light and dark, that repeats without a seam. */
 const GRAIN = require('../../assets/textures/grain.png');
 
@@ -271,11 +257,16 @@ export function Frost({ target, edge, lens }: { target: Target | null; edge?: 't
   const reach = edge === 'top' ? { top: -line } : edge === 'bottom' ? { bottom: -line } : null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, reach]}>
-      {/* Held still, no blur: the wash laid over the page's colour, as a veil half as thick as a fill (`stillVeilOf`). */}
+      {/*
+        Held still, no blur: the bar's own wash as thick as reads over anything
+        under it (`barWashOf`, held to it by the tests), the page sharp behind
+        it. Half a fill, as it was, was writing over sharp covers and pictures,
+        hard to read (30 Nov, Kayra).
+      */}
       {still ? null : (
         <NativeFrost targetId={targetId} behindId={behindId} radius={RADIUS} overlay={tintOf(c) === 'dark' ? TINT_DARK : TINT_LIGHT} style={StyleSheet.absoluteFill} />
       )}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: still ? stillVeilOf(c) : frostedWashOf(c) }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: still ? barWashOf(c) : frostedWashOf(c) }]} />
       <Grain />
       {edge ? <View style={[styles.edge, edge === 'top' ? styles.atTop : styles.atBottom, { height: line, backgroundColor: c.border }]} /> : null}
     </View>

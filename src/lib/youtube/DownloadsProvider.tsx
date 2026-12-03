@@ -6,6 +6,7 @@ import { downloads } from './native';
 import { isActive, isListenJob, type AudioFormat, type DownloadJob, type FindRequest, type YouTubeVideo } from './types';
 import { ensureNotificationPermission, libraryRoot } from '../media/library';
 import { registerYouTubePlaylist, syncYouTubePlaylists } from '../db/youtubePlaylists';
+import { settleHistoryFetches } from '../history/fetching';
 import { describeTrack } from '../media/import';
 import { fileUnderAlbum } from '../album/index';
 import { strings } from '../i18n/index';
@@ -202,6 +203,8 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
       const ownJobs = next.filter((job) => !job.discoverKey);
       const landed = arrivedSignature(ownJobs);
       let added = landed !== arrived.current && syncYouTubePlaylists(ownJobs);
+      // And the songs of a history fetched: their listens filed under the files that came, and into their list.
+      if (landed !== arrived.current && settleHistoryFetches(ownJobs)) added = true;
       arrived.current = landed;
       for (const job of next) {
         if (job.status === 'done' && !receipts.current.has(job.id)) {

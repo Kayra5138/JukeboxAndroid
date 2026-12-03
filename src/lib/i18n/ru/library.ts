@@ -99,6 +99,7 @@ export const library: Strings['library'] = {
       folders: 'Поиск папок',
       tapes: 'Искать кассеты, передачи и авторов',
     },
+    searchShort: { tracks: 'Поиск треков', albums: 'Поиск альбомов', artists: 'Поиск исполнителей', folders: 'Поиск папок', tapes: 'Поиск кассет' },
     sort: 'Порядок',
     /* The button is 56 points wide: «Недавние» is the longest that fits. */
     sortShort: { name: 'А–Я', added: 'Новые', played: 'Недавние', colour: 'Цвет' },
@@ -257,8 +258,7 @@ export const library: Strings['library'] = {
     series: { label: 'Открыть передачу', hint: 'Её выпуски и как скачиваются новые' },
     tapeFolder: { label: 'Открыть папку', hint: 'Всё остальное в той же папке' },
     tapeDetails: { label: 'Подробности', hint: 'Сколько прослушано, откуда она и файл' },
-    share: { label: 'Поделиться', hint: 'Отправляется как звук: чат проигрывает его на месте' },
-    shareFile: { label: 'Отправить файлом', hint: 'Отправляется сам файл: чат сохраняет его как документ' },
+    share: { label: 'Поделиться', hint: 'Спросит, как: ссылкой, аудио или документом' },
     album: { label: 'Перейти к альбому', hint: 'Весь альбом, по порядку' },
     addToPlaylist: { label: 'Добавить в плейлист', hint: 'В один из твоих плейлистов или в новый' },
     setAside: { label: 'Отложить', hint: 'Не показывать в «Треках» и в случайном порядке' },

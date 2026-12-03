@@ -93,6 +93,7 @@ export const library: Strings['library'] = {
       folders: 'フォルダを検索',
       tapes: 'カセット・番組・作者を検索',
     },
+    searchShort: { tracks: '曲を検索', albums: 'アルバムを検索', artists: 'アーティストを検索', folders: 'フォルダを検索', tapes: 'カセットを検索' },
     sort: '並べ替え',
     sortShort: { name: 'A–Z', added: '追加日', played: '再生日', colour: '色' },
     sortedBy: {
@@ -250,8 +251,7 @@ export const library: Strings['library'] = {
     series: { label: '番組を開く', hint: 'エピソードと新しいエピソードのダウンロード方法' },
     tapeFolder: { label: 'フォルダを開く', hint: '同じフォルダにあるほかのもの' },
     tapeDetails: { label: '詳細を見る', hint: '聴いた位置、入手元、ファイル' },
-    share: { label: '共有', hint: '音声として送信：チャットでそのまま再生できます' },
-    shareFile: { label: 'ファイルとして共有', hint: 'ファイルそのものとして送信：チャットではドキュメントとして残ります' },
+    share: { label: '共有', hint: 'リンク・音声・ドキュメントのどれで送るか選びます' },
     album: { label: 'アルバムへ移動', hint: 'アルバムの曲を収録順に表示' },
     addToPlaylist: { label: 'リストに追加', hint: '既存のリストか新しいリストに追加' },
     setAside: { label: '保留', hint: '「曲」とすべてのシャッフルから外す' },

@@ -119,10 +119,7 @@ export const search: Strings['search'] = {
     videos: 'Rechercher sur YouTube ou coller le lien d’une vidéo',
     playlist: 'Nom de playlist ou lien YouTube',
   },
-  placeholder: {
-    videos: 'Titre, artiste ou lien YouTube',
-    playlist: 'Nom de playlist ou lien YouTube',
-  },
+  searchShort: { videos: 'Rechercher sur YouTube', playlist: 'Rechercher des playlists' },
 
   formats: { mp3: 'MP3', original: 'Audio d’origine' },
   formatHint: {

@@ -94,6 +94,7 @@ export const library: Strings['library'] = {
       folders: 'Busca carpetas',
       tapes: 'Buscar casetes, programas y autores',
     },
+    searchShort: { tracks: 'Buscar canciones', albums: 'Buscar álbumes', artists: 'Buscar artistas', folders: 'Buscar carpetas', tapes: 'Buscar casetes' },
     /* The order has to fit a button 56 points wide: eight letters at most. */
     sort: 'Orden',
     sortShort: { name: 'A–Z', added: 'Añadido', played: 'Escucha', colour: 'Color' },
@@ -259,8 +260,7 @@ export const library: Strings['library'] = {
     series: { label: 'Abrir el programa', hint: 'Sus episodios y cómo se descargan los nuevos' },
     tapeFolder: { label: 'Abrir su carpeta', hint: 'Todo lo demás de su carpeta' },
     tapeDetails: { label: 'Ver detalles', hint: 'Cuánto llevas, de dónde vino y el archivo' },
-    share: { label: 'Compartir', hint: 'Se envía como audio: un chat lo reproduce ahí mismo' },
-    shareFile: { label: 'Compartir como archivo', hint: 'Se envía el archivo tal cual: un chat lo guarda como documento' },
+    share: { label: 'Compartir', hint: 'Pregunta cómo: como enlace, audio o documento' },
     album: { label: 'Ir al álbum', hint: 'El resto del disco, en orden' },
     addToPlaylist: { label: 'Añadir a una lista', hint: 'Una de tus listas, o una nueva' },
     setAside: { label: 'Apartar', hint: 'Fuera de Pistas y del aleatorio de todo' },

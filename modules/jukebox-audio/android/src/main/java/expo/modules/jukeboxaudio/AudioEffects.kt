@@ -104,7 +104,9 @@ object AudioEffects {
    * so a device that refuses the virtualizer still gets its bass boost.
    */
   @Synchronized
-  fun apply(settings: EffectsStore.Settings) {
+  fun apply(chosen: EffectsStore.Settings) {
+    // All of them off while the record is played plain (`PlainPlay`), the choice kept as it was for after.
+    val settings = if (PlainPlay.on) chosen.copy(enabled = false) else chosen
     // Each is switched off at zero rather than left enabled with
     // nothing to do: an effect in the chain still costs a pass over the audio,
     // and a strength of zero is the user saying they do not want it.

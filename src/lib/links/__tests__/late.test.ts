@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { fromOutside, hostOf, isPrivateAddress, pageOfLink, systemPathTo } from '../late.ts';
+import { linkFor, songOfCode } from '../../share/song.ts';
 
 describe('the page of a link the app was opened with', () => {
   it('is the path the link names, with what it asks', () => {
@@ -53,5 +54,22 @@ describe('a link the system hands the app', () => {
     assert.equal(systemPathTo('/search?q=Faint&run=1', false), '/search?q=Faint');
     assert.equal(systemPathTo('jukebox://podcast?feed=x', true), 'jukebox://podcast?feed=x&outside=1');
     assert.equal(systemPathTo('/tape?id=4', true), '/tape?id=4');
+  });
+});
+
+describe('a song sent as a link', () => {
+  const link = linkFor({ title: 'Smooth Criminal', artist: 'Michael Jackson', album: null, durationSec: 257, video: null });
+
+  it('opens its page, with what the song is handed to it whole', () => {
+    for (const page of [pageOfLink(link), systemPathTo(link, true), systemPathTo(link, false)]) {
+      assert.ok(page?.startsWith('/shared?song='), String(page));
+      const code = decodeURIComponent(page!.slice('/shared?song='.length));
+      assert.equal(songOfCode(code)?.title, 'Smooth Criminal');
+    }
+  });
+
+  it('is no page of the app where the song cannot be read, nor for another address on the web', () => {
+    assert.equal(pageOfLink('https://jukeboxandroid.github.io/s#2.@@@'), null);
+    assert.equal(pageOfLink('https://example.com/s#v1.abc'), null);
   });
 });

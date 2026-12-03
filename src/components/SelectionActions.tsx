@@ -15,7 +15,6 @@ import JukeboxAudio from '../../modules/jukebox-audio/index';
 import {
   AsideIcon,
   BroughtBackIcon,
-  FileIcon,
   FileWriteIcon,
   ListAddIcon,
   LyricsIcon,
@@ -31,6 +30,7 @@ import {
 import { OptionSheet } from './OptionSheet';
 import { TagPrompt } from './TagPrompt';
 import { WriteFilesSheet } from './WriteFilesSheet';
+import { useShare } from './share/ShareMenu';
 import {
   forgetMetadata,
   readAllMetadata,
@@ -49,7 +49,6 @@ import { artworkChanged } from '../lib/media/artworkEvents';
 import { spreadCovers } from '../lib/media/coverSpread';
 import type { EnrichedTrack } from '../lib/media/enriched';
 import { scanLibrary } from '../lib/media/library';
-import { shareTracks } from '../lib/media/share';
 import { withMetadata } from '../lib/media/merge';
 import { chooseCoverFor } from '../lib/metadata/albumActions';
 import {
@@ -106,7 +105,6 @@ export type SelectionAction =
   | 'write'
   | 'addToList'
   | 'share'
-  | 'shareFile'
   | 'reset'
   // Kept out of Tracks and of shuffling everything, or back: see `library/setAside.ts`.
   | 'setAside'
@@ -177,6 +175,7 @@ export function useSelectionActions({
   const [untagging, setUntagging] = useState<TagCount[] | null>(null);
   const [resetting, setResetting] = useState(false);
   const [writingTo, setWritingTo] = useState<EnrichedTrack[] | null>(null);
+  const { share, element: sharing } = useShare({ onFailed: onSaid });
 
   const open = useCallback(() => setSheet(true), []);
   const close = useCallback(() => setSheet(false), []);
@@ -358,14 +357,9 @@ export function useSelectionActions({
       } else if (action === 'write') {
         void filesOf(ids).then(({ chosen }) => setWritingTo(withMetadata(chosen)));
       } else if (action === 'addToList') addToList(ids, { favorites: true });
-      else if (action === 'share' || action === 'shareFile') {
-        // By the files' own addresses, which the library has and the ids do not.
-        void filesOf(ids)
-          .then(({ chosen }) => shareTracks(chosen, action === 'shareFile'))
-          .catch((error: unknown) => {
-            haptic('results', 'reject');
-            onSaid(error instanceof Error ? error.message : t.common.shareFailed);
-          });
+      else if (action === 'share') {
+        // By the files' own addresses, which the library has and the ids do not; how they go is asked (`ShareMenu`).
+        void filesOf(ids).then(({ chosen }) => share(chosen));
       }
       else if (action === 'reset') setResetting(true);
       else if (action === 'setAside' || action === 'bringBack') {
@@ -383,7 +377,7 @@ export function useSelectionActions({
         });
       }
     },
-    [trackIds, startRun, startEdit, addToList, erase, onChanged, onSaid, said, t, writeIfAsked]
+    [trackIds, startRun, startEdit, addToList, erase, onChanged, onSaid, said, t, writeIfAsked, share]
   );
 
   const element = (
@@ -437,6 +431,7 @@ export function useSelectionActions({
           if (wroteAny) onChanged('edited');
         }}
       />
+      {sharing}
     </>
   );
 
@@ -452,7 +447,7 @@ export function useSelectionActions({
 const QUICK: readonly SelectionAction[] = ['addToList', 'share', 'edit', 'lookUp'];
 
 /** The rest, in the order of finding things out, changing them, and the others, the one that erases last. */
-const LISTED: readonly SelectionAction[] = ['covers', 'lyrics', 'addTag', 'removeTag', 'cover', 'write', 'shareFile', 'reset', 'setAside', 'bringBack', 'delete'];
+const LISTED: readonly SelectionAction[] = ['covers', 'lyrics', 'addTag', 'removeTag', 'cover', 'write', 'reset', 'setAside', 'bringBack', 'delete'];
 
 const ICONS: Record<SelectionAction, MenuIcon> = {
   lookUp: SearchIcon,
@@ -465,7 +460,6 @@ const ICONS: Record<SelectionAction, MenuIcon> = {
   write: FileWriteIcon,
   addToList: ListAddIcon,
   share: ShareIcon,
-  shareFile: FileIcon,
   reset: RefreshIcon,
   setAside: AsideIcon,
   bringBack: BroughtBackIcon,
@@ -502,7 +496,7 @@ function ActionSheet({
   const writable = canWriteFiles();
   const sharing = JukeboxAudio.shareTracksAsync != null;
   const offered = (action: SelectionAction) =>
-    (action !== 'write' || writable) && ((action !== 'share' && action !== 'shareFile') || sharing);
+    (action !== 'write' || writable) && (action !== 'share' || sharing);
   const waiting = (action: SelectionAction) => busy && RUNS.has(action);
   return (
     // A card over the page, as every menu is (`MenuCard`, 24 Nov, Kayra).

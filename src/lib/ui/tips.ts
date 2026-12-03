@@ -8,6 +8,10 @@
  * README that explains them is not something a person who has just installed
  * a music player sits down to read.
  *
+ * And one of what somebody may not think to look for: that the years they
+ * listened in another app can be brought in (`history`, 2 Dec, Kayra), said
+ * in the library once the first start's screen is put away.
+ *
  * Nothing here reads the database or knows about React. It is handed a place
  * to keep what it decides and a way to count what has been listened to, so
  * that when a tip shows can be tested; `tipsStore.ts` is where the real
@@ -15,7 +19,7 @@
  */
 
 /** The tips there are, by where each is shown. */
-export const TIPS = ['library', 'player', 'discover'] as const;
+export const TIPS = ['library', 'player', 'discover', 'history'] as const;
 export type Tip = (typeof TIPS)[number];
 
 /**

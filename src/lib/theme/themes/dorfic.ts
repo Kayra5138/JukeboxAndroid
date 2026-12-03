@@ -81,6 +81,8 @@ export const dorfic: Theme = {
       backdrop: ['linear-gradient(180deg, #ffffff00 0%, #ffffff00 60%, #ffffff1a 100%)'],
       picture: {
         name: 'dorfic',
+        // Measured where the plain page's glows and ends are, as seen, at its upright cut below: see Aero.
+        plain: { glows: ['#e37400', '#e87602', '#f6ac16'], top: '#e47600', foot: '#faca40' },
         // Measured from the picture: its commonest colours, then its darkest and its lightest pixel. Not read over: see Aero.
         colours: [
           '#fcc900', '#fab500', '#ed8000', '#e37300', '#e56c00', '#f7a403', '#fce38c', '#fedd29', '#e67900',
@@ -90,6 +92,8 @@ export const dorfic: Theme = {
         // Its gold, #f7b421 measured, under the tenth of white over it.
         foot: '#f8bc37',
         readOver: false,
+        // Cut near its left edge upright, the blocks of hexagons at the top of the screen (2 Dec, Kayra).
+        upright: 0.12,
       },
       // Its floating glass is glass-magnify, as Aero's is.
       magnify: GLASS_MAGNIFY,

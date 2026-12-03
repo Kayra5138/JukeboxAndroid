@@ -1,5 +1,6 @@
-import { Children, type ReactNode } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Children, useCallback, useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { Animated, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ControlBar, OnPane } from './ControlBar';
@@ -7,9 +8,11 @@ import { BarGlass, LensScope, PANE_ROOM, PaneLight, paneEdge, paneRadius, useOwn
 import { usePageSides } from './NowPlayingBar';
 import { TopFade, topGlass, useLaidOver } from './UnderBars';
 import { CONTROL, PAGE, SPACE } from '../lib/theme/measures';
-import { makeStyles, outlineWidth } from '../lib/theme/index';
+import { edgesAt } from '../lib/theme/effects';
+import { makeStyles, outlineWidth, useColours, withAlpha } from '../lib/theme/index';
 import { useFloats } from '../lib/ui/floatingBars';
 import { useLandscape } from '../lib/ui/layout';
+import { barOut, bringBarBack, noteBarRoom, topAutoHide, topHidden } from '../lib/ui/topHide';
 
 /**
  * The bar along the top of a tab's own page, held there while the page
@@ -42,6 +45,64 @@ export function useTopBar() {
   };
 }
 
+/**
+ * The bar going out of the way as the list under it is scrolled down, and
+ * back when it is pulled back quickly or comes back to its top, where that
+ * is turned on (`topHide.ts`): slid up with the list, point for point, with
+ * no fading (2 Dec, Kayra), on the phone's own thread, nothing laid out
+ * again for it. While it
+ * is out of the way a faint fade of the page's colour stands behind the
+ * clock, so that the clock is read over what scrolls up under it; sideways
+ * the clock has a strip of its own. All there again whenever its tab or
+ * page is come back to.
+ */
+function useHiding(height: number) {
+  const c = useColours();
+  const on = topAutoHide.useOn();
+  const gone = useSyncExternalStore(topHidden.subscribe, topHidden.get) && on;
+  const landscape = useLandscape();
+  const clock = useSafeAreaInsets().top;
+  /*
+    The height the lists go by is the open tab's bar's alone: every tab's bar
+    is laid out, and each wrote its own, so that a tab with a short bar
+    (Settings', one pane) left the library's, two panes, only part of the way
+    out of the way and stuck there (2 Dec, Kayra).
+  */
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (on && focused) noteBarRoom(height);
+  }, [on, focused, height]);
+  useFocusEffect(
+    useCallback(() => {
+      bringBarBack();
+    }, [])
+  );
+  if (!on) return { style: null, veil: null, gone: false };
+  const room = Math.max(height, 1);
+  return {
+    gone,
+    style: {
+      transform: [{ translateY: barOut.interpolate({ inputRange: [0, room], outputRange: [0, -room], extrapolate: 'clamp' as const }) }],
+    },
+    veil: landscape ? null : (
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          clockVeil.veil,
+          {
+            height: clock + SPACE.s,
+            opacity: barOut.interpolate({ inputRange: [0, room], outputRange: [0, 1], extrapolate: 'clamp' }),
+            experimental_backgroundImage: `linear-gradient(180deg, ${withAlpha(c.bg, 0.5)} 0%, ${withAlpha(c.bg, 0)} 100%)`,
+            ...edgesAt(0),
+          },
+        ]}
+      />
+    ),
+  };
+}
+
+const clockVeil = StyleSheet.create({ veil: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 } });
+
 export function TopBar({
   bar,
   after,
@@ -73,6 +134,8 @@ export function TopBar({
   const landscape = useLandscape();
   // Sideways, the shares of the one row: each row, and the lines under them as one more, in the middle of theirs.
   const shares = after != null ? [...rows, <View key="after" style={styles.afterShare}>{after}</View>] : rows;
+  const hiding = useHiding(bar.top.height);
+  const hidingOn = topAutoHide.useOn();
   if (floating) {
     /*
       One pane of glass clear of the edges, under the clock, with all of the
@@ -84,12 +147,16 @@ export function TopBar({
       scrolls up past it goes from sight under the clock (`TopFade`).
     */
     return (
-      <View
+      <>
+      {hiding.veil}
+      <Animated.View
+        pointerEvents={hiding.gone ? 'none' : 'auto'}
         style={[
           styles.bar,
           { paddingTop: clock + SPACE.s, paddingLeft: PAGE.side + sides.left, paddingRight: PAGE.side + sides.right },
           tight && styles.tight,
           bar.top.laid && styles.floatingOver,
+          hiding.style,
         ]}
         onLayout={onLayout ?? bar.top.onLayout}>
         <TopFade />
@@ -132,17 +199,22 @@ export function TopBar({
             ) : null}
           </View>
         )}
-      </View>
+      </Animated.View>
+      </>
     );
   }
   return (
-    <View
+    <>
+    {hiding.veil}
+    <Animated.View
+      pointerEvents={hiding.gone ? 'none' : 'auto'}
       style={[
         styles.bar,
         { paddingTop: clock + SPACE.s, paddingLeft: PAGE.side + sides.left, paddingRight: PAGE.side + sides.right },
         after != null && styles.withAfter,
         tight && styles.tight,
         bar.top.laid && styles.over,
+        hiding.style,
       ]}
       onLayout={onLayout ?? bar.top.onLayout}>
       {/*
@@ -151,7 +223,16 @@ export function TopBar({
         playing beside it are, edged along its foot as they are along their
         sides (`useTopLaidOver`).
       */}
-      <BarGlass over={!landscape} target={bar.top.laid ? bar.scene.target : null} edge="bottom" plain={landscape ? 'frame' : 'page'} />
+      {/*
+        Going out of the way, it is laid over the page in every theme (`useTopLaidOver`), and in a theme
+        that is not glass it has the frame's colour then, the page's own top having nothing of it.
+      */}
+      <BarGlass
+        over={!landscape}
+        target={bar.top.laid ? bar.scene.target : null}
+        edge="bottom"
+        plain={landscape || hidingOn ? 'frame' : 'page'}
+      />
       {landscape ? <View pointerEvents="none" style={styles.frameEdge} /> : null}
       {landscape ? (
         <ControlBar across>{shares}</ControlBar>
@@ -161,7 +242,8 @@ export function TopBar({
           {after}
         </>
       )}
-    </View>
+    </Animated.View>
+    </>
   );
 }
 

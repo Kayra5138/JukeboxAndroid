@@ -16,6 +16,7 @@ import { search } from './search.ts';
 import { settings } from './settings.ts';
 import { smart } from './smart.ts';
 import { sound } from './sound.ts';
+import { share } from './share.ts';
 import { space } from './space.ts';
 import { stats } from './stats.ts';
 import { support } from './support.ts';
@@ -54,5 +55,6 @@ export const tr: Strings = {
   welcome,
   support,
   space,
+  share,
 };
 

@@ -249,7 +249,6 @@ export const details: Strings['details'] = {
       },
       addToList: { label: 'Listeye ekle', hint: 'Listelerinden birine koyar' },
       share: { label: 'Paylaş', hint: 'Dosyaları başka bir uygulamaya gönderir: bir sohbete, bir e-postaya, yakındaki bir telefona' },
-      shareFile: { label: 'Dosya olarak paylaş', hint: 'Dosyanın kendisi olarak gider: sohbet onu belge olarak tutar' },
       reset: {
         label: 'Sıfırla',
         hint: 'Aramaların bu parçalar için bulduklarını unutur. Senin düzenlemelerin kalır.',

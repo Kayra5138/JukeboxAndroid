@@ -11,6 +11,7 @@ import * as SystemUI from 'expo-system-ui';
 
 import { DownloadsButton } from '../components/DownloadsButton';
 import { UndoNotice } from '../components/UndoNotice';
+import { YearRecapOffer } from '../components/report/YearRecapOffer';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { paged } from '../components/Pages';
 import { PressListHost } from '../components/PressList';
@@ -285,6 +286,8 @@ export default function RootLayout() {
           taken from the queue (24 Nov, Kayra). See `lib/ui/undo.ts`.
         */}
         <UndoNotice />
+        {/* The year's recap offered once a year, on that notice: see `YearRecapOffer`. */}
+        <YearRecapOffer />
         </View>
         {/* The menu under a finger held on a row, over the bars as well: see `lib/ui/pressMenu.ts`. */}
         <PressMenuHost />

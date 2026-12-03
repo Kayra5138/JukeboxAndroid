@@ -129,10 +129,8 @@ export const search = {
     videos: 'Search YouTube or paste a video link',
     playlist: 'Playlist name or YouTube link',
   },
-  placeholder: {
-    videos: 'Song, artist or YouTube link',
-    playlist: 'Playlist name or YouTube link',
-  },
+  /** What the box on the bar says, short; the hint is what it is read out as. */
+  searchShort: { videos: 'Search YouTube', playlist: 'Search playlists' },
 
   formats: { mp3: 'MP3', original: 'Original audio' },
   formatHint: {

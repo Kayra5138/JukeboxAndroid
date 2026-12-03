@@ -40,8 +40,15 @@ export const aero: Theme = {
       // The top of the sky, as the wash leaves it: where the page meets the bar over a pushed screen.
       bg: '#92c0fc',
       bar: '#ffffff66',
-      // Clear enough that the sky is seen through a card and a button: glass, not frosted paper.
-      surface: '#ffffff0f',
+      /*
+        A card is white at two parts in five, filled rather than blurred: at
+        six in a hundred the sky came through it all but whole, and a card
+        that is not blurred, the Settings tab's, looked like an empty frame
+        over the picture (1 Dec, Kayra). A blur behind every card is too dear
+        to draw; a thicker fill costs nothing. Buttons on the page keep their
+        own thin glass (`surfaceRaised`), and the bars theirs.
+      */
+      surface: '#ffffff66',
       surfaceRaised: '#ffffff1f',
       border: '#0b2a4a24',
       borderStrong: '#0b2a4a66',
@@ -106,6 +113,8 @@ export const aero: Theme = {
       magnify: AERO_MAGNIFY,
       picture: {
         name: 'aero',
+        // Measured from the picture where the plain page's glows and ends are, as seen with its wash (`picture.plain`).
+        plain: { glows: ['#e2efef', '#6adce4', '#b4e6f0'], top: '#bce5ed', foot: '#ade5eb' },
         // Measured from the picture: its commonest colours, then its darkest and its lightest pixel. Not read over: see above.
         colours: [
           '#81dfea', '#a3e0eb', '#ffffff', '#d3efef', '#d1ebea', '#26c4d3', '#97eae7', '#c1e0e9', '#b8ebf0',

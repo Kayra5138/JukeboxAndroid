@@ -1,6 +1,7 @@
 import { seededRandom } from '../chance.ts';
 import { fromLch, withAlpha } from './colour.ts';
 import { effectsOf, withEffects, type Effects, type Magnify, type SkyBeam, type SkyPattern, type SkyRibbon } from './effects.ts';
+import { liftedToRead } from './plainSky.ts';
 import type { CoverHue, Palette } from './tokens.ts';
 
 /*
@@ -166,15 +167,20 @@ function baseOf(day: boolean): string {
 }
 
 /** The sky of [hues]: a pool of each family, the families taken round again where there are fewer than pools, over the page. */
-function meshOf(hues: readonly CoverHue[], day: boolean): { backdrop: string[] } {
+function meshOf(hues: readonly CoverHue[], day: boolean, plain = false): { backdrop: string[] } {
   const base = baseOf(day);
   const pools = POOLS.map(([x, y], at) => {
-    const family = hues.length > 0 ? hues[at % hues.length]! : null;
-    const l = (day ? DAY : NIGHT)[at]!;
-    const colour = family ? fromLch({ l, c: strength(family.chroma, day), h: family.hue }) : fromLch({ l, c: 0, h: 0 });
+    const colour = plain ? plainPoolColour(hues, at, day) : poolColour(hues, at, day);
     return `radial-gradient(circle at ${x}% ${y}%, ${withAlpha(colour, 0.92)} 0%, ${withAlpha(colour, 0)} ${REACH}%)`;
   });
   return { backdrop: [...pools, `linear-gradient(180deg, ${base} 0%, ${base} 100%)`] };
+}
+
+/** The colour of the pool [at]: its family of the cover's, taken round again where there are fewer, at that pool's lightness. */
+function poolColour(hues: readonly CoverHue[], at: number, day: boolean): string {
+  const family = hues.length > 0 ? hues[at % hues.length]! : null;
+  const l = (day ? DAY : NIGHT)[at]!;
+  return family ? fromLch({ l, c: strength(family.chroma, day), h: family.hue }) : fromLch({ l, c: 0, h: 0 });
 }
 
 /** A sky as it is drawn: the mesh, and the beams and ribbons over it. */
@@ -196,6 +202,49 @@ export function coverSkyOf(hues: readonly CoverHue[], day: boolean): CoverSky {
   if (made) return made;
   const sky: CoverSky = { backdrop: meshOf(hues, day).backdrop, pattern: patternOf(hues, day) };
   SKIES.set(hues, day ? { ...kept, day: sky } : { ...kept, night: sky });
+  return sky;
+}
+
+/** Nothing drawn over a plain sky. */
+const NO_PATTERN: SkyPattern = { beams: [], ribbons: [] };
+
+/** Each plain sky made, as `SKIES`. */
+const PLAIN_SKIES = new WeakMap<readonly CoverHue[], { day?: CoverSky; night?: CoverSky }>();
+
+/** How much of a cover a family of its colour has to be to have a pool of a plain sky: a fifth. */
+const PLAIN_SHARE = 0.15;
+
+/** Which of the cover's families each pool of a plain sky is, by their place in its strength: the strongest takes most of them. */
+const PLAIN_POOLS = [0, 1, 0, 1, 0] as const;
+
+/**
+ * The colour of the pool [at] of a plain sky: one of the cover's main
+ * families only, a fifth of it or more, the strongest in most of the pools
+ * (1 Dec, Kayra: a red cover was a green corner, from a few green pixels
+ * given a pool of their own), as colourful as the cover is; nearer white by
+ * day and black by night than the mesh's, and read on.
+ */
+function plainPoolColour(hues: readonly CoverHue[], at: number, day: boolean): string {
+  const main = hues.filter((family) => family.weight >= PLAIN_SHARE).sort((a, b) => b.weight - a.weight);
+  const families = main.length > 0 ? main : hues.slice(0, 1);
+  const family = families[Math.min(PLAIN_POOLS[at] ?? 0, families.length - 1)];
+  const l = day ? Math.min(DAY[at]! + 0.05, 0.95) : NIGHT[at]! * 0.75;
+  const colour = fromLch(family ? { l, c: strength(family.chroma, day), h: family.hue } : { l, c: 0, h: 0 });
+  return liftedToRead(coverGlassColours(day), colour);
+}
+
+/**
+ * The sky of [hues] drawn plain, for the plain background of glass (1 Dec,
+ * Kayra): a mesh of the cover's main colours alone (`plainPoolColour`),
+ * without the beams and ribbons over it. A gradient of two of its colours
+ * was too plain.
+ */
+export function plainSkyOf(hues: readonly CoverHue[], day: boolean): CoverSky {
+  const kept = PLAIN_SKIES.get(hues) ?? {};
+  const made = day ? kept.day : kept.night;
+  if (made) return made;
+  const sky: CoverSky = { backdrop: meshOf(hues, day, true).backdrop, pattern: NO_PATTERN };
+  PLAIN_SKIES.set(hues, day ? { ...kept, day: sky } : { ...kept, night: sky });
   return sky;
 }
 

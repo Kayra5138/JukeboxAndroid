@@ -1,8 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { LEADING, SPACE, TYPE } from '../lib/theme/measures';
+import { LEADING, lineFor, SPACE, TYPE } from '../lib/theme/measures';
 import { Busy } from './Busy';
 import { OnAPage } from './OnAPage';
 
+import { historyAppName } from '../lib/history/apps';
 import type { ImportPlan } from '../lib/history/index';
 import { formatDate } from '../lib/format/date';
 import { useT } from '../lib/i18n/index';
@@ -15,8 +16,10 @@ import { Note } from './Note';
  * into this one's.
  *
  * Said back before anything is written: how many listens there are to bring,
- * over what stretch of time, and how many are of songs in the library, which
- * is the thing most worth knowing beforehand. Somebody whose library holds
+ * from which apps, over what stretch of time, and how many are of songs in
+ * the library, which is the thing most worth knowing beforehand; and the
+ * songs and artists listened to most among them, to see what is coming
+ * before it does (2 Dec, Kayra). Somebody whose library holds
  * few of the songs they streamed should learn that here, and decide.
  *
  * Unlike a backup, nothing already here is touched, so there is no choice to
@@ -50,11 +53,40 @@ export function HistorySheet({
       <View style={styles.body}>
         <View style={styles.facts}>
           <Text style={styles.fact}>{t.backup.listens(plan.rows.length)}</Text>
+          {/* From which apps, and how many from each. */}
+          {plan.bySource.map(({ source, count }) => (
+            <Text key={source} style={styles.fact}>{`${historyAppName(source)} · ${t.format.number(count)}`}</Text>
+          ))}
         </View>
         <Text style={styles.text}>{said.range(day(plan.from), day(plan.until))}</Text>
         <Text style={styles.text}>{said.matched(plan.matched, plan.rows.length)}</Text>
         {plan.short > 0 ? <Text style={styles.muted}>{said.short(plan.short)}</Text> : null}
         {plan.already > 0 ? <Text style={styles.muted}>{said.already(plan.already)}</Text> : null}
+
+        {plan.topSongs.length > 0 ? (
+          <View style={styles.top}>
+            <Text style={styles.heading}>{said.topSongs}</Text>
+            {plan.topSongs.map((song, at) => (
+              <View key={`${at}`} style={styles.topRow}>
+                <Text style={styles.topName} numberOfLines={1}>
+                  {song.artist ? `${song.title} · ${song.artist}` : song.title}
+                </Text>
+                <Text style={styles.muted}>{t.format.number(song.count)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {plan.topArtists.length > 0 ? (
+          <View style={styles.top}>
+            <Text style={styles.heading}>{said.topArtists}</Text>
+            {plan.topArtists.map((artist) => (
+              <View key={artist.artist} style={styles.topRow}>
+                <Text style={styles.topName} numberOfLines={1}>{artist.artist}</Text>
+                <Text style={styles.muted}>{t.format.number(artist.count)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         {failure ? (
           <Note tone="bad">{failure}</Note>
@@ -94,6 +126,10 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     ...outlinedClip(c),
   },
   working: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m, paddingVertical: SPACE.s },
+  // The most listened to: a name on each line, its count of listens at the end of it.
+  top: { gap: SPACE.xs },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s },
+  topName: { flex: 1, color: c.text, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small) },
   // The way out, quietly, under the way on.
   cancel: { alignSelf: 'center' },
 }));

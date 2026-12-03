@@ -37,6 +37,10 @@ class VeilView(context: Context, appContext: AppContext) : ExpoView(context, app
 
   /** What it holds, drawn where it is also past its edges: see `init`. */
   private val whole = if (Build.VERSION.SDK_INT >= 29) RenderNode("veil-whole").apply { clipToBounds = false } else null
+  /** From 12, what it holds at a quarter of its size, halved down to from [whole], to be blurred there: see [dispatchDraw]. */
+  private val quarter = if (Build.VERSION.SDK_INT >= 31) RenderNode("veil-quarter") else null
+  /** The blur and the dimming at a quarter of the size, for [quarter]. */
+  private var small: RenderEffect? = null
   /** On 10 and 11, what goes out of focus without a blur: see [Softener]. */
   private val softener = if (Build.VERSION.SDK_INT in 29..30) Softener("veil") else null
   private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -85,6 +89,8 @@ class VeilView(context: Context, appContext: AppContext) : ExpoView(context, app
         out != null && light != null -> RenderEffect.createChainEffect(light, out)
         else -> out ?: light
       }
+      val outSmall = if (pixels > 0f) RenderEffect.createBlurEffect(pixels / 4f, pixels / 4f, Shader.TileMode.CLAMP) else null
+      small = if (outSmall != null && light != null) RenderEffect.createChainEffect(light, outSmall) else outSmall
     } else {
       dimmed.colorFilter = dimming()
     }
@@ -99,11 +105,51 @@ class VeilView(context: Context, appContext: AppContext) : ExpoView(context, app
         super.dispatchDraw(canvas)
         return
       }
-      record.setPosition(0, 0, width, height)
-      super.dispatchDraw(record.beginRecording())
+      val shrunk = small
+      val low = quarter
+      if (shrunk == null || low == null) {
+        // Set back and not out of focus: the dimming alone, at its own size.
+        record.setUseCompositingLayer(false, null)
+        record.setPosition(0, 0, width, height)
+        super.dispatchDraw(record.beginRecording())
+        record.endRecording()
+        record.setRenderEffect(put)
+        canvas.drawRenderNode(record)
+        return
+      }
+      /*
+        Out of focus at a quarter of its size, as the bars' glass is: drawn at
+        half and halved once more, each time the average of four of the step
+        before, then blurred a quarter as far and drawn four times as big. At
+        its own size it was the whole screen through a blur at its full
+        resolution, under the player, every sheet and every page of glass,
+        and again whenever anything under it moved (1 Dec). Halved twice and
+        not drawn at a quarter in one go, so that what moves under it does
+        not shimmer.
+      */
+      val halfWide = ceil(width / 2f).toInt()
+      val halfHigh = ceil(height / 2f).toInt()
+      val quarterWide = ceil(halfWide / 2f).toInt()
+      val quarterHigh = ceil(halfHigh / 2f).toInt()
+      record.setRenderEffect(null)
+      record.setPosition(0, 0, halfWide, halfHigh)
+      record.beginRecording().also {
+        it.scale(0.5f, 0.5f)
+        super.dispatchDraw(it)
+      }
       record.endRecording()
-      record.setRenderEffect(put)
-      canvas.drawRenderNode(record)
+      record.setUseCompositingLayer(true, smooth)
+      low.setPosition(0, 0, quarterWide, quarterHigh)
+      low.beginRecording().also {
+        it.scale(0.5f, 0.5f)
+        it.drawRenderNode(record)
+      }
+      low.endRecording()
+      low.setRenderEffect(shrunk)
+      canvas.save()
+      canvas.scale(width / quarterWide.toFloat(), height / quarterHigh.toFloat())
+      canvas.drawRenderNode(low)
+      canvas.restore()
       return
     }
     val all = whole

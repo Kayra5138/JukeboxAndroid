@@ -54,9 +54,8 @@ export const welcome = {
     look: {
       heading: 'Choose a look',
       note: 'Tap one to try it.',
-      /** Under the few themes offered here. */
-      more:
-        'More themes, and which two to use when following the phone, are in Settings → Theme.',
+      /** Under the themes, all of them on shelves as in Settings. */
+      more: 'You can change it any time in Settings.',
     },
     /** Which ways of looking at the library its switch offers. */
     views: {
@@ -112,6 +111,9 @@ export const welcome = {
       'Under the controls, the lyrics button shows the words as the song plays, and once they are up the button that appears beside it translates them. The gear holds speed and pitch, effects and the sleep timer.',
     discover:
       'Discover finds songs you do not have yet. Until you have listened for a while it starts from the artists you have the most songs by, and it learns from what you play.',
+    /** After the first start, in the library: that another app's history can be brought in, and the button that goes to where it is. */
+    history: 'Coming from Spotify, YouTube Music, Apple Music or Last.fm? Bring your listening history into Jukebox, and your statistics start from years ago rather than today.',
+    historyGo: 'Show me',
     /** The one button on a tip. */
     dismiss: 'Got it',
     dismissHint: 'Puts this tip away for good',

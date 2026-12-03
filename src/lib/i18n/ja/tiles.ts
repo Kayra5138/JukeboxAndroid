@@ -14,6 +14,11 @@ export const tiles: Strings['tiles'] = {
     earlier: '−20 ms',
     later: '+20 ms',
     offset: (ms) => `${ms} ms`,
+    lyrics: 'プレイ中の歌詞',
+    lyricsOriginal: '原文',
+    lyricsTranslated: '翻訳',
+    lyricsLooking: '歌詞を探しています…',
+    lyricsNone: 'この曲にはタイミング付きの歌詞がないため、表示されません。',
     start: '最初からプレイ',
     starting: '開始しています…',
     screenReader:

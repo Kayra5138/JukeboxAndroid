@@ -45,19 +45,23 @@ export type HapticSettings = {
 };
 
 /**
- * How strong a touch is felt, as a share of the recommended (1): up to three
- * times it, past which a motor has nothing more to give. Past 1 the same
- * feels are made heavier and then the motor driven at its fullest, in
- * `JukeboxAudioModule.kt` (`composed`, `forced`).
+ * How strong a touch is felt, as a share of the recommended (1): up to twice
+ * it, where the heaviest of the phone's own feels is at its fullest. Past 1
+ * the same feels are made heavier, in `JukeboxAudioModule.kt` (`composed`).
+ * It went to three times, past two the motor driven plainly at its fullest,
+ * which was harder but a buzz and not a press, and felt the softer for it
+ * (2 Dec, Kayra: "from 155 to 200 Play is pressed, 'ding'; above, it only
+ * shakes, 'dit'"); a feel that is a press goes no heavier than this.
  */
 export const RECOMMENDED_STRENGTH = 1;
-export const STRONGEST = 3;
+export const STRONGEST = 2;
 
 export const DEFAULT_HAPTICS: HapticSettings = {
   mode: 'balanced',
   // Under Custom, as Balanced has them, until each is set.
   groups: { holds: true, choices: true, notches: false, results: true, player: true, menus: false, fun: true },
-  strength: 0.7,
+  // The recommended, as the page says it is (2 Dec, Kayra: it came at 70%).
+  strength: RECOMMENDED_STRENGTH,
 };
 
 /** Whether a vibration of [group] is felt, under [settings]. */

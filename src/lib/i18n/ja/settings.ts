@@ -37,9 +37,9 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: '他の人が作りアプリに含まれているものと、その出典。行をタップするとページが開きます。',
-    uses: { aero: 'Aero の背景', sundown: 'Sundown の背景', dorfic: 'DORFic の背景', frost: 'すりガラスの背景', night: 'ナイトグラスの背景' },
+    uses: { aero: 'Aero の背景', sundown: 'Sundown の背景', dorfic: 'DORFic の背景', frost: 'すりガラスの背景', night: 'ナイトグラスの背景', recapType: 'まとめの書体' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
-    licences: { CC0: 'CC0', permission: '許可を得て使用' },
+    licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: '許可を得て使用' },
     edited: 'ここで編集',
   },
   categories: {
@@ -64,6 +64,8 @@ export const settings: Strings['settings'] = {
     note: 'アプリの表示言語です。端末の言語設定には連動しません。',
   },
   theme: {
+    /** The card a theme of glass is first chosen under while the decoration is held still, under the setting's name. */
+    stillGlass: 'オンになっているため、このテーマのガラスはぼかしなしで、文字が読みやすいよう濃いフィルムとして描かれます。設定 › 動きと振動 でオフにできます。',
     title: 'テーマ',
     open: 'カラー、グラス、または自作のテーマ。',
     note: '「システム」は端末のライト／ダーク設定に従います。',
@@ -96,6 +98,7 @@ export const settings: Strings['settings'] = {
     },
     /** The pencil on the Custom theme's tile, to a screen reader. */
     edit: 'カスタムテーマを編集',
+    plainGlass: { title: 'シンプルなガラス背景', note: 'ガラステーマで、写真やジャケットの空の代わりにテーマの色のやわらかなグラデーションを表示します。' },
     /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: '起動ごとに違うテーマ',
@@ -228,6 +231,8 @@ export const settings: Strings['settings'] = {
     title: '装飾の動きを止める',
     note:
       'コマ落ちする端末向けです。ページやシートはアニメーションなしで開き、カバーはフェードインせず、レコードとビジュアライザーは止まり、ガラスはぼかしなしで描かれます。',
+    /** Under the switch: what it does to a theme of glass (`Frost`). */
+    glassNote: 'ガラスのテーマでは、バーやパネルにぼかしがかからないため、文字が読みやすいようにガラスを濃くします。',
   },
   scriptNames: { title: '他の文字での名前', latin: 'ローマ字', original: 'オリジナル', note: '検索で曲名がローマ字と元の文字（日本語・中国語・韓国語）の両方で見つかったとき、ライブラリにどちらを表示するか。以前に検索した曲は、もう一度検索すると埋まります。' },
   haptics: {
@@ -242,7 +247,7 @@ export const settings: Strings['settings'] = {
       custom: "下で振動させる場面を選びます。",
     },
     strength: "強さ",
-    strengthNote: "指を離したときに確認できます。100%が推奨です。それを超えると同じ振動が強くなり、200%を超えるとモーターを最大の強さで動かします。強さを変えられないモーターの端末では、そこまでは端末の強さのままです。",
+    strengthNote: "指を離したときに確認できます。100%が推奨です。それを超えると同じ振動が強くなり、200%で最も強くなります。強さを変えられないモーターの端末では、端末の強さのままです。",
     /** Beside the strength where it is the one the app comes with and suggests. */
     recommended: "推奨",
     groupsHeading: "振動する場面",
@@ -352,6 +357,9 @@ export const settings: Strings['settings'] = {
     /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
     floatingBars: 'フローティングのバー',
     floatingBarsNote: '上部バー、タブバー、ミニプレーヤーを画面幅いっぱいではなく、端から離れたガラスのパネルに表示します。',
+    /** The bar along the top of every tab going out of the way as a list is scrolled down (`ui/topHide.ts`). */
+    autoHide: 'スクロール中は上部バーを隠す',
+    autoHideNote: 'リストを下へスクロールすると隠れ、上へ少し動かすとすぐに戻ります。',
     floatingApart: 'バーごとに設定',
     floatingApartNote: '上部バー、タブバー、ミニプレーヤーをそれぞれのスイッチで設定し、つなぎ方も選べます。横向きではすべて一緒に浮かびます。どれか一つが浮かぶと、すべて浮かびます。',
     floating: 'フローティングのタブバー',

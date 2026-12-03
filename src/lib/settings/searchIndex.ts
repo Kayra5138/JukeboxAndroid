@@ -53,11 +53,14 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
     "parent": "settings",
     "title": "settings.theme.title",
     "keys": [
+      "settings.still.title",
       "settings.theme.follow.crossed",
       "settings.theme.follow.note",
       "settings.theme.follow.side.dark",
       "settings.theme.follow.side.light",
       "settings.theme.follow.title",
+      "settings.theme.plainGlass.note",
+      "settings.theme.plainGlass.title",
       "settings.theme.shelves.hide",
       "settings.theme.shelves.show",
       "settings.theme.shuffle.all",
@@ -69,6 +72,7 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
       "settings.theme.shuffle.split",
       "settings.theme.shuffle.tick",
       "settings.theme.shuffle.title",
+      "settings.theme.stillGlass",
       "settings.theme.title",
       "themes",
       "themes.*",
@@ -107,6 +111,8 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
       "settings.sections.library",
       "settings.sections.views",
       "settings.tabs.aside",
+      "settings.tabs.autoHide",
+      "settings.tabs.autoHideNote",
       "settings.tabs.bottomMerged",
       "settings.tabs.bottomMergedNote",
       "settings.tabs.floating",
@@ -166,6 +172,7 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
       "settings.haptics.recommended",
       "settings.haptics.strength",
       "settings.haptics.strengthNote",
+      "settings.still.glassNote",
       "settings.still.note",
       "settings.still.title"
     ]
@@ -571,10 +578,7 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
     "parent": "settings",
     "title": "settings.sections.data",
     "keys": [
-      "backup.history.added",
-      "backup.history.failed",
       "backup.history.note",
-      "backup.history.nothing",
       "backup.history.title",
       "listenbrainz.connect.checking",
       "listenbrainz.connect.confirm",
@@ -639,6 +643,31 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
       "settings.importBackup.refused",
       "settings.importBackup.title",
       "settings.sections.experimental"
+    ]
+  },
+  {
+    "page": "settings-history",
+    "parent": "settings-data",
+    "title": "backup.history.title",
+    "keys": [
+      "backup.history.added",
+      "backup.history.already",
+      "backup.history.choose",
+      "backup.history.failed",
+      "backup.history.how",
+      "backup.history.intro",
+      "backup.history.matched",
+      "backup.history.nothing",
+      "backup.history.open",
+      "backup.history.question",
+      "backup.history.range",
+      "backup.history.short",
+      "backup.history.topArtists",
+      "backup.history.topSongs",
+      "backup.importing",
+      "backup.listens",
+      "backup.missing.row",
+      "backup.missing.rowNote"
     ]
   },
   {

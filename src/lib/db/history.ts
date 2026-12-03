@@ -1,7 +1,8 @@
 import { currentCreditReader } from './credits.ts';
 import { db } from './index.ts';
+import { movesSoFar } from './playsMoved.ts';
 import { countsAsPlay, type Play } from '../player/session.ts';
-import { countArtists, tallyArtists, type CreditListens } from '../stats/artists.ts';
+import { countArtists, heavierInSql, tallyArtists, type CreditListens, type RankBy } from '../stats/artists.ts';
 import { ALL_TIME, type Listen, type Range } from '../stats/period.ts';
 
 export type { Play };
@@ -14,7 +15,7 @@ export type { Play };
  */
 export function playsMark(): string {
   const row = db().getFirstSync<{ n: number; last: number | null }>('SELECT COUNT(*) AS n, MAX(id) AS last FROM plays');
-  return `${row?.n ?? 0}:${row?.last ?? 0}`;
+  return `${row?.n ?? 0}:${row?.last ?? 0}:${movesSoFar()}`;
 }
 
 /**
@@ -95,7 +96,19 @@ export type ListeningSummary = {
   the same comparison everywhere is what keeps the chart's columns adding up to
   the summary above them.
 */
-export async function summarize(range: Range = ALL_TIME): Promise<ListeningSummary> {
+/**
+ * The listens of [skip] left out of a statistic, as SQL and its values: the
+ * recap counts music only, its tapes on cards of their own (2 Dec, Kayra).
+ * Nothing at all where nothing is left out. [column] is the track id's, as
+ * the query names it.
+ */
+export function leavingOut(skip: readonly string[] | undefined, column = 'track_id'): { sql: string; values: string[] } {
+  if (!skip || skip.length === 0) return { sql: '', values: [] };
+  return { sql: ` AND ${column} NOT IN (${skip.map(() => '?').join(', ')})`, values: [...skip] };
+}
+
+export async function summarize(range: Range = ALL_TIME, skip?: readonly string[]): Promise<ListeningSummary> {
+  const out = leavingOut(skip);
   const row = await db().getFirstAsync<{
     play_count: number;
     total_seconds: number | null;
@@ -106,9 +119,10 @@ export async function summarize(range: Range = ALL_TIME): Promise<ListeningSumma
             SUM(seconds_played)       AS total_seconds,
             COUNT(DISTINCT track_id)  AS distinct_tracks,
             SUM(completed)            AS completed_count
-     FROM plays WHERE started_at >= ? AND started_at < ?`,
+     FROM plays WHERE started_at >= ? AND started_at < ?${out.sql}`,
     range.since,
-    range.until
+    range.until,
+    ...out.values
   );
 
   /*
@@ -119,9 +133,10 @@ export async function summarize(range: Range = ALL_TIME): Promise<ListeningSumma
   */
   const credits = await db().getAllAsync<{ artist: string; title: string | null }>(
     `SELECT DISTINCT artist, title FROM plays
-     WHERE started_at >= ? AND started_at < ? AND artist IS NOT NULL`,
+     WHERE started_at >= ? AND started_at < ? AND artist IS NOT NULL${out.sql}`,
     range.since,
-    range.until
+    range.until,
+    ...out.values
   );
 
   return {
@@ -143,13 +158,15 @@ export async function summarize(range: Range = ALL_TIME): Promise<ListeningSumma
  * be checked. Only three columns, and only one period's worth, so what comes
  * back is a few thousand numbers at the very outside.
  */
-export function listens(range: Range = ALL_TIME): Promise<Listen[]> {
+export function listens(range: Range = ALL_TIME, skip?: readonly string[]): Promise<Listen[]> {
+  const out = leavingOut(skip);
   return db().getAllAsync<Listen>(
     `SELECT started_at AS at, seconds_played AS seconds, completed
-     FROM plays WHERE started_at >= ? AND started_at < ?
+     FROM plays WHERE started_at >= ? AND started_at < ?${out.sql}
      ORDER BY started_at`,
     range.since,
-    range.until
+    range.until,
+    ...out.values
   );
 }
 
@@ -307,7 +324,8 @@ export type TopEntry = {
   sample?: string | null;
 };
 
-export function topTracks(limit = 20, range: Range = ALL_TIME): Promise<TopEntry[]> {
+export function topTracks(limit = 20, range: Range = ALL_TIME, by: RankBy = 'plays', skip?: readonly string[]): Promise<TopEntry[]> {
+  const out = leavingOut(skip);
   return db().getAllAsync<TopEntry>(
     // A track renamed part way through its history has more than one title in
     // the table, and which of them a bare `title` returns is SQLite's choice.
@@ -322,12 +340,13 @@ export function topTracks(limit = 20, range: Range = ALL_TIME): Promise<TopEntry
              ORDER BY started_at DESC, id DESC LIMIT 1) AS detail,
             COUNT(*) AS playCount,
             SUM(seconds_played) AS totalSeconds
-     FROM plays WHERE started_at >= ? AND started_at < ?
+     FROM plays WHERE started_at >= ? AND started_at < ?${out.sql}
      GROUP BY track_id
-     ORDER BY playCount DESC, totalSeconds DESC
+     ORDER BY ${heavierInSql(by)}
      LIMIT ?`,
     range.since,
     range.until,
+    ...out.values,
     limit
   );
 }
@@ -341,17 +360,53 @@ export function topTracks(limit = 20, range: Range = ALL_TIME): Promise<TopEntry
  * listen and `Eminem, Rihanna` is not an artist. The title comes along because
  * a guest is as often named there as in the credit.
  */
-export async function topArtists(limit = 20, range: Range = ALL_TIME): Promise<TopEntry[]> {
+export async function topArtists(
+  limit = 20,
+  range: Range = ALL_TIME,
+  by: RankBy = 'plays',
+  skip?: readonly string[]
+): Promise<TopEntry[]> {
+  const out = leavingOut(skip);
   const rows = await db().getAllAsync<CreditListens>(
     `SELECT artist,
             title,
             track_id AS trackId,
             COUNT(*) AS plays,
             SUM(seconds_played) AS seconds
-     FROM plays WHERE started_at >= ? AND started_at < ? AND artist IS NOT NULL
+     FROM plays WHERE started_at >= ? AND started_at < ? AND artist IS NOT NULL${out.sql}
      GROUP BY artist, title, track_id`,
+    range.since,
+    range.until,
+    ...out.values
+  );
+  return tallyArtists(rows, currentCreditReader(), limit, by).map((artist) => ({ ...artist, detail: null }));
+}
+
+/** A stretch of a tape listened to shorter than this is a tape looked into, not listened to. */
+const TAPE_LISTEN_LEAST_SEC = 30;
+
+/**
+ * Writes down a stretch of a tape listened to (`tape_listens`): not as a play,
+ * which a tape is kept out of, but for the recap to count. Nothing for a
+ * stretch too short to be listening.
+ */
+export function recordTapeListen(play: Play): void {
+  if (!(play.secondsPlayed >= TAPE_LISTEN_LEAST_SEC)) return;
+  db().runSync(
+    `INSERT INTO tape_listens (track_id, started_at, seconds_played) VALUES (?, ?, ?)`,
+    play.track.id,
+    play.startedAt,
+    play.secondsPlayed
+  );
+}
+
+/** How long and how often each tape part was listened to in [range], by id, for the recap's cards of tapes. */
+export function tapesHeardIn(range: Range): Promise<{ id: string; plays: number; seconds: number }[]> {
+  return db().getAllAsync<{ id: string; plays: number; seconds: number }>(
+    `SELECT track_id AS id, COUNT(*) AS plays, SUM(seconds_played) AS seconds
+     FROM tape_listens WHERE started_at >= ? AND started_at < ?
+     GROUP BY track_id`,
     range.since,
     range.until
   );
-  return tallyArtists(rows, currentCreditReader(), limit).map((artist) => ({ ...artist, detail: null }));
 }

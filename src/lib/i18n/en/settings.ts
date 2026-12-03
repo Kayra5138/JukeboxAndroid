@@ -42,9 +42,9 @@ export const settings = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Made by others and carried in the app, with where each is from. A row opens its page.',
-    uses: { aero: 'Aero’s background', sundown: 'Sundown’s background', dorfic: 'DORFic’s background', frost: 'Frosted glass’s background', night: 'Night glass’s background' },
+    uses: { aero: 'Aero’s background', sundown: 'Sundown’s background', dorfic: 'DORFic’s background', frost: 'Frosted glass’s background', night: 'Night glass’s background', recapType: 'The recap’s typeface' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
-    licences: { CC0: 'CC0', permission: 'With permission' },
+    licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'With permission' },
     edited: 'edited here',
   },
   /** What is said beside a category's name on the tab, where anything is. */
@@ -71,6 +71,8 @@ export const settings = {
     note: 'The language the app speaks. It does not follow the phone’s.',
   },
   theme: {
+    /** The card a theme of glass is first chosen under while the decoration is held still, under the setting's name. */
+    stillGlass: 'It is on, so this theme\'s glass is drawn without its blur, under a thicker film that keeps its writing easy to read. It can be turned off under Settings › Motion and vibration.',
     title: 'Theme',
     /** Under the row that opens the themes. */
     open: 'Colours, glass, or one of your own.',
@@ -106,6 +108,8 @@ export const settings = {
     },
     /** The pencil on the Custom theme's tile, to a screen reader. */
     edit: 'Edit the Custom theme',
+    /** Under the shelves: a plain gradient for a page in place of a theme of glass's photograph or cover's sky (1 Dec, Kayra). */
+    plainGlass: { title: 'Plain glass background', note: 'Glass themes show a soft gradient in their own colours instead of a photo or the cover’s sky.' },
     /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'A different theme each time',
@@ -253,6 +257,8 @@ export const settings = {
     title: 'Hold the decoration still',
     note:
       'For a phone that drops frames. Pages and sheets open without animation, covers do not fade in, the record and the visualisers stand still, and glass is drawn without blur.',
+    /** Under the switch: what it does to a theme of glass (`Frost`). */
+    glassNote: 'In a glass theme the bars and panes have no blur, so their glass is laid thicker to keep their writing easy to read.',
   },
   /** Which writing a song's name found in two is shown in: Settings → Language. */
   scriptNames: { title: 'Names in other writings', latin: 'Latin letters', original: 'Original', note: 'Where a lookup found a song\'s name in Latin letters as well as in its own writing (Japanese, Chinese, Korean), which the library shows. Songs looked up before this was added fill in when they are looked up again.' },
@@ -269,7 +275,7 @@ export const settings = {
       custom: "Pick the kinds of moment below.",
     },
     strength: "Strength",
-    strengthNote: "Felt as you let go. 100% is the recommended; past it the same touches are made heavier, and past 200% the motor is driven as hard as it goes. Phones whose motor cannot be made lighter or stronger keep their own strength until then.",
+    strengthNote: "Felt as you let go. 100% is the recommended; past it the same touches are made heavier, up to the heaviest at 200%. Phones whose motor cannot be made lighter or stronger keep their own strength.",
     /** Beside the strength where it is the one the app comes with and suggests. */
     recommended: "recommended",
     groupsHeading: "What vibrates",
@@ -384,6 +390,9 @@ export const settings = {
     /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
     floatingBars: 'Floating bars',
     floatingBarsNote: 'The top bar, the tab bar and the mini player stand clear of the edges on panes of glass, rather than across the whole width.',
+    /** The bar along the top of every tab going out of the way as a list is scrolled down (`ui/topHide.ts`). */
+    autoHide: 'Hide the top bar while scrolling',
+    autoHideNote: 'Goes out of the way as a list is scrolled down, and comes back at the first move up.',
     floatingApart: 'Each bar on its own',
     floatingApartNote: 'The top bar, the tab bar and the mini player each on a switch of its own, and how they are joined. Sideways they float all together: if one floats, they all do.',
     floating: 'Floating tab bar',

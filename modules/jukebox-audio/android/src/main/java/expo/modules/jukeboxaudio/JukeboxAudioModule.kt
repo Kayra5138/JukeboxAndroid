@@ -145,6 +145,34 @@ class JukeboxAudioModule : Module() {
       Name("SkyPatternView")
       Prop("pattern") { view: SkyPatternView, json: String? -> view.setPattern(json) }
     }
+    // A pattern under a recap card's writing: see [GroundView].
+    View(GroundView::class) {
+      Name("GroundView")
+      Prop("kind") { view: GroundView, kind: String? -> view.setKind(kind) }
+      Prop("ink") { view: GroundView, colour: String? -> view.setInk(colour) }
+      Prop("shade") { view: GroundView, colour: String? -> view.setShade(colour) }
+      Prop("deep") { view: GroundView, colour: String? -> view.setDeep(colour) }
+      Prop("values") { view: GroundView, values: List<Double> -> view.setValues(values) }
+      Prop("seed") { view: GroundView, seed: String? -> view.setSeed(seed) }
+    }
+    // The picture of a kind of listener on the recap: see [EmblemView].
+    View(EmblemView::class) {
+      Name("EmblemView")
+      Prop("kind") { view: EmblemView, kind: String? -> view.setKind(kind) }
+      Prop("pictures") { view: EmblemView, uris: List<String?> -> view.setPictures(uris) }
+      Prop("share") { view: EmblemView, share: Float -> view.setShare(share) }
+      Prop("accent") { view: EmblemView, colour: String? -> view.setAccent(colour) }
+    }
+    // The golden spiral over the recap's golden rectangle, as one line: see [SpiralView].
+    View(SpiralView::class) {
+      Name("SpiralView")
+      Prop("turns") { view: SpiralView, count: Int -> view.setTurns(count) }
+      Prop("inset") { view: SpiralView, points: Float -> view.setInset(points) }
+      Prop("line") { view: SpiralView, points: Float -> view.setLine(points) }
+      Prop("gold") { view: SpiralView, colour: String? -> view.setGold(colour) }
+      Prop("glow") { view: SpiralView, colour: String? -> view.setGlow(colour) }
+      Prop("light") { view: SpiralView, colour: String? -> view.setLight(colour) }
+    }
     // A row of a close wall of covers, drawn as one: see [CoverRowView].
     View(CoverRowView::class) {
       Name("CoverRowView")
@@ -378,6 +406,14 @@ class JukeboxAudioModule : Module() {
       was heard as the app being broken rather than as the game responding. The
       record is left alone; this only opens and closes the tap's own track.
     */
+    /*
+      The record played as it is while a run is on, and as the listener chose
+      it again when the run is over: see [PlainPlay].
+    */
+    Function("plainPlay") { on: Boolean ->
+      PlainPlay.set(on)
+    }
+
     Function("gameAudio") { on: Boolean ->
       if (on) {
         expo.modules.jukeboxaudio.game.Tap.ready()
@@ -678,13 +714,13 @@ class JukeboxAudioModule : Module() {
      * which. Nothing where the phone's own touch feedback is switched off.
      */
     /*
-      Up to three times the recommended, as the setting goes (`ui/hapticsPlan.ts`):
+      Up to twice the recommended, as the setting goes (`ui/hapticsPlan.ts`):
       held to one here, every strength past it was felt as one, and the steps
-      past it to heavier feels and the motor at its fullest never came
-      (28 Nov, Kayra: "between 100 and 300 hardly any difference").
+      past it to heavier feels never came (28 Nov, Kayra: "between 100 and
+      300 hardly any difference").
     */
     Function("feel") { kind: String, strength: Double ->
-      feel(context, kind, strength.toFloat().coerceIn(0.05f, 3f))
+      feel(context, kind, strength.toFloat().coerceIn(0.05f, STRONGEST))
     }
 
     /**
@@ -1400,9 +1436,7 @@ private object Feel {
 private fun feel(context: android.content.Context, kind: String, strength: Float) {
   if (!touchFeedbackOn(context)) return
   val found = vibrator(context) ?: return
-  // Past twice the recommended strength, the motor at its fullest, which no primitive goes to: see [forced].
-  val shape = (if (strength > HEAVIER_STILL) forced(kind, strength) else null)
-    ?: composed(found, kind, strength) ?: predefined(kind) ?: return
+  val shape = composed(found, kind, strength) ?: predefined(kind) ?: return
   buzzer.execute {
     runCatching {
       if (Build.VERSION.SDK_INT >= 33) {
@@ -1415,15 +1449,16 @@ private fun feel(context: android.content.Context, kind: String, strength: Float
 }
 
 /**
- * The strength chosen is 1 at the recommended, and goes on past it to three
- * times that (`ui/hapticsPlan.ts`): up to [HEAVIER], each primitive brought
- * up towards its fullest; past it, each the next heavier one as well; past
- * [HEAVIER_STILL], the motor itself at full amplitude for longer than any
- * primitive lasts ([forced]). A primitive at its fullest is as strong as that
- * primitive goes, which on many motors was not strong at all.
+ * The strength chosen is 1 at the recommended, and goes on past it to twice
+ * that ([STRONGEST], `ui/hapticsPlan.ts`): up to [HEAVIER], each primitive
+ * brought up towards its fullest; past it, each the next heavier one as
+ * well, a click a thud, the heaviest at its fullest at twice. None goes past
+ * that: the motor driven plainly at full amplitude, which it did up to three
+ * times until 2 Dec, was harder but a buzz and not a press, and was felt as
+ * the softer (Kayra: "from 155 to 200 Play is pressed, above it only shakes").
  */
 private const val HEAVIER = 1.5f
-private const val HEAVIER_STILL = 2f
+private const val STRONGEST = 2f
 
 /** [kind] from primitives, where the motor has every one it takes; null where it has not, or before Android 11. */
 private fun composed(motor: android.os.Vibrator, kind: String, strength: Float): android.os.VibrationEffect? {
@@ -1456,25 +1491,6 @@ private fun composed(motor: android.os.Vibrator, kind: String, strength: Float):
   val composition = android.os.VibrationEffect.startComposition()
   for ((primitive, share, delay) in steps) composition.addPrimitive(primitive, (share * strength).coerceIn(0f, 1f), delay)
   return runCatching { composition.compose() }.getOrNull()
-}
-
-/**
- * [kind] as the motor at its full amplitude, the strongest anything can make
- * it, for [strength] past [HEAVIER_STILL]: one pulse, or two for the feels
- * that are two, each longer as the strength goes on up to three times the
- * recommended: 18 ms just past twice, 70 ms at three times.
- */
-private fun forced(kind: String, strength: Float): android.os.VibrationEffect? {
-  // From a short knock just past twice to a solid one at three times (28 Nov, Kayra: "at 300 it should be really firm").
-  val pulse = (18f + (strength.coerceIn(HEAVIER_STILL, 3f) - HEAVIER_STILL) * 52f).toLong()
-  val twice = kind == Feel.DOUBLE || kind == Feel.REJECT || kind == Feel.CONFIRM
-  return runCatching {
-    if (twice) {
-      android.os.VibrationEffect.createWaveform(longArrayOf(0, pulse, 60, pulse), intArrayOf(0, 255, 0, 255), -1)
-    } else {
-      android.os.VibrationEffect.createOneShot(pulse, 255)
-    }
-  }.getOrNull()
 }
 
 /** The platform's named effect nearest [kind], for a motor without primitives. */

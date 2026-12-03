@@ -3,7 +3,7 @@ import { splitCredit } from '../metadata/credit.ts';
 import { escapeLucene } from '../metadata/musicbrainz.ts';
 import { foldForMatch } from '../metadata/text.ts';
 import type { DeezerArtist, DeezerTrack } from './deezer.ts';
-import { plainTitle } from './variants.ts';
+import { plainTitle } from '../metadata/text.ts';
 
 /**
  * Which artist a name in somebody's library is.

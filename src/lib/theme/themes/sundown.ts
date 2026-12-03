@@ -89,6 +89,8 @@ export const sundown: Theme = {
       backdrop: ['linear-gradient(180deg, #00000026 0%, #0000004d 45%, #00000099 62%, #00000099 78%, #0000004d 90%, #00000026 100%)'],
       picture: {
         name: 'sundown',
+        // Measured where the plain page's glows and ends are, as seen: see Aero.
+        plain: { glows: ['#4d1b45', '#793048', '#100505'], top: '#401b46', foot: '#0a0405' },
         // Measured from the picture: its commonest colours, then its darkest and its lightest pixel. Not read over: see Aero.
         colours: [
           '#902951', '#d5578c', '#2c0709', '#120707', '#5b2355', '#d0416f', '#4c1c44', '#0e0406', '#080404',

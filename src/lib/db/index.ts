@@ -157,6 +157,35 @@ export const SETTINGS = {
   statsPeriod: 'stats:period',
   /** Which reading of it: the one being lived, the one before, or the stretch up to now. */
   statsWhich: 'stats:which',
+  /** The recap's own choices: see `stats/recapSettings.ts`. */
+  recapRank: 'recap:rank',
+  recapRows: 'recap:rows',
+  recapTime: 'recap:time',
+  recapPlays: 'recap:plays',
+  recapTotals: 'recap:totals',
+  recapCompare: 'recap:compare',
+  recapDaily: 'recap:daily',
+  recapMinutes: 'recap:minutes',
+  recapWall: 'recap:wall',
+  recapPhotos: 'recap:photos',
+  recapName: 'recap:name',
+  recapDate: 'recap:date',
+  recapHome: 'recap:home',
+  recapHeadings: 'recap:headings',
+  recapHidden: 'recap:hidden',
+  recapColours: 'recap:colours',
+  recapBackdrop: 'recap:backdrop',
+  recapSize: 'recap:size',
+  recapTapes: 'recap:tapes',
+  /** The recap's later cards, each on or off (`recapCards`). */
+  recapFirst: 'recap:first',
+  recapObsession: 'recap:obsession',
+  recapNewFaces: 'recap:newFaces',
+  recapAlbum: 'recap:album',
+  recapMonths: 'recap:months',
+  recapListener: 'recap:listener',
+  /** The year the year's recap was last offered for (`YearRecapOffer`). */
+  recapYearOffered: 'recap:yearOffer',
   /**
    * Which way the library was last being looked at: one of the views in
    * `media/views.ts`. Absent, or naming a view that has since been turned off,
@@ -251,6 +280,8 @@ export const SETTINGS = {
   topFloating: 'ui:topFloating',
   /** `'true'` where the floating top bar is one pane; anything else, two, its tabs apart from the rest. See `ui/topFloating.ts`. */
   topMerged: 'ui:topMerged',
+  /** `'true'` where the bar along the top of a tab goes out of the way as its list is scrolled down. See `ui/topHide.ts`. */
+  topAutoHide: 'ui:topAutoHide',
   /** `'true'` where the floating tabs and the bar of what is playing are one pane; anything else, a pane each. See `ui/tabFloating.ts`. */
   bottomMerged: 'ui:bottomMerged',
   /** The lists something was last put in from the list picker, most recent first, as a JSON list of ids: the picker's order. */
@@ -366,6 +397,8 @@ export const SETTINGS = {
   tilesOffsetMs: 'tiles:offsetMs',
   /** One of the ids in `lib/tiles/game.ts`, so the last choice is offered first. */
   tilesDifficulty: 'tiles:difficulty',
+  /** Whether the song's words are shown over the board while a run is played, and in which language: `off`, `original` or `translated` (once `true`/`false`). */
+  tilesLyrics: 'tiles:lyrics',
   /**
    * How far the player's two jump buttons move, in seconds.
    *
@@ -435,6 +468,8 @@ export const SETTINGS = {
   roundness: 'ui:roundness',
   /** How round the covers' corners are, a step of `ROUNDNESS` of their own (28 Nov); unset, the same as `roundness`. */
   coverRoundness: 'ui:coverRoundness',
+  /** Whether the themes of glass have a plain gradient for a page in place of a photograph or the cover's sky: off until turned on. */
+  plainGlass: 'ui:plainGlass',
   /**
    * The colours of the theme somebody made for themselves, as
    * `theme/custom.ts` writes them: the page, the accent and perhaps a card.
@@ -458,6 +493,8 @@ export const SETTINGS = {
   themeShufflePoolDark: 'ui:theme:shufflePool:dark',
   /** `'false'` where the shelves of themes in Look & feel are folded to the one chosen; shown otherwise. */
   themeShelvesShown: 'ui:theme:shelvesShown',
+  /** `'true'` once the card saying a theme of glass is held still without its blur has been read and put away. See `theme/ThemeShelves.tsx`. */
+  stillGlassTold: 'ui:theme:stillGlassTold',
   /**
    * The language lyrics are translated into, as the translator's tag for it.
    * Absent, English; see `lyrics/target.ts`.

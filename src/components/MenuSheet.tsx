@@ -166,6 +166,7 @@ export function MenuEntry({
   icon: Icon,
   label,
   hint,
+  detail,
   danger = false,
   disabled = false,
   onPress,
@@ -173,6 +174,8 @@ export function MenuEntry({
   icon: MenuIcon;
   label: string;
   hint?: string;
+  /** A line under the name, for a choice that needs saying more of than its name: how a song is shared. */
+  detail?: string;
   danger?: boolean;
   disabled?: boolean;
   onPress: () => void;
@@ -190,9 +193,20 @@ export function MenuEntry({
       style={[styles.action, disabled && styles.off]}
       onPress={onPress}>
       <Icon size={22} color={danger ? c.danger : c.accent} />
-      <Text style={danger ? styles.destructive : styles.actionLabel} numberOfLines={1}>
-        {label}
-      </Text>
+      {detail ? (
+        <View style={styles.actionWords}>
+          <Text style={danger ? styles.destructive : styles.actionLabel} numberOfLines={1}>
+            {label}
+          </Text>
+          <Text style={styles.detail} numberOfLines={2}>
+            {detail}
+          </Text>
+        </View>
+      ) : (
+        <Text style={danger ? styles.destructive : styles.actionLabel} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -222,6 +236,7 @@ const useStyles = makeStyles((c) =>
     quickEntry: { flex: 1, alignItems: 'center', gap: SPACE.xs, paddingVertical: SPACE.s, paddingHorizontal: SPACE.xxs },
     quickLabel: { color: c.text, fontSize: TYPE.hint, lineHeight: lineFor(TYPE.hint), textAlign: 'center' },
     action: { flexDirection: 'row', alignItems: 'center', gap: SPACE.l, paddingHorizontal: SPACE.l, paddingVertical: SPACE.m },
+    actionWords: { flex: 1 },
     actionLabel: { flex: 1, color: c.text, fontSize: TYPE.body, lineHeight: lineFor(TYPE.body) },
     destructive: { flex: 1, color: c.danger, fontSize: TYPE.body, lineHeight: lineFor(TYPE.body) },
     off: { opacity: 0.4 },

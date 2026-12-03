@@ -40,6 +40,24 @@ export type ArtistTally = {
   sample: string | null;
 };
 
+/**
+ * Which comes first in a chart: the most played, or the most listened to.
+ * The recap ranks by time (1 Dec, Kayra: the minutes are what it shows),
+ * the statistics page by plays; one day a choice of the recap's own.
+ */
+export type RankBy = 'plays' | 'time';
+
+/** Heaviest first, by [by], the other measure breaking a tie. */
+export function heavier(by: RankBy) {
+  return (a: { plays: number; seconds: number }, b: { plays: number; seconds: number }) =>
+    by === 'time' ? b.seconds - a.seconds || b.plays - a.plays : b.plays - a.plays || b.seconds - a.seconds;
+}
+
+/** The same order in SQL, for rows that count `playCount` and `totalSeconds`. */
+export function heavierInSql(by: RankBy): string {
+  return by === 'time' ? 'totalSeconds DESC, playCount DESC' : 'playCount DESC, totalSeconds DESC';
+}
+
 type Running = {
   label: string;
   plays: number;
@@ -57,7 +75,8 @@ type Running = {
 export function tallyArtists(
   rows: CreditListens[],
   namesOn: (listen: { artist: string; title?: string | null }) => string[],
-  limit: number
+  limit: number,
+  by: RankBy = 'plays'
 ): ArtistTally[] {
   const artists = new Map<string, Running>();
   // Heaviest first, so the spelling that is kept is the commonest one.
@@ -86,7 +105,7 @@ export function tallyArtists(
   }
 
   return [...artists.values()]
-    .sort((a, b) => b.plays - a.plays || b.seconds - a.seconds || compareNames(a.label, b.label))
+    .sort((a, b) => heavier(by)(a, b) || compareNames(a.label, b.label))
     .slice(0, Math.max(0, limit))
     .map((artist) => {
       let sample: string | null = null;

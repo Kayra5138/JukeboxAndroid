@@ -417,6 +417,9 @@ class PlaybackService : MediaLibraryService() {
   /** The chapter of the tape playing, said in place of its artist: see [ChapterLine]. */
   private var chapterLine: ChapterLine? = null
 
+  /** Stops listening to [PlainPlay] as the service goes. */
+  private var stopPlain: (() -> Unit)? = null
+
   /** The player itself, under the wrapper the session is given, for a tape's jumps: see [Tapes.jump]. */
   private var exoPlayer: ExoPlayer? = null
 
@@ -677,8 +680,26 @@ class PlaybackService : MediaLibraryService() {
     val transitions = Crossfader(this, player, fade, audioSessionId)
     transitions.settings = TransitionStore.read(this)
     player.addListener(transitions)
+    // Its sound running dry said in the crossfade's log, beside the handovers: see [Starved].
+    player.addAnalyticsListener(expo.modules.jukeboxaudio.transitions.Starved("main"))
     crossfader = transitions
     Crossfades.register(transitions)
+
+    /*
+      The record played plain while the game is played against it, and as
+      chosen again after (see [PlainPlay]): the song stops at its end rather
+      than running into the next, no crossfade is waited for, and the
+      phone's own effects are let go and taken back. What the audio thread
+      hears is asked of [PlainPlay] buffer by buffer and needs no telling.
+    */
+    player.pauseAtEndOfMediaItems = PlainPlay.on
+    stopPlain = PlainPlay.listen { on ->
+      Handler(Looper.getMainLooper()).post {
+        player.pauseAtEndOfMediaItems = on
+        transitions.reschedule()
+        AudioEffects.apply(EffectsStore.read(this))
+      }
+    }
 
     /*
       The sleep timer, on the player itself and not on the session. Nothing
@@ -1472,6 +1493,8 @@ class PlaybackService : MediaLibraryService() {
   }
 
   override fun onDestroy() {
+    stopPlain?.invoke()
+    stopPlain = null
     runCatching { unregisterReceiver(screenOn) }
     // Written before the player goes, so the widget stops offering controls for
     // a service that is about to stop existing.

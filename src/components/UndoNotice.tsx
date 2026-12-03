@@ -60,8 +60,9 @@ function Offered({ offer }: { offer: UndoOffer }) {
                       takeUndo();
                     },
                   }
-                : undefined
+                : offer.act
             }
+            onClose={offer.close}
           />
         </View>
         );

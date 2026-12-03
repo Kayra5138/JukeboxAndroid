@@ -118,7 +118,10 @@ object Effects {
     runCatching { current = read(JSONObject(file.readText())) }
   }
 
-  fun settings(): Settings = current
+  /** What the audio thread treats with: nothing at all while the record is played plain (`PlainPlay`). */
+  fun settings(): Settings = if (expo.modules.jukeboxaudio.PlainPlay.on) PLAIN else current
+
+  private val PLAIN = Settings()
 
   @Synchronized
   fun apply(context: Context, settings: Settings) {

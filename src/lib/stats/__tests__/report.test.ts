@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildReport, hoursOf, RANKED, worthReporting, type ReportInput } from '../report.ts';
+import { buildReport, hoursOf, namedNow, RANKED, STORY_PIXELS, STORY_SHAPE, wallOf, wallRows, worthReporting, type ReportInput } from '../report.ts';
 import type { ListeningSummary, TopEntry } from '../../db/history.ts';
 import { stringsFor } from '../../i18n/languages.ts';
 import type { Listen } from '../period.ts';
+import type { RecapMore } from '../recapMore.ts';
 
 const AT = Date.UTC(2026, 5, 15, 12, 0, 0);
 
@@ -168,11 +169,12 @@ describe('buildReport', () => {
     const numbers = cards.find((card) => card.kind === 'numbers');
     assert.ok(numbers && numbers.kind === 'numbers');
     assert.deepEqual(numbers.items, [
+      { label: 'Minutes', value: '120' },
       { label: 'Plays', value: '40' },
       { label: 'Tracks', value: '22' },
       { label: 'Artists', value: '9' },
       { label: 'Finished', value: '75%' },
-      { label: 'A day', value: '9m' },
+      { label: 'A day', value: '9 min' },
       { label: 'Streak', value: '14 days' },
     ]);
   });
@@ -197,12 +199,104 @@ describe('buildReport', () => {
     const numbers = cards.find((card) => card.kind === 'numbers');
     assert.ok(numbers && numbers.kind === 'numbers');
     assert.deepEqual(numbers.items, [
+      { label: 'Dakika', value: '120' },
       { label: 'Dinlenme', value: '40' },
       { label: 'Parça', value: '22' },
       { label: 'Sanatçı', value: '9' },
       { label: 'Tamamlanan', value: '%75' },
-      { label: 'Günlük', value: '9dk' },
+      { label: 'Günlük', value: '9 dk' },
       { label: 'Seri', value: '14 gün' },
     ]);
+  });
+});
+
+describe('the later cards', () => {
+  const song = (id: string) => ({ id, title: `Song ${id}`, artist: 'Someone' });
+  const more: RecapMore = {
+    first: { song: song('f'), at: AT, last: { ...song('l'), at: AT + 1 } },
+    obsession: { song: song('o'), day: AT, count: 7 },
+    newFaces: { count: 12, stuck: { name: 'Nova', seconds: 3600, sample: 'n' } },
+    album: { name: 'One', artist: 'Band', seconds: 4000, plays: 20, tracks: 6, sample: 'a', rest: [] },
+    months: { months: Array.from({ length: 12 }, (_, at) => ({ start: AT + at, seconds: at * 60 })), peak: 11, song: song('m'), going: null },
+    listener: { type: 'night', chips: [{ measure: 'night', share: 0.4 }], pictures: [{ sample: 'p', name: null }], times: null },
+  };
+
+  it('stand in the order Kayra laid out, each by what it follows', () => {
+    const cards = buildReport(input({ more }));
+    const named = cards.map((card) => (card.kind === 'ranking' ? card.of : card.kind));
+    assert.deepEqual(named, [
+      'opening', 'first', 'tracks', 'obsession', 'artists', 'newFaces', 'album', 'genres', 'clock', 'months', 'numbers', 'listener', 'closing',
+    ]);
+  });
+
+  it('are left out where turned off, or where they have nothing to say', () => {
+    const cards = buildReport(input({ more: { ...more, album: null }, cardsOn: { obsession: false, listener: false } }));
+    const kinds = cards.map((card) => card.kind);
+    assert.ok(!kinds.includes('obsession'));
+    assert.ok(!kinds.includes('listener'));
+    assert.ok(!kinds.includes('album'));
+    assert.ok(kinds.includes('first'));
+  });
+
+  it('name the period in their headings, and take a heading written over them', () => {
+    const year = buildReport(input({ more }));
+    const first = year.find((card) => card.kind === 'first');
+    assert.ok(first && first.kind === 'first');
+    assert.equal(first.heading, 'Your year began with');
+    const week = buildReport(input({ more, period: 'week', headings: { album: 'Mine' } }));
+    const album = week.find((card) => card.kind === 'album');
+    assert.ok(album && album.kind === 'album');
+    assert.equal(album.heading, 'Mine');
+    const tr = buildReport(input({ more, period: 'week' }), stringsFor('tr')).find((card) => card.kind === 'first');
+    assert.ok(tr && tr.kind === 'first');
+    assert.equal(tr.heading, 'Haftan bununla başladı');
+  });
+});
+
+describe('the recap as a story', () => {
+  it('is a story\'s shape, and its picture a story\'s size', () => {
+    assert.equal(STORY_SHAPE, STORY_PIXELS.height / STORY_PIXELS.width);
+  });
+
+  it('has as many rows of covers as leave them nearest square', () => {
+    assert.equal(wallRows(STORY_SHAPE), 5);
+    assert.equal(wallRows(2340 / 1080), 7);
+  });
+});
+
+describe('the wall of covers', () => {
+  const albums: Record<string, string | null> = { a: 'one', b: 'one', c: 'two', d: null, e: null, f: 'three' };
+
+  it('takes one track to an album, in the order given', () => {
+    assert.deepEqual(wallOf(['a', 'b', 'c', 'd', 'e', 'f'], (id) => albums[id] ?? null, 10), ['a', 'c', 'd', 'e', 'f']);
+  });
+
+  it('stops at as many as it was asked for', () => {
+    assert.deepEqual(wallOf(['a', 'b', 'c', 'd', 'e', 'f'], (id) => albums[id] ?? null, 2), ['a', 'c']);
+  });
+});
+
+describe('a chart of tracks under the names they go by now', () => {
+  const entry = (key: string, label: string, detail: string | null): TopEntry => ({ key, label, detail, playCount: 1, totalSeconds: 60 });
+  const library: Record<string, { title: string; artist: string | null }> = {
+    '237079': { title: 'BLOODY STREAM', artist: 'Coda, Saori Kodama' },
+  };
+  const now = (id: string) => library[id] ?? null;
+
+  it('takes the library\'s name for a track still in it', () => {
+    const [named] = namedNow([entry('237079', 'Coda - Bloody Stream', 'Coda')], now);
+    assert.equal(named!.label, 'BLOODY STREAM');
+    assert.equal(named!.detail, 'Coda, Saori Kodama');
+  });
+
+  it('keeps the name it was played under for one that is gone, less the artist in front', () => {
+    const [named] = namedNow([entry('absent:1cdd317a', 'Coda - Bloody Stream', 'Coda')], now);
+    assert.equal(named!.label, 'Bloody Stream');
+    assert.equal(named!.detail, 'Coda');
+  });
+
+  it('leaves a dash that is part of the title', () => {
+    const [named] = namedNow([entry('absent:2', 'Bloody Stream - Live', 'Coda')], now);
+    assert.equal(named!.label, 'Bloody Stream - Live');
   });
 });

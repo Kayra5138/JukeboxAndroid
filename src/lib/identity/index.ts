@@ -1,5 +1,6 @@
 import JukeboxAudio from '../../../modules/jukebox-audio/index.ts';
 import { db } from '../db/index.ts';
+import { playsMoved } from '../db/playsMoved.ts';
 import { refreshTapePlaces } from '../tapes/places.ts';
 import type { Cell } from '../backup/format.ts';
 import type { BackupDb } from '../backup/store.ts';
@@ -145,6 +146,7 @@ export function mergeSongs(from: string, to: string, follow = true): void {
     dropPairs(database, [{ from, to }]);
     readdress(database, [{ from, to }], stays);
   });
+  playsMoved();
   memory.files = null;
   memory.pairs = null;
   if (follow) followAll([{ from, to }]);

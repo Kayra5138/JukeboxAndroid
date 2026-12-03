@@ -9,13 +9,15 @@ import { switchSetting } from './switchSetting';
 /*
   The bar of what is playing, at the foot of the screens or down their side,
   as Settings → Mini player has it. Every choice starts as the bar was before
-  there were any, so that nobody finds it changed by an update.
+  there were any, so that nobody finds it changed by an update, but for the
+  line of how far into the song it is and the round cover, which are how the
+  app comes since 2 Dec (Kayra).
 */
 
 /** How far into the song it is, if at all: a line along its edge, or the bar filling behind what is on it. */
 export const MINI_PROGRESS = ['none', 'line', 'fill'] as const;
 export type MiniProgress = (typeof MINI_PROGRESS)[number];
-export const miniProgress = choiceSetting<MiniProgress>(SETTINGS.miniProgress, MINI_PROGRESS, 'none');
+export const miniProgress = choiceSetting<MiniProgress>(SETTINGS.miniProgress, MINI_PROGRESS, 'line');
 
 /** The buttons it can have, in the order they are offered in. */
 export const MINI_BUTTONS = ['previous', 'playPause', 'next', 'back', 'forward', 'heart', 'shuffle', 'repeat'] as const;
@@ -93,7 +95,7 @@ export const miniHold = choiceSetting<MiniHold>(SETTINGS.miniHold, MINI_HOLDS, '
 /** The shape of the cover on it: as it is, round, or a record that turns while it plays. */
 export const MINI_COVERS = ['square', 'round', 'record'] as const;
 export type MiniCover = (typeof MINI_COVERS)[number];
-export const miniCover = choiceSetting<MiniCover>(SETTINGS.miniCover, MINI_COVERS, 'square');
+export const miniCover = choiceSetting<MiniCover>(SETTINGS.miniCover, MINI_COVERS, 'round');
 
 /** Standing clear of the edges with its corners rounded, rather than across the foot from side to side, where the bars are set apart: read through `useFloats` (`ui/floatingBars.ts`). */
 export const miniFloating = switchSetting(SETTINGS.miniFloating, true);

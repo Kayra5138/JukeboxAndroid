@@ -38,9 +38,9 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Feito por outros e incluído no app, com a origem. Uma linha abre a página.',
-    uses: { aero: 'Fundo do Aero', sundown: 'Fundo do Sundown', dorfic: 'Fundo do DORFic', frost: 'Fundo do Vidro fosco', night: 'Fundo do Vidro noturno' },
+    uses: { aero: 'Fundo do Aero', sundown: 'Fundo do Sundown', dorfic: 'Fundo do DORFic', frost: 'Fundo do Vidro fosco', night: 'Fundo do Vidro noturno', recapType: 'Fonte da retrospectiva' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
-    licences: { CC0: 'CC0', permission: 'Com permissão' },
+    licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'Com permissão' },
     edited: 'editado aqui',
   },
   categories: {
@@ -65,6 +65,8 @@ export const settings: Strings['settings'] = {
     note: 'O idioma do app. Ele não segue o do celular.',
   },
   theme: {
+    /** The card a theme of glass is first chosen under while the decoration is held still, under the setting's name. */
+    stillGlass: 'Está ativado, então o vidro deste tema é desenhado sem desfoque, sob uma película mais densa que mantém o texto fácil de ler. Pode ser desativado em Ajustes › Movimento e vibração.',
     title: 'Tema',
     open: 'Cores, vidro ou um tema seu.',
     note: 'O tema Sistema segue o modo claro ou escuro do celular.',
@@ -97,6 +99,7 @@ export const settings: Strings['settings'] = {
     },
     /** The pencil on the Custom theme's tile, to a screen reader. */
     edit: 'Editar o tema personalizado',
+    plainGlass: { title: 'Fundo de vidro simples', note: 'Os temas de vidro mostram um degradê suave nas suas cores em vez de uma foto ou do céu da capa.' },
     /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'Um tema diferente a cada vez',
@@ -229,6 +232,8 @@ export const settings: Strings['settings'] = {
     title: 'Parar as animações decorativas',
     note:
       'Para um celular que perde quadros. Páginas e janelas abrem sem animação, as capas não surgem com esmaecimento, o disco e as visualizações ficam parados, e o vidro é desenhado sem desfoque.',
+    /** Under the switch: what it does to a theme of glass (`Frost`). */
+    glassNote: 'Em um tema de vidro, as barras e os painéis ficam sem desfoque, então o vidro deles fica mais denso para o texto continuar fácil de ler.',
   },
   scriptNames: { title: 'Nomes em outras escritas', latin: 'Letras latinas', original: 'Original', note: 'Quando uma busca encontrou o nome de uma música em letras latinas e na sua própria escrita (japonês, chinês, coreano), qual a biblioteca mostra. Músicas buscadas antes se completam quando buscadas de novo.' },
   haptics: {
@@ -243,7 +248,7 @@ export const settings: Strings['settings'] = {
       custom: "Escolha abaixo quais momentos vibram.",
     },
     strength: "Intensidade",
-    strengthNote: "Sentida ao soltar. 100% é o recomendado; acima disso os mesmos toques ficam mais fortes e, acima de 200%, o motor vibra o mais forte que pode. Celulares cujo motor não pode ser ajustado mantêm até lá a própria intensidade.",
+    strengthNote: "Sentida ao soltar. 100% é o recomendado; acima disso os mesmos toques ficam mais fortes, até o mais forte em 200%. Celulares cujo motor não pode ser ajustado mantêm a própria intensidade.",
     /** Beside the strength where it is the one the app comes with and suggests. */
     recommended: "recomendado",
     groupsHeading: "O que vibra",
@@ -353,6 +358,9 @@ export const settings: Strings['settings'] = {
     /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
     floatingBars: 'Barras flutuantes',
     floatingBarsNote: 'A barra superior, a barra de abas e o miniplayer ficam afastados das bordas em painéis de vidro, em vez de ocupar toda a largura.',
+    /** The bar along the top of every tab going out of the way as a list is scrolled down (`ui/topHide.ts`). */
+    autoHide: 'Ocultar a barra superior ao rolar',
+    autoHideNote: 'Sai do caminho quando uma lista é rolada para baixo e volta no primeiro movimento para cima.',
     floatingApart: 'Cada barra separadamente',
     floatingApartNote: 'Um botão para a barra superior, a barra de abas e o miniplayer, e como se juntam. Na horizontal, flutuam todas juntas: se uma flutua, todas flutuam.',
     floating: 'Barra de abas flutuante',

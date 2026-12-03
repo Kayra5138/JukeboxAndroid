@@ -30,6 +30,7 @@ export { withAlpha } from './colour.ts';
 export { DEFAULT_SEEDS, type CustomSeeds } from './custom.ts';
 export { outlined, outlinedClip, outlinedControl, outlineWidth, ringed } from './edges.ts';
 export { backdropOf, controlGo, effectsOf, laid, page, scene } from './effects.ts';
+import { withPlainSky } from './plainSky.ts';
 import { withRoundness, withSquareCovers } from './rounded.ts';
 export { THEMES, type ThemeChoice, type ThemeId } from './registry.ts';
 export type { Palette, Theme, ThemeGroup } from './tokens.ts';
@@ -102,12 +103,18 @@ export function loadTheme(): void {
   try {
     const stored = readSetting(SETTINGS.roundness);
     if (stored && (ROUNDNESS as readonly string[]).includes(stored)) roundness.set(stored as Roundness);
-    // The covers' own, or where there is none yet the corners', so that nothing changes until it is set.
+    // The covers' own; where there is none yet, the corners' if they were chosen, so that nothing changes until it is set.
     const covers = readSetting(SETTINGS.coverRoundness);
-    coverRoundness.set(covers && (ROUNDNESS as readonly string[]).includes(covers) ? (covers as Roundness) : roundness.get());
+    if (covers && (ROUNDNESS as readonly string[]).includes(covers)) coverRoundness.set(covers as Roundness);
+    else if (stored) coverRoundness.set(roundness.get());
     tellWidget(coverRoundness.get());
   } catch {
     // The corners as they were before there was a choice.
+  }
+  try {
+    plainGlass.set(readSetting(SETTINGS.plainGlass) === 'true');
+  } catch {
+    // The pages of glass as they are drawn.
   }
   // Here and not later, so that an app set to the wallpaper's colours opens in them.
   readSystemPalette();
@@ -118,7 +125,8 @@ export function loadTheme(): void {
  * drawn into every theme as its corners (`Colours.radius`), so that the one
  * choice is every corner at once, as the theme is every colour.
  */
-const roundness = createStore<Roundness>('normal');
+// Rounder than the middle step as the app comes, the covers square (2 Dec, Kayra).
+const roundness = createStore<Roundness>('rounder');
 
 export function useRoundness(): Roundness {
   return useSyncExternalStore(roundness.subscribe, roundness.get);
@@ -134,7 +142,7 @@ export function chooseRoundness(level: Roundness): void {
  * apart from the cards and buttons round them (28 Nov, Kayra), drawn into
  * every theme as `Colours.radius.cover`.
  */
-const coverRoundness = createStore<Roundness>('normal');
+const coverRoundness = createStore<Roundness>('sharp');
 
 export function useCoverRoundness(): Roundness {
   return useSyncExternalStore(coverRoundness.subscribe, coverRoundness.get);
@@ -144,6 +152,27 @@ export function chooseCoverRoundness(level: Roundness): void {
   coverRoundness.set(level);
   writeSetting(SETTINGS.coverRoundness, level);
   tellWidget(level);
+}
+
+/**
+ * Whether the themes of glass whose page is a photograph or the cover's sky
+ * have a plain gradient for a page instead (1 Dec, Kayra), as they did
+ * before they had photographs: see `withPlainSky`. Off until it is turned on.
+ */
+const plainGlass = createStore(false);
+
+export function usePlainGlass(): boolean {
+  return useSyncExternalStore(plainGlass.subscribe, plainGlass.get);
+}
+
+export function choosePlainGlass(on: boolean): void {
+  plainGlass.set(on);
+  writeSetting(SETTINGS.plainGlass, on ? 'true' : 'false');
+}
+
+/** [theme] as it is drawn: its page plain where that is chosen, and its corners. */
+function drawnAs(theme: Theme, plainPage: boolean, level: Roundness, covers: Roundness): Theme {
+  return withRoundness(plainPage ? withPlainSky(theme) : theme, level, covers);
 }
 
 /** The home screen widget rounds its cover as the app does (28 Nov, Kayra); a build from before it could be told is not. */
@@ -356,8 +385,9 @@ const themeInUse = (() => {
   const listeners = new Set<() => void>();
   let stop: (() => void) | null = null;
   const work = () =>
-    withRoundness(
+    drawnAs(
       resolveTheme(previewed.get() ?? currentThemeChoice.get(), Appearance.getColorScheme(), themeSurroundings.get(), systemThemes.get()),
+      plainGlass.get(),
       roundness.get(),
       coverRoundness.get()
     );
@@ -375,6 +405,7 @@ const themeInUse = (() => {
       systemThemes.subscribe(again),
       roundness.subscribe(again),
       coverRoundness.subscribe(again),
+      plainGlass.subscribe(again),
     ];
     const scheme = Appearance.addChangeListener(again);
     return () => {
@@ -486,7 +517,7 @@ export function ThemeScope({
   statusBar?: boolean;
   children: ReactNode;
 }) {
-  const held = withRoundness(themeOf(theme), useRoundness(), useCoverRoundness());
+  const held = drawnAs(themeOf(theme), usePlainGlass(), useRoundness(), useCoverRoundness());
   return (
     <Scoped.Provider value={held}>
       {statusBar ? <StatusBar style={held.base === 'dark' ? 'light' : 'dark'} /> : null}

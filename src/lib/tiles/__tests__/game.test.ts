@@ -7,6 +7,8 @@ import {
   aliveForMs,
   holdWonAt,
   easedRows,
+  fromGrid,
+  musicEnds,
   holdWorth,
   ladderFrom,
   laneAt,
@@ -633,6 +635,31 @@ function song(bars: number, pattern: (bar: number, slot: number) => number, extr
 /** A tune that climbs through the bar, the same in every bar of the same parity. */
 const twice = (bar: number, slot: number) => (Math.floor(slot / SLOTS) + (bar % 4)) % LANES;
 
+describe('where the music ends', () => {
+  // A song at its usual level for six seconds, then the ring of its last chord
+  // dying away, then two seconds of nothing to the end of the file.
+  const ringing = (): Chart => ({
+    ...chartOf([]),
+    durationMs: 8_000,
+    levelMs: 500,
+    levels: [100, 90, 110, 100, 95, 100, 100, 100, 100, 100, 100, 60, 30, 12, 0, 0],
+  });
+
+  it('is where the ring falls a tenth under the usual level, not the end of the file', () => {
+    assert.equal(musicEnds(ringing()), 7_000);
+  });
+
+  it('is the end of the record on a chart with no curve', () => {
+    assert.equal(musicEnds(chartOf([])), 60_000);
+  });
+
+  it('lays no keys after it', () => {
+    const tiles = ladderFrom(ringing(), 0, 250);
+    assert.ok(tiles.length > 0);
+    assert.ok(tiles.every((tile) => tile.atMs < 7_000));
+  });
+});
+
 describe('song time and grid time', () => {
   it('is the same thing for a song with no lines', () => {
     assert.equal(toGrid(undefined, 250, 1234), 1234);
@@ -657,6 +684,14 @@ describe('song time and grid time', () => {
     const lines = [1000, 1400, 1900];
     assert.equal(toGrid(lines, 400, 600), -400);
     assert.equal(toGrid(lines, 400, 2400), 1200);
+  });
+
+  it('comes back the way it went', () => {
+    const lines = [1000, 1400, 1900, 2250];
+    for (const at of [600, 1000, 1234, 1900, 2100, 2600]) {
+      assert.ok(Math.abs(fromGrid(lines, 400, toGrid(lines, 400, at)) - at) < 1e-9);
+    }
+    assert.equal(fromGrid(undefined, 400, 1234), 1234);
   });
 
   it('never goes backwards', () => {

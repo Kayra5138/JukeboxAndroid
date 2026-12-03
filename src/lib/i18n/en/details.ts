@@ -283,7 +283,6 @@ export const details = {
       },
       addToList: { label: 'Add to a list', hint: 'Puts them in one of your lists' },
       share: { label: 'Share', hint: 'Sends the files to another app: a chat, a mail, a phone nearby' },
-      shareFile: { label: 'Share as a file', hint: 'Sent as the file itself: a chat keeps it as a document' },
       reset: {
         label: 'Reset',
         hint: 'Forgets what lookups found for them. Your own edits stay.',

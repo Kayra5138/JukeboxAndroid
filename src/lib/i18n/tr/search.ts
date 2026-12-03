@@ -117,10 +117,7 @@ export const search: Strings['search'] = {
     videos: 'YouTube’da ara ya da bir video bağlantısı yapıştır',
     playlist: 'Oynatma listesi adı ya da YouTube bağlantısı',
   },
-  placeholder: {
-    videos: 'Şarkı, sanatçı ya da YouTube bağlantısı',
-    playlist: 'Oynatma listesi adı ya da YouTube bağlantısı',
-  },
+  searchShort: { videos: 'YouTube’da ara', playlist: 'Oynatma listesi ara' },
 
   formats: { mp3: 'MP3', original: 'Özgün ses' },
   formatHint: {

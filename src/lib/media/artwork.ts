@@ -4,7 +4,8 @@ import { artworkRevision, coverFound, subscribeArtwork } from './artworkEvents';
 
 import JukeboxAudio from '../../../modules/jukebox-audio/index.ts';
 import { isEmbeddedPicture, isStoredCover } from '../metadata/covers';
-import { standInFor, standInNow } from './standIns';
+import { standInFor, standInForSong, standInNow } from './standIns';
+import { coverByName } from './coverByName';
 import type { Track } from '../types.ts';
 
 /**
@@ -191,6 +192,17 @@ export async function artworkFor(trackId: string): Promise<string | null> {
   // None at all: the paper sleeve, where the track is one a cover was drawn for.
   const track = tracksSeen.get(trackId);
   return track ? standInFor(track) : null;
+}
+
+/**
+ * [artworkFor] as far as it is known now, by id alone, without asking the
+ * file: for what draws many covers at once and should not wait on the slowest
+ * of them for the rest (the recap).
+ */
+export function artworkNowFor(trackId: string): string | null {
+  const held = catalogued(trackId);
+  if (held?.startsWith('file://')) return held;
+  return found.get(trackId) ?? null;
 }
 
 /** A track's cover as far as it is known now, without asking: what [useTrackArtwork] draws first. */
@@ -496,4 +508,31 @@ export function knownSleeve(tracks: readonly Track[] | null): string | null {
   if (!tracks || tracks.length === 0) return null;
   const key = sleeveKey(tracks);
   return storedSleeve(tracks) ?? sleeves.get(key) ?? (bareSleeves.has(key) ? standInNow(tracks[0]) : null);
+}
+
+/**
+ * A cover for a song that was listened to, whatever has become of its file:
+ * never nothing where anything at all is known of it (2 Dec, Kayra: "no song
+ * is ever to be shown without a cover").
+ *
+ * Its own cover first. A song in the library with none has its paper sleeve.
+ * A song whose file has gone has the cover of the song in the library it is
+ * likely to be ([twin], by `songKey`), which is how it will look once the two
+ * are joined on Same songs; failing that, the sleeve its name and artist make.
+ * [song] is what its history calls it, and [here] the library's track of that
+ * id, where there is one.
+ */
+export async function coverOfHeard(
+  id: string,
+  song: { title: string; artist: string | null } | null,
+  here: Track | undefined,
+  twin: Track | undefined
+): Promise<string | null> {
+  const own = artworkNowFor(id) ?? (await artworkFor(id));
+  if (own) return own;
+  if (here) return standInFor(here);
+  if (twin) return artworkNowFor(twin.id) ?? (await artworkFor(twin.id)) ?? standInFor(twin);
+  if (!song) return null;
+  // Its own cover found by its name, before a sleeve made from it (3 Dec, Kayra).
+  return (await coverByName(song.title, song.artist)) ?? standInForSong(song.title, song.artist);
 }

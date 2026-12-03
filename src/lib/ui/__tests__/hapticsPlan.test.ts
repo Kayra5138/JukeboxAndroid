@@ -39,9 +39,10 @@ test('a stored setting is read back, and anything wrong in it is as the app come
   assert.equal(read.mode, 'custom');
   assert.equal(read.groups.fun, false);
   assert.equal(read.groups.holds, true);
-  // As strong as a motor goes, and no stronger: three times the recommended.
+  // As strong as a press goes, and no stronger: twice the recommended, and one kept past it from before comes back to it.
   assert.equal(read.strength, STRONGEST);
-  assert.equal(hapticsFrom(JSON.stringify({ strength: 2.5 })).strength, 2.5);
+  assert.equal(hapticsFrom(JSON.stringify({ strength: 1.5 })).strength, 1.5);
+  assert.equal(hapticsFrom(JSON.stringify({ strength: 2.5 })).strength, 2);
   assert.equal(hapticsFrom(JSON.stringify({ mode: 'loud' })).mode, 'balanced');
   // A setting stored before there were menus to feel keeps what it had, and has them off.
   assert.equal(hapticsFrom(JSON.stringify({ mode: 'custom', groups: { holds: true } })).groups.menus, false);

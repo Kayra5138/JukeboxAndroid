@@ -76,6 +76,7 @@ import { ChaptersSheet } from './tapes/ChaptersSheet';
 import { seriesOf } from '../lib/podcasts/series';
 import { MarksSheet } from './tapes/MarksSheet';
 import { TextPrompt } from './TextPrompt';
+import { playerInk } from './playerInk';
 import { durationLabel } from '../lib/youtube/types';
 import { readSetting, SETTINGS } from '../lib/db/index';
 import { useCoverMotion, useSongLook, useTapeLook } from '../lib/ui/coverLook';
@@ -664,8 +665,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
     const timer = setTimeout(() => setAdded(null), ADDED_FOR_MS);
     return () => clearTimeout(timer);
   }, [added]);
-  const ON = c.text;
-  const OFF = c.textDisabled;
+  const { on: ON, idle: OFF } = playerInk(c);
   const { current, currentIndex, queue, isPlaying, playWhenReady, repeat, error, autoFrom } =
     usePlayerState();
   const {

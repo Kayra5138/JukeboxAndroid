@@ -114,6 +114,20 @@
       per request instead is not open to us: browse lists carry plain uris and
       there is no intent to attach a grant to.
     -->
+    <!--
+      Songs sent as documents rather than as sounds: copies of them, handed
+      only to the app chosen in the share sheet, as files of no particular
+      kind (see SharedFileProvider).
+    -->
+    <provider
+      android:name=".SharedFileProvider"
+      android:authorities="${applicationId}.shared"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/jukebox_shared_paths" />
+    </provider>
     <provider
       android:name=".auto.CoverProvider"
       android:authorities="${applicationId}.covers"

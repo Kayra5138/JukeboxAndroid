@@ -118,10 +118,7 @@ export const search: Strings['search'] = {
     videos: 'Поиск на YouTube или ссылка на видео',
     playlist: 'Название плейлиста или ссылка на YouTube',
   },
-  placeholder: {
-    videos: 'Песня, исполнитель или ссылка',
-    playlist: 'Название плейлиста или ссылка',
-  },
+  searchShort: { videos: 'Поиск на YouTube', playlist: 'Поиск плейлистов' },
 
   formats: { mp3: 'MP3', original: 'Исходный звук' },
   formatHint: {

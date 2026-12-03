@@ -2,6 +2,7 @@ import { use, useCallback, useEffect, useImperativeHandle, useRef, useState, typ
 import { controlFace, InControlBar, usePaneFace } from './ControlBar';
 import { useFocusEffect } from 'expo-router';
 import { Keyboard, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Aside } from './Aside';
 import { Button } from './Button';
 import { TextField } from './FormScroll';
 import { Pressable } from './Pressable';
@@ -9,7 +10,8 @@ import { Pressable } from './Pressable';
 import { useT } from '../lib/i18n/index';
 import { hintKey, laid, makeStyles, outlined, useColours, usePressed } from '../lib/theme/index';
 import { ControlLens, useControlHalo } from './Frosted';
-import { CONTROL, LEADING, SPACE, TOUCH, TYPE } from '../lib/theme/measures';
+import { CONTROL, ICON, LEADING, SPACE, TOUCH, TYPE } from '../lib/theme/measures';
+import { SearchIcon } from './Icons';
 
 /** What a screen can do to its search box. */
 export type SearchBox = { focus: () => void };
@@ -19,6 +21,12 @@ export type SearchBox = { focus: () => void };
  *
  * The cross only appears once there is something to clear, so the field is
  * plain while it is empty and the button never sits there doing nothing.
+ *
+ * On a bar of controls (the tabs' own: the library, the lists, Search,
+ * Settings), a magnifying glass before its hint, and the hint short, saying
+ * where it looks (2 Dec, Kayra): what it matches, in a box that narrow, was
+ * mostly cut, and is what [accessibilityLabel] reads out. In a form the hint
+ * says what to type, in full.
  */
 export function SearchField({
   value,
@@ -52,13 +60,18 @@ export function SearchField({
    * A search asked for rather than run as it is typed (a show, a book, a
    * video): its button beside the box, the app's own (`Button`), there to be
    * pressed once there is something to look for, and the keyboard's search
-   * key doing the same.
+   * key doing the same. [whileTyping], only while the box is typed in: it
+   * comes in beside it as the box is tapped and stands aside again as it is
+   * let go of (`Aside`), the keyboard's key the way to search meanwhile
+   * (the downloads, 1 Dec, Kayra).
    */
-  go?: { label: string; onPress: () => void; busy?: boolean };
+  go?: { label: string; onPress: () => void; busy?: boolean; whileTyping?: boolean };
   /** For a screen to put the cursor in it: its tab pressed again at the top (`ui/tabReselect.ts`). */
   ref?: Ref<SearchBox>;
 }) {
   const input = useRef<TextInput>(null);
+  // Whether the box is being typed in, for a button shown only meanwhile.
+  const [typing, setTyping] = useState(false);
   useImperativeHandle(ref, () => ({ focus: () => input.current?.focus() }), []);
   const t = useT();
   const c = useColours();
@@ -78,6 +91,8 @@ export function SearchField({
     while the screen is away, and moved on when the screen comes back, where
     the new field has a real width to be laid out in.
   */
+  // On the bar over a list, as tall as all on it; beside its button, as tall as that.
+  const inBar = use(InControlBar);
   const wanted = hintKey(c, placeholder);
   const [made, setMade] = useState(wanted);
   const [inFront, setInFront] = useState(true);
@@ -104,8 +119,6 @@ export function SearchField({
     return () => hidden.remove();
   }, []);
 
-  // On the bar over a list, as tall as all on it; beside its button, as tall as that.
-  const inBar = use(InControlBar);
   // What is typed glowing on the page's colour where it is a lens: see `lensHalo`.
   const halo = useControlHalo();
   // On the top bar's pane, a light fill and no glass of its own (`OnPane`).
@@ -114,6 +127,12 @@ export function SearchField({
   const box = (
     <View style={[styles.field, inBar && styles.onBar, inBar && pane?.face, tall != null && { height: tall }, go ? styles.besideGo : style]}>
       {inBar && !pane ? <ControlLens radius={StyleSheet.flatten(styles.onBar).borderRadius as number} /> : null}
+      {inBar ? (
+        // The box's own, pressed as the box is.
+        <Pressable accessible={false} style={styles.glass} onPress={() => input.current?.focus()}>
+          <SearchIcon size={ICON} color={c.textFaint} />
+        </Pressable>
+      ) : null}
       {/*
         A form's field, which brings itself out from under the keyboard inside
         a form that scrolls (the details screen's lyrics) and is an ordinary
@@ -122,11 +141,17 @@ export function SearchField({
       <TextField
         key={made}
         ref={input}
-        style={[styles.input, tall != null && styles.inputFitted, halo]}
+        style={[styles.input, tall != null && styles.inputFitted, inBar && styles.afterGlass, halo]}
         value={value}
         onChangeText={onChangeText}
-        onFocus={onFocus}
-        onBlur={onBlur}
+        onFocus={() => {
+          setTyping(true);
+          onFocus?.();
+        }}
+        onBlur={() => {
+          setTyping(false);
+          onBlur?.();
+        }}
         onSubmitEditing={onSubmitEditing ?? (go && value.trim() ? go.onPress : undefined)}
         maxLength={maxLength}
         placeholder={placeholder}
@@ -163,21 +188,31 @@ export function SearchField({
     </View>
   );
   if (!go) return box;
+  /*
+    Grey until there is something to look for, and not a faded fill: a
+    see-through slab of the strongest colour was still the brightest thing
+    on the screen, for a button that could not be pressed yet.
+  */
+  const button = (
+    <Button
+      label={go.label}
+      kind={value.trim() ? 'primary' : 'secondary'}
+      busy={go.busy}
+      disabled={!value.trim() || go.busy}
+      onPress={go.onPress}
+    />
+  );
   return (
-    <View style={[styles.withGo, style]}>
+    <View style={[styles.withGo, go.whileTyping && styles.goAside, style]}>
       {box}
-      {/*
-        Grey until there is something to look for, and not a faded fill: a
-        see-through slab of the strongest colour was still the brightest thing
-        on the screen, for a button that could not be pressed yet.
-      */}
-      <Button
-        label={go.label}
-        kind={value.trim() ? 'primary' : 'secondary'}
-        busy={go.busy}
-        disabled={!value.trim() || go.busy}
-        onPress={go.onPress}
-      />
+      {go.whileTyping ? (
+        // Its words heavier once there is something to look for (`primary`): measured again for them, or "Search" was cut to "S…" (3 Dec, Kayra).
+        <Aside away={!typing} of={`${go.label}/${value.trim() ? 'primary' : 'secondary'}`} room={SPACE.s}>
+          {button}
+        </Aside>
+      ) : (
+        button
+      )}
     </View>
   );
 }
@@ -202,10 +237,14 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   // Cut to its corner, for the lens it is on a bar that floats (`ControlLens`).
   onBar: { ...controlFace(c), overflow: 'hidden' },
   withGo: { flexDirection: 'row', gap: SPACE.s },
+  // The room beside a button that stands aside is its own, which goes with it.
+  goAside: { gap: 0 },
   besideGo: { flex: 1, minWidth: 0 },
   // In a box of a given height, the words in the middle of it rather than room round them.
   inputFitted: { paddingVertical: 0, alignSelf: 'stretch' },
   clear: { padding: SPACE.xs },
+  glass: { paddingLeft: SPACE.m, alignSelf: 'stretch', justifyContent: 'center' },
+  afterGlass: { paddingLeft: SPACE.s },
   clearCircle: {
     width: 20,
     height: 20,

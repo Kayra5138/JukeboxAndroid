@@ -120,10 +120,14 @@ object Parametric {
   )
 
   fun curve(): Curve {
+    // Flat while the record is played plain (`PlainPlay`), walked to and back from as any change of curve is.
+    if (expo.modules.jukeboxaudio.PlainPlay.on) return PLAIN
     val now = current
     if (!voice) return now
     return Curve(enabled = true, bands = (if (now.enabled) now.bands else emptyList()) + VOICE, preampDb = if (now.enabled) now.preampDb else null)
   }
+
+  private val PLAIN = Curve()
 
   /** Puts [curve] in force for every player, from their next buffer on. */
   fun publish(curve: Curve) {

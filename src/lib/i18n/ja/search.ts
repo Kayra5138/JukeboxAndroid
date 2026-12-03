@@ -116,10 +116,7 @@ export const search: Strings['search'] = {
     videos: 'YouTubeを検索、または動画のリンクを貼り付け',
     playlist: 'プレイリスト名またはYouTubeのリンク',
   },
-  placeholder: {
-    videos: '曲名、アーティスト、YouTubeのリンク',
-    playlist: 'プレイリスト名またはYouTubeのリンク',
-  },
+  searchShort: { videos: 'YouTubeで検索', playlist: 'プレイリストを検索' },
 
   formats: { mp3: 'MP3', original: '元の音声' },
   formatHint: {

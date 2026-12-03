@@ -10,7 +10,7 @@ import { asZoom } from '../components/looks/shared';
 import { readSetting, SETTINGS, writeSetting } from '../lib/db/index';
 import { useBack } from '../lib/ui/back';
 import { Pressable } from '../components/Pressable';
-import { LabelButton } from '../components/LabelButton';
+import { LabelButton, VALUE_SIGN } from '../components/LabelButton';
 import { ControlIcon, ControlRow } from '../components/ControlBar';
 import { TopBar, useTopBar } from '../components/TopBar';
 import { Segmented } from '../components/Segmented';
@@ -81,11 +81,14 @@ import {
   SmartIcon,
   SparkleIcon,
   TagIcon,
+  OrderIcon,
+  SortIcon,
+  type OrderSign,
 } from '../components/Icons';
 import { readSmartStats, smartListTracks } from '../lib/lists/smartLive';
 import { usePlayerActions } from '../lib/player/PlayerProvider';
 import { haptic } from '../lib/ui/haptics';
-import { nextListOrder, orderLists } from '../lib/lists/order';
+import { nextListOrder, orderLists, type ListOrder } from '../lib/lists/order';
 import { listsOrder } from '../lib/lists/orderSetting';
 import { Behind } from '../lib/theme/Veil';
 import { useLandscape } from '../lib/ui/layout';
@@ -93,6 +96,16 @@ import { useTabOpen } from '../lib/ui/tabOpen';
 import type { Track } from '../lib/types';
 import type { EnrichedTrack } from '../lib/media/merge';
 import { useTopOnReselect } from '../lib/ui/tabReselect';
+
+/** The sign of each order of the lists on its button (2 Dec, Kayra: signs, not words); read out in words. */
+const ORDER_SIGNS: Record<ListOrder, OrderSign> = {
+  played: 'played',
+  name: 'name',
+  made: 'new',
+  songs: 'count',
+  length: 'length',
+  manual: 'manual',
+};
 
 /** Enough tags to pick from without the sheet becoming the tag screen. */
 const TAG_CHOICES = 40;
@@ -625,14 +638,13 @@ export default function PlaylistsScreen() {
             />
           </View>
           <LabelButton
-            label={t.lists.screen.newShort}
             spoken={t.lists.screen.new.heading}
             onPress={() => {
               // A button on the bar, felt as the others there are (28 Nov).
               haptic('choices', 'tick');
               setNewOpen(true);
             }}>
-            <PlusIcon size={ICON_SMALL} color={c.text} />
+            <PlusIcon size={ICON} color={c.text} />
           </LabelButton>
         </ControlRow>
         <ControlRow>
@@ -645,7 +657,7 @@ export default function PlaylistsScreen() {
             />
           </View>
           <LabelButton
-            label={t.library.screen.sort}
+            mark={(size, ink) => <SortIcon size={size} color={ink} />}
             spoken={t.lists.screen.order.spoken[order]}
             hint={t.lists.screen.order.hint}
             disabled={view !== 'lists'}
@@ -653,7 +665,7 @@ export default function PlaylistsScreen() {
               haptic('choices', 'tick');
               listsOrder.set(nextListOrder(order));
             }}>
-            {t.lists.screen.order.short[order]}
+            <OrderIcon by={ORDER_SIGNS[order]} size={VALUE_SIGN} color={c.text} />
           </LabelButton>
           <ControlIcon
             icon={(size, ink) => <SelectIcon size={size} color={ink} />}

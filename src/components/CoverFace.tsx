@@ -183,7 +183,8 @@ function useSongTurn(trackId: string, live: boolean, turning: boolean, speed: nu
   const still = motionReduced();
   // Held still, the record does not turn with the song, and has no need to know where it is.
   const { positionSec } = usePlayerPosition(live && !still);
-  const [turn] = useState(() => new Animated.Value(turnsAt(positionSec)));
+  // Held still, upright: not at the angle the song has it, which was a record turned askew and left so (30 Nov, Kayra).
+  const [turn] = useState(() => new Animated.Value(still ? 0 : turnsAt(positionSec)));
   const held = useRef({ pos: positionSec, at: 0, turn: turnsAt(positionSec), running: false, rate: speed, track: trackId, live });
   // Which handing-over is the latest, so that one overtaken does not go on.
   const latest = useRef(0);
@@ -206,6 +207,13 @@ function useSongTurn(trackId: string, live: boolean, turning: boolean, speed: nu
     },
     [turn]
   );
+  useEffect(() => {
+    if (!still) return;
+    // Held still from now: whatever it was doing stopped, and the record set upright.
+    latest.current += 1;
+    turn.stopAnimation();
+    turn.setValue(0);
+  }, [still, turn]);
   useEffect(() => {
     if (still) return;
     return scrubbing.subscribe(() => {

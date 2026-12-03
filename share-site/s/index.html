@@ -1,0 +1,68 @@
+<!doctype html>
+<!--
+  Where a song's link from Jukebox lands when the phone did not hand it to the
+  app (src/lib/share/song.ts). With Jukebox installed, Android opens the app
+  before this page is ever asked for; a browser that opened it anyway, or an
+  app's own browser, is asked to open Jukebox with the song, and with no
+  Jukebox goes on to its releases. What the song is stays after the #, which
+  is never sent to this site: it is read here, in the page, and nowhere else.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>A song in Jukebox</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1b1b1f; --muted: #5d5d66; --ground: #f6f5f2; --accent: #c2410c; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f1f0ec; --muted: #a3a3ab; --ground: #141417; --accent: #fb923c; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--ground); color: var(--ink);
+         font: 16px/1.4 system-ui, sans-serif; }
+  main { padding: 24px 16px; max-width: 420px; text-align: center; }
+  h1 { font-size: 24px; margin: 0 0 4px; overflow-wrap: anywhere; }
+  p { margin: 0 0 24px; color: var(--muted); overflow-wrap: anywhere; }
+  a { display: block; margin: 12px 0; padding: 12px 16px; border-radius: 14px; text-decoration: none; font-weight: 600; }
+  #open { background: var(--accent); color: #fff; }
+  #get { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">A song</h1>
+  <p id="artist">shared from Jukebox</p>
+  <a id="open" href="#">Open in Jukebox</a>
+  <a id="get" href="https://github.com/Kayra5138/JukeboxAndroid/releases/latest">Get Jukebox</a>
+</main>
+<script>
+  (function () {
+    var RELEASES = 'https://github.com/Kayra5138/JukeboxAndroid/releases/latest';
+    var code = location.hash.slice(1);
+    // The same reading as the app's, as far as showing the song wants: anything else and the page says only that it is a song.
+    try {
+      var version = code.split('.')[0];
+      var body = code.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      var bytes = Uint8Array.from(atob(body), function (c) { return c.charCodeAt(0); });
+      var text = new TextDecoder().decode(bytes);
+      // The second kind is the parts one after another, apart by the unit separator; the first a little table.
+      var parts = version === '2' ? text.split('\u001f') : (function (o) { return [o.t, o.a]; })(JSON.parse(text));
+      var title = parts[0], artist = parts[1];
+      if (typeof title === 'string' && title) {
+        document.getElementById('title').textContent = title.slice(0, 200);
+        document.title = title.slice(0, 200) + ' · Jukebox';
+      }
+      if (typeof artist === 'string' && artist) document.getElementById('artist').textContent = artist.slice(0, 200);
+    } catch (e) {}
+    // Jukebox's own address for the song's page, with its releases where the phone has no Jukebox.
+    var open = 'intent://shared?song=' + encodeURIComponent(code) +
+      '#Intent;scheme=jukebox;package=Kayra5138.Jukebox;S.browser_fallback_url=' + encodeURIComponent(RELEASES) + ';end';
+    if (!/Android/i.test(navigator.userAgent)) {
+      // Jukebox is an Android app: anywhere else there is only where to get it.
+      document.getElementById('open').style.display = 'none';
+      return;
+    }
+    document.getElementById('open').href = open;
+    location.replace(open);
+  })();
+</script>
+</body>
+</html>

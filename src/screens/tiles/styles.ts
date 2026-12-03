@@ -215,4 +215,22 @@ export const styles = StyleSheet.create({
   go: { borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
   goOff: { opacity: 0.5 },
   goLabel: { color: '#fff', fontSize: 17, fontWeight: '700' },
+
+  /*
+    The line being sung, across the middle of the board a little above it:
+    no ground, only a dark glow round the letters, so that the keys behind
+    are seen whole. Up to three lines of it, its middle held where it is
+    however many it fills.
+  */
+  lyrics: { position: 'absolute', left: 0, right: 0, top: '30%', height: 3 * 34, paddingHorizontal: 20, justifyContent: 'center' },
+  lyricSung: {
+    color: TEXT,
+    fontSize: 26,
+    lineHeight: 34,
+    fontWeight: '700',
+    textAlign: 'center',
+    textShadowColor: 'rgba(0,0,0,0.9)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 12,
+  },
 });

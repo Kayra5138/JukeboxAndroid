@@ -1,6 +1,7 @@
 import { hash } from '../backup/apply.ts';
 import { looseSongKey } from '../discover/variants.ts';
 import { foldForMatch } from '../metadata/text.ts';
+import { youtubeHtmlListens, youtubeJsonListens } from './youtube.ts';
 
 /**
  * Bringing in what was listened to in other apps.
@@ -21,6 +22,9 @@ import { foldForMatch } from '../metadata/text.ts';
  *  - Apple's "Get a copy of your data": `Apple Music - Play History Daily
  *    Tracks.csv`, a day of each song a row (see {@link appleListens}).
  *  - ListenBrainz's export, a list of listens or a file of them a line each.
+ *  - YouTube Music's, in Google's copy of an account's data: the history of
+ *    what was watched, as a page or as JSON, and the table of the songs of
+ *    its library (`youtube.ts`).
  *
  * Each listen found becomes a row of the history like any heard here. This
  * file is all the deciding -- what a file says, which song in the library a
@@ -28,7 +32,7 @@ import { foldForMatch } from '../metadata/text.ts';
  * in sight, so that every format can be checked against a sample of it.
  */
 
-export type HistorySource = 'lastfm' | 'spotify' | 'applemusic' | 'listenbrainz';
+export type HistorySource = 'lastfm' | 'spotify' | 'applemusic' | 'listenbrainz' | 'youtubemusic';
 
 /** A listen as another app's history gives it. */
 export type ForeignListen = {
@@ -44,6 +48,8 @@ export type ForeignListen = {
   source: HistorySource;
   /** Sent by Jukebox itself, where the history says (ListenBrainz's `submission_client`): one of this phone's own listens come back. */
   ownClient?: boolean;
+  /** The YouTube video it was, where it was heard on YouTube Music: a song downloaded here is found by it (`planImport`). */
+  videoId?: string;
 };
 
 /** Shorter than this and it was not a listen: Spotify writes down every song touched on the way past. */
@@ -385,6 +391,8 @@ function lastfmListens(table: string): ForeignListen[] | null {
 export function readHistory(contents: string): ForeignListen[] | null {
   const body = contents.replace(/^﻿/, '');
   const start = body.trimStart()[0];
+  // YouTube's page of what was watched, which is the only page read.
+  if (start === '<') return youtubeHtmlListens(body) ?? null;
   if (start !== '[' && start !== '{') {
     // Apple's first: its tables would otherwise be taken for a Last.fm export with no heading.
     const apple = appleListens(body);
@@ -393,6 +401,8 @@ export function readHistory(contents: string): ForeignListen[] | null {
 
   const rows = jsonRows(body);
   if (!rows) return null;
+  const watched = youtubeJsonListens(rows);
+  if (watched) return watched;
   const listens: ForeignListen[] = [];
   let known = false;
   for (const row of rows) {
@@ -430,6 +440,8 @@ export type PlayRow = {
   seconds_played: number;
   completed: 0 | 1;
   source: HistorySource;
+  /** The YouTube video it was, for a song not in the library heard on YouTube Music: kept to fetch it by (`history_videos`). */
+  video_id: string | null;
 };
 
 /** What an import would do, said before it is done. */
@@ -449,7 +461,20 @@ export type ImportPlan = {
   /** The first and last of the rows, in milliseconds; null with none. */
   from: number | null;
   until: number | null;
+  /** How many of the rows came from each app, those with any, the most first. */
+  bySource: { source: HistorySource; count: number }[];
+  /** The songs and the artists listened to most in the rows, five of each, the most first: what is coming, to be seen before it does. */
+  topSongs: { title: string; artist: string | null; count: number }[];
+  topArtists: { artist: string; count: number }[];
 };
+
+/** How many of the most listened to an import shows before it is made. */
+const TOP = 5;
+
+/** The [TOP] most of [counted], the most first and then by name, so that the same files say the same every time. */
+function most<T extends { count: number }>(counted: Iterable<T>, name: (each: T) => string): T[] {
+  return [...counted].sort((a, b) => b.count - a.count || name(a).localeCompare(name(b))).slice(0, TOP);
+}
 
 const exactKey = (title: string, artist: string | null) => `${foldForMatch(artist ?? '')}|${foldForMatch(title)}`;
 
@@ -540,6 +565,19 @@ export function songFinder(library: readonly LibrarySong[]): (named: NamedSong, 
   };
 }
 
+/** A video's id in a file's name, as the downloads name them: `Title [dQw4w9WgXcQ].mp3`. */
+const VIDEO_IN_NAME = /\[([\w-]{11})\]/;
+
+/** The songs of the library downloaded from YouTube, by their videos. */
+export function songsByVideo(library: readonly LibrarySong[]): Map<string, LibrarySong> {
+  const found = new Map<string, LibrarySong>();
+  for (const song of library) {
+    const video = song.filename ? VIDEO_IN_NAME.exec(song.filename)?.[1] : undefined;
+    if (video && (!found.has(video) || song.id < found.get(video)!.id)) found.set(video, song);
+  }
+  return found;
+}
+
 /**
  * Which listens to write, and under which song each.
  *
@@ -561,7 +599,10 @@ export function planImport(
   held: Iterable<HeldListen>
 ): ImportPlan {
   const find = songFinder(library);
-  const songOf = (listen: ForeignListen, key: string): LibrarySong | null => find(listen, key);
+  const byVideo = songsByVideo(library);
+  // A song heard on YouTube Music that was downloaded here is the very file, whatever either calls it.
+  const songOf = (listen: ForeignListen, key: string): LibrarySong | null =>
+    (listen.videoId ? byVideo.get(listen.videoId) : undefined) ?? find(listen, key);
 
   const looseOf = (listen: { title: string; artist: string | null }) => looseSongKey({ title: listen.title, artist: listen.artist });
   const seen = new Begun();
@@ -619,13 +660,27 @@ export function planImport(
       seconds_played: Math.round(seconds * 1000) / 1000,
       completed: completed ? 1 : 0,
       source: listen.source,
+      video_id: !song && listen.videoId ? listen.videoId : null,
     });
   }
 
   rows.sort((a, b) => a.started_at - b.started_at);
   const matchedIds = new Set<string>();
   let matched = 0;
+  const sources = new Map<HistorySource, number>();
+  const songs = new Map<string, { title: string; artist: string | null; count: number }>();
+  const artists = new Map<string, { artist: string; count: number }>();
   for (const row of rows) {
+    sources.set(row.source, (sources.get(row.source) ?? 0) + 1);
+    const song = songs.get(row.track_id);
+    if (song) song.count++;
+    else songs.set(row.track_id, { title: row.title, artist: row.artist, count: 1 });
+    if (row.artist) {
+      const key = foldForMatch(row.artist);
+      const artist = artists.get(key);
+      if (artist) artist.count++;
+      else artists.set(key, { artist: row.artist, count: 1 });
+    }
     if (row.track_id.startsWith('absent:')) continue;
     matched++;
     matchedIds.add(row.track_id);
@@ -639,5 +694,8 @@ export function planImport(
     songs: matchedIds.size,
     from: rows[0]?.started_at ?? null,
     until: rows[rows.length - 1]?.started_at ?? null,
+    bySource: [...sources].map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count),
+    topSongs: most(songs.values(), (song) => song.title),
+    topArtists: most(artists.values(), (artist) => artist.artist),
   };
 }

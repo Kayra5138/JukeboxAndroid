@@ -4,6 +4,7 @@ import { useNavigation } from 'expo-router';
 
 import { haptic } from './haptics';
 import { motionReduced } from './motion';
+import { useTopHider } from './topHide';
 
 /**
  * A tab pressed again while it is the one open: the way back to the start of
@@ -91,5 +92,7 @@ export function useTopOnReselect(atTop?: () => void) {
   const rest = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     restedAt.current = event.nativeEvent.contentOffset.y;
   }, []);
-  return { ref, onScrollEndDrag: rest, onMomentumScrollEnd: rest };
+  // The bar along the top going out of the way as the page goes down, where that is turned on: see `topHide.ts`.
+  const onScroll = useTopHider();
+  return { ref, onScrollEndDrag: rest, onMomentumScrollEnd: rest, onScroll, scrollEventThrottle: 16 };
 }

@@ -38,9 +38,9 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Fait par d’autres et présent dans l’app, avec sa source. Une ligne ouvre sa page.',
-    uses: { aero: 'Fond d’Aero', sundown: 'Fond de Sundown', dorfic: 'Fond de DORFic', frost: 'Fond de Verre dépoli', night: 'Fond de Verre de nuit' },
+    uses: { aero: 'Fond d’Aero', sundown: 'Fond de Sundown', dorfic: 'Fond de DORFic', frost: 'Fond de Verre dépoli', night: 'Fond de Verre de nuit', recapType: 'Police du bilan' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
-    licences: { CC0: 'CC0', permission: 'Avec autorisation' },
+    licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'Avec autorisation' },
     edited: 'retouché ici',
   },
   categories: {
@@ -65,6 +65,8 @@ export const settings: Strings['settings'] = {
     note: 'La langue de l’app. Elle ne suit pas celle du téléphone.',
   },
   theme: {
+    /** The card a theme of glass is first chosen under while the decoration is held still, under the setting's name. */
+    stillGlass: 'Il est activé, donc le verre de ce thème est dessiné sans flou, sous un film plus épais qui garde son texte lisible. Il se désactive dans Paramètres › Mouvement et vibration.',
     title: 'Thème',
     open: 'Des couleurs, du verre, ou un thème à toi.',
     note: 'Système suit le réglage clair ou sombre du téléphone.',
@@ -97,6 +99,7 @@ export const settings: Strings['settings'] = {
     },
     /** The pencil on the Custom theme's tile, to a screen reader. */
     edit: 'Modifier le thème personnalisé',
+    plainGlass: { title: 'Fond de verre uni', note: 'Les thèmes de verre affichent un dégradé doux dans leurs couleurs au lieu d’une photo ou du ciel de la pochette.' },
     /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'Un thème différent à chaque fois',
@@ -229,6 +232,8 @@ export const settings: Strings['settings'] = {
     title: 'Figer la décoration',
     note:
       'Pour les téléphones qui saccadent. Les pages et les fenêtres s’ouvrent sans animation, les pochettes n’apparaissent plus en fondu, le disque et les visualisations restent immobiles, et le verre est dessiné sans flou.',
+    /** Under the switch: what it does to a theme of glass (`Frost`). */
+    glassNote: 'Dans un thème de verre, les barres et les plaques n’ont pas de flou : leur verre est posé plus épais pour que leur texte reste lisible.',
   },
   scriptNames: { title: 'Noms dans d’autres écritures', latin: 'Lettres latines', original: 'Original', note: 'Quand une recherche a trouvé le nom d’un titre en lettres latines et dans sa propre écriture (japonais, chinois, coréen), lequel la bibliothèque affiche. Les titres cherchés avant se complètent à la prochaine recherche.' },
   haptics: {
@@ -243,7 +248,7 @@ export const settings: Strings['settings'] = {
       custom: "Choisis ci-dessous quels moments vibrent.",
     },
     strength: "Intensité",
-    strengthNote: "Ressentie au relâchement. 100 % est la valeur recommandée ; au-delà, les mêmes touches deviennent plus fortes, et au-delà de 200 % le moteur tourne aussi fort qu’il peut. Les téléphones dont le moteur ne se règle pas gardent jusque-là leur propre intensité.",
+    strengthNote: "Ressentie au relâchement. 100 % est la valeur recommandée ; au-delà, les mêmes touches deviennent plus fortes, jusqu’au plus fort à 200 %. Les téléphones dont le moteur ne se règle pas gardent leur propre intensité.",
     /** Beside the strength where it is the one the app comes with and suggests. */
     recommended: "recommandé",
     groupsHeading: "Ce qui vibre",
@@ -353,6 +358,9 @@ export const settings: Strings['settings'] = {
     /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
     floatingBars: 'Barres flottantes',
     floatingBarsNote: 'La barre du haut, la barre d’onglets et le mini-lecteur se tiennent à l’écart des bords sur des plaques de verre, au lieu de couvrir toute la largeur.',
+    /** The bar along the top of every tab going out of the way as a list is scrolled down (`ui/topHide.ts`). */
+    autoHide: 'Masquer la barre du haut pendant le défilement',
+    autoHideNote: 'S’écarte quand une liste défile vers le bas et revient au premier mouvement vers le haut.',
     floatingApart: 'Chaque barre à part',
     floatingApartNote: 'Un interrupteur pour la barre du haut, la barre d’onglets et le mini-lecteur, et la façon de les réunir. À l’horizontale, elles flottent toutes ensemble : si l’une flotte, toutes flottent.',
     floating: 'Barre d’onglets flottante',

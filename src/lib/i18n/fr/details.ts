@@ -260,7 +260,6 @@ export const details: Strings['details'] = {
       },
       addToList: { label: 'Ajouter à une liste', hint: 'Les met dans une de tes listes' },
       share: { label: 'Partager', hint: 'Envoie les fichiers à une autre app : une discussion, un e-mail, un téléphone à proximité' },
-      shareFile: { label: 'Partager comme fichier', hint: 'Envoyé tel quel : une discussion le garde comme document' },
       reset: {
         label: 'Réinitialiser',
         hint: 'Oublie ce que les recherches ont trouvé pour eux. Tes propres modifications restent.',

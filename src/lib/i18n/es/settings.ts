@@ -38,9 +38,9 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Hecho por otros e incluido en la app, con su origen. Una fila abre su página.',
-    uses: { aero: 'Fondo de Aero', sundown: 'Fondo de Sundown', dorfic: 'Fondo de DORFic', frost: 'Fondo de Cristal esmerilado', night: 'Fondo de Cristal nocturno' },
+    uses: { aero: 'Fondo de Aero', sundown: 'Fondo de Sundown', dorfic: 'Fondo de DORFic', frost: 'Fondo de Cristal esmerilado', night: 'Fondo de Cristal nocturno', recapType: 'Tipografía del resumen' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
-    licences: { CC0: 'CC0', permission: 'Con permiso' },
+    licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'Con permiso' },
     edited: 'editado aquí',
   },
   categories: {
@@ -65,6 +65,8 @@ export const settings: Strings['settings'] = {
     note: 'El idioma de la app. No sigue el del teléfono.',
   },
   theme: {
+    /** The card a theme of glass is first chosen under while the decoration is held still, under the setting's name. */
+    stillGlass: 'Está activado, así que el cristal de este tema se dibuja sin desenfoque, bajo una película más densa que mantiene su texto legible. Se puede desactivar en Ajustes › Movimiento y vibración.',
     title: 'Tema',
     open: 'Colores, cristal o uno tuyo.',
     note: 'Sistema sigue el modo claro u oscuro del teléfono.',
@@ -97,6 +99,7 @@ export const settings: Strings['settings'] = {
     },
     /** The pencil on the Custom theme's tile, to a screen reader. */
     edit: 'Editar el tema personalizado',
+    plainGlass: { title: 'Fondo de cristal sencillo', note: 'Los temas de cristal muestran un degradado suave en sus colores en lugar de una foto o del cielo de la portada.' },
     /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'Un tema distinto cada vez',
@@ -229,6 +232,8 @@ export const settings: Strings['settings'] = {
     title: 'Sin animaciones decorativas',
     note:
       'Para teléfonos que pierden fotogramas. Las páginas y ventanas se abren sin animación, las portadas no aparecen con fundido, el disco y las visualizaciones se quedan quietos, y el cristal se dibuja sin desenfoque.',
+    /** Under the switch: what it does to a theme of glass (`Frost`). */
+    glassNote: 'En un tema de cristal, las barras y los paneles no tienen desenfoque, así que su cristal se pone más denso para que su texto se lea bien.',
   },
   scriptNames: { title: 'Nombres en otras escrituras', latin: 'Letras latinas', original: 'Original', note: 'Si una búsqueda encontró el nombre de una canción en letras latinas y en su propia escritura (japonés, chino, coreano), cuál muestra la biblioteca. Las canciones buscadas antes se completan al buscarlas de nuevo.' },
   haptics: {
@@ -243,7 +248,7 @@ export const settings: Strings['settings'] = {
       custom: "Elige abajo qué momentos vibran.",
     },
     strength: "Intensidad",
-    strengthNote: "Se nota al soltar. El 100 % es lo recomendado; por encima, los mismos toques se hacen más fuertes y, por encima del 200 %, el motor funciona tan fuerte como puede. Los teléfonos cuyo motor no se puede graduar mantienen hasta ahí su propia intensidad.",
+    strengthNote: "Se nota al soltar. El 100 % es lo recomendado; por encima, los mismos toques se hacen más fuertes, hasta lo más fuerte al 200 %. Los teléfonos cuyo motor no se puede graduar mantienen su propia intensidad.",
     /** Beside the strength where it is the one the app comes with and suggests. */
     recommended: "recomendado",
     groupsHeading: "Qué vibra",
@@ -353,6 +358,9 @@ export const settings: Strings['settings'] = {
     /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
     floatingBars: 'Barras flotantes',
     floatingBarsNote: 'La barra superior, la barra de pestañas y el minirreproductor quedan separados de los bordes sobre paneles de cristal, en lugar de ocupar todo el ancho.',
+    /** The bar along the top of every tab going out of the way as a list is scrolled down (`ui/topHide.ts`). */
+    autoHide: 'Ocultar la barra superior al desplazarse',
+    autoHideNote: 'Se aparta al desplazar una lista hacia abajo y vuelve con el primer movimiento hacia arriba.',
     floatingApart: 'Cada barra por separado',
     floatingApartNote: 'Un interruptor para la barra superior, la barra de pestañas y el minirreproductor, y cómo se unen. En horizontal flotan todas juntas: si una flota, flotan todas.',
     floating: 'Barra de pestañas flotante',

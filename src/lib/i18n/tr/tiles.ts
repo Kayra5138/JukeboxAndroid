@@ -14,6 +14,11 @@ export const tiles: Strings['tiles'] = {
     earlier: '−20 ms',
     later: '+20 ms',
     offset: (ms) => `${ms} ms`,
+    lyrics: 'Oyunda sözler',
+    lyricsOriginal: 'Orijinal',
+    lyricsTranslated: 'Çeviri',
+    lyricsLooking: 'Sözler aranıyor…',
+    lyricsNone: 'Bu parçanın zamanlı sözü yok, o yüzden söz gösterilmez.',
     start: 'Baştan çal',
     starting: 'Başlatılıyor…',
     screenReader:

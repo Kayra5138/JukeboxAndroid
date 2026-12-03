@@ -17,6 +17,7 @@ import {
   THEMES,
 } from '../registry.ts';
 import { outlined, outlinedClip, outlinedControl, outlineWidth, OUTLINE_WIDTH } from '../edges.ts';
+import { softened } from '../softShadow.ts';
 import { barWashOf, castable, drawable, effectsOf, flattened, glassTintOf, groundsOf, laid, page, scene, withEffects } from '../effects.ts';
 import { auroraColours } from '../themes/aurora.ts';
 import { auroraLightColours } from '../themes/auroraLight.ts';
@@ -402,9 +403,9 @@ describe('which theme is drawn', () => {
   });
 
   it('follows the phone for a setting that is absent or names no theme', () => {
-    assert.equal(themeChoiceFrom(null), 'system');
+    assert.equal(themeChoiceFrom(null), 'glass');
     assert.equal(themeChoiceFrom('system'), 'system');
-    assert.equal(themeChoiceFrom('solarised'), 'system');
+    assert.equal(themeChoiceFrom('solarised'), 'glass');
     assert.equal(themeChoiceFrom('sepia'), 'sepia');
     assert.equal(themeChoiceFrom('light'), 'light');
   });
@@ -630,8 +631,10 @@ describe('a theme of glass', () => {
       assert.equal(edge.borderWidth, OUTLINE_WIDTH, theme.id);
       assert.equal(edge.borderColor, colours.outline, theme.id);
       const finish = effects.control ?? effects;
-      assert.equal(edge.experimental_backgroundImage, finish.sheen ?? undefined, theme.id);
-      assert.equal(edge.boxShadow, finish.shadow ?? undefined, theme.id);
+      // As drawn: the blurred shadows as light from the edges over the sheen (`softened`).
+      const drawn = softened(finish.sheen, finish.shadow);
+      assert.equal(edge.experimental_backgroundImage, drawn.sheen ?? undefined, theme.id);
+      assert.equal(edge.boxShadow, drawn.shadow ?? undefined, theme.id);
       assert.deepEqual(outlinedControl(colours, 'transparent'), { borderWidth: OUTLINE_WIDTH, borderColor: 'transparent' }, theme.id);
     }
     assert.ok(effectsOf(themeOf('aero').colours)!.control, 'Aero makes its buttons beads');
@@ -658,8 +661,12 @@ describe('a theme of glass', () => {
       const edge = outlined(colours);
       assert.equal(edge.borderWidth, OUTLINE_WIDTH, theme.id);
       assert.equal(edge.borderColor, colours.outline, theme.id);
-      assert.equal(edge.experimental_backgroundImage, effects.sheen ?? undefined, theme.id);
-      assert.equal(edge.boxShadow, effects.shadow ?? undefined, theme.id);
+      const drawn = softened(effects.sheen, effects.shadow);
+      assert.equal(edge.experimental_backgroundImage, drawn.sheen ?? undefined, theme.id);
+      assert.equal(edge.boxShadow, drawn.shadow ?? undefined, theme.id);
+      // Nothing it draws is blurred as it is drawn, and every gradient made for the light will be drawn.
+      for (const part of drawn.shadow?.split(',') ?? []) assert.match(part.trim(), /^inset \S+ \S+ 0 /, theme.id);
+      for (const layer of drawn.sheen?.split(/,\s*(?=linear|radial)/) ?? []) assert.ok(drawable(layer), `${theme.id}: ${layer}`);
       assert.deepEqual(outlinedClip(colours), edge, theme.id);
       // Something that is its own colour keeps it for its edge, and is still glass.
       assert.equal(outlined(colours, colours.primary).borderColor, colours.primary, theme.id);

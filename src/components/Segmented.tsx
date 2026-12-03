@@ -164,7 +164,8 @@ export function Segmented<Value extends string | number>({
           row: [compact ? styles.trayCompact : styles.tray, styles.barTray, pane?.face],
           cell: [layout === 'stack' ? styles.trayStackCell : compact ? styles.trayCompactCell : styles.trayCell, styles.barInner],
           plate: null,
-          mark: [styles.trayMark, pane?.mark],
+          // The chosen one's mark on the bar, as a chip's there (`controlMark`): its fill alone was hardly told from the face off the pane (1 Dec, Kayra).
+          mark: [styles.barMark, pane?.mark],
           label: compact ? styles.trayCompactLabel : styles.trayLabel,
           chosen: styles.trayLabelOn,
         }

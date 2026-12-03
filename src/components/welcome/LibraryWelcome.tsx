@@ -28,7 +28,9 @@ import { Button } from '../Button';
  *    it has got, which opens the Tags screen where it can be stopped;
  *  - on the first start with music worth looking up, the offer to look it up
  *    (`metadata/offer.ts` has when, and when not again);
- *  - once that is answered, the tip about held and pulled rows;
+ *  - once that is answered, that a history from another app can be brought
+ *    in, with the way to its page (2 Dec, Kayra);
+ *  - then the tip about held and pulled rows;
  *  - and after all of those, a quiet line when some songs are in the library
  *    twice, which opens the screen where the copies can be cleaned up.
  *
@@ -43,6 +45,7 @@ export function LibraryWelcome({ tracks, confirmed }: { tracks: number; confirme
   const router = useRouter();
   const bulk = useBulkLookup();
   const tip = useTip('library');
+  const history = useTip('history');
   const running = bulk.progress !== null;
   /** How many tracks the offer is about, while it stands; null when there is none. */
   const [offer, setOffer] = useState<number | null>(null);
@@ -125,6 +128,16 @@ export function LibraryWelcome({ tracks, confirmed }: { tracks: number; confirme
     );
   }
 
+  // Not while the first start's screen is up: it is said once that is put away.
+  if (history.shown && !welcoming) {
+    return (
+      <TipCard
+        text={t.welcome.tips.history}
+        onDismiss={history.dismiss}
+        action={{ label: t.welcome.tips.historyGo, onPress: () => router.push('/settings-history') }}
+      />
+    );
+  }
   if (tip.shown) return <TipCard text={t.welcome.tips.library} onDismiss={tip.dismiss} />;
   /*
     The last thing, and the quietest: a line of small writing and not a

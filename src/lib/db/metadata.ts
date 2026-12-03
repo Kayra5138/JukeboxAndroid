@@ -8,6 +8,8 @@ import {
   unplaceTracksIn,
 } from './metadataRows.ts';
 import { ALL_TIME, type Range } from '../stats/period.ts';
+import { heavierInSql, type RankBy } from '../stats/artists.ts';
+import { leavingOut } from './history.ts';
 
 /**
  * What an online lookup produced for a track.
@@ -416,7 +418,8 @@ export type GenreCount = {
  * genre on the play, so improving the metadata retroactively improves every
  * statistic derived from it.
  */
-export function topGenres(limit = 10, range: Range = ALL_TIME): Promise<GenreCount[]> {
+export function topGenres(limit = 10, range: Range = ALL_TIME, by: RankBy = 'plays', skip?: readonly string[]): Promise<GenreCount[]> {
+  const out = leavingOut(skip, 'p.track_id');
   /*
     In one reading of the plays: each genre's tracks counted, then ranked
     within it. The track for its cover was a reading of every play in the
@@ -429,7 +432,7 @@ export function topGenres(limit = 10, range: Range = ALL_TIME): Promise<GenreCou
        SELECT m.genre AS genre, p.track_id AS track_id, COUNT(*) AS c, SUM(p.seconds_played) AS s
        FROM plays p
        JOIN track_metadata m ON m.track_id = p.track_id
-       WHERE p.started_at >= ? AND p.started_at < ? AND m.genre IS NOT NULL
+       WHERE p.started_at >= ? AND p.started_at < ? AND m.genre IS NOT NULL${out.sql}
        GROUP BY m.genre, p.track_id
      ),
      ranked AS (
@@ -447,10 +450,11 @@ export function topGenres(limit = 10, range: Range = ALL_TIME): Promise<GenreCou
             track_id AS sample
      FROM ranked
      WHERE rn = 1
-     ORDER BY playCount DESC, totalSeconds DESC
+     ORDER BY ${heavierInSql(by)}
      LIMIT ?`,
     range.since,
     range.until,
+    ...out.values,
     limit
   );
 }

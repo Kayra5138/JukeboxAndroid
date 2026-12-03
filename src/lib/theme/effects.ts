@@ -1,4 +1,5 @@
 import { contrast, parseColour, toHex, withAlpha } from './colour.ts';
+import { softened } from './softShadow.ts';
 import type { Palette } from './tokens.ts';
 
 /**
@@ -79,6 +80,22 @@ export type Effects = {
      * ever; the picture's own colours are left out.
      */
     readOver?: false;
+    /**
+     * The picture's colours where the plain background of glass has them
+     * (`withPlainSky`, 1 Dec, Kayra: "true to the picture"): each the
+     * average of it, as seen with its wash, round where a glow of the plain
+     * page is (`GLOWS`: high on the left, across from it on the right, low
+     * on the left), and along its top and its foot, measured once from the
+     * picture cut as the upright page draws it. What the picture is there,
+     * and not its commonest colours, which were yellows on an orange picture.
+     */
+    plain: { glows: readonly [string, string, string]; top: string; foot: string };
+    /**
+     * Where an upright screen cuts a picture wider than it, as a share of the
+     * way across: nought its left edge, one its right. The middle unless the
+     * theme says otherwise (DORFic its left, 2 Dec, Kayra).
+     */
+    upright?: number;
   };
   /**
    * How much of `bg` a bar that blurs what is under it is washed with, where
@@ -131,6 +148,12 @@ export type Effects = {
    * the palette staying as it is.
    */
   coverSky?: 'day' | 'night';
+  /**
+   * The cover's sky drawn plain: a gradient of two of its colours, with no
+   * pools, beams or ribbons (`plainSkyOf`). Set by the plain background of
+   * glass (`withPlainSky`), never by a theme.
+   */
+  plainSky?: true;
   /**
    * Shapes drawn over the backdrop and coming in with it: Cover glass's beams
    * of light and ribbons of silk in the colours of the record (29 Nov,
@@ -422,16 +445,31 @@ export function finishOf(
 ): ({ experimental_backgroundImage?: string; boxShadow?: string } & Partial<Edges>) | null {
   const effects = effectsOf(c);
   if (!effects || (!effects.sheen && !effects.shadow)) return null;
+  return finish(effects.sheen, effects.shadow, border);
+}
+
+/**
+ * A sheen and inset shadows as they are drawn: the blurred shadows as light
+ * from the edges over the sheen (`softened`), which is cheap where a blur
+ * worked out at every drawing was the dearest thing a theme of glass drew.
+ */
+function finish(
+  sheen: string | null,
+  shadow: string | null,
+  border: number
+): ({ experimental_backgroundImage?: string; boxShadow?: string } & Partial<Edges>) | null {
+  const drawn = softened(sheen, shadow);
+  if (!drawn.sheen && !drawn.shadow) return null;
   return {
-    ...(effects.sheen ? { experimental_backgroundImage: effects.sheen, ...edgesAt(border) } : null),
-    ...(effects.shadow ? { boxShadow: effects.shadow } : null),
+    ...(drawn.sheen ? { experimental_backgroundImage: drawn.sheen, ...edgesAt(border) } : null),
+    ...(drawn.shadow ? { boxShadow: drawn.shadow } : null),
   };
 }
 
 /** The light of a pane that floats, for `PaneLight`: glass-magnify's where the theme has it, a surface's otherwise. */
 export function paneFinishOf(c: Palette): ({ experimental_backgroundImage?: string; boxShadow?: string } & Partial<Edges>) | null {
   const magnify = magnifyOf(c);
-  if (magnify) return { experimental_backgroundImage: magnify.sheen, boxShadow: magnify.shadow, ...edgesAt(0) };
+  if (magnify) return finish(magnify.sheen, magnify.shadow, 0);
   return finishOf(c, 0);
 }
 
@@ -446,10 +484,7 @@ export function controlFinishOf(
   const control = effectsOf(c)?.control;
   if (!control) return finishOf(c, border);
   if (!control.sheen && !control.shadow) return null;
-  return {
-    ...(control.sheen ? { experimental_backgroundImage: control.sheen, ...edgesAt(border) } : null),
-    ...(control.shadow ? { boxShadow: control.shadow } : null),
-  };
+  return finish(control.sheen, control.shadow, border);
 }
 
 /**
@@ -464,9 +499,11 @@ export function markGlowOf(
 ): ({ boxShadow?: string; experimental_backgroundImage?: string } & Partial<Edges>) | null {
   const control = effectsOf(c)?.control;
   if (!control?.mark && !control?.markFill) return null;
+  // The mark's light as the rest is drawn (`finish`), over its fill where it has one.
+  const drawn = softened(control.markFill ?? null, control.mark ?? null);
   return {
-    ...(control.mark ? { boxShadow: control.mark } : null),
-    ...(control.markFill ? { experimental_backgroundImage: control.markFill, ...edgesAt(border) } : null),
+    ...(drawn.shadow ? { boxShadow: drawn.shadow } : null),
+    ...(drawn.sheen ? { experimental_backgroundImage: drawn.sheen, ...edgesAt(border) } : null),
   };
 }
 

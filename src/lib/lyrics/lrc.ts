@@ -70,6 +70,8 @@ export function parseLrc(lrc: string): LyricLine[] {
  * on every position update for lyrics that can be hundreds of lines long.
  */
 export function lineAt(lines: LyricLine[], positionSec: number): number {
+  // Also asked on the thread that draws, every frame of a game of tiles (`tiles/Lyrics.tsx`).
+  'worklet';
   let low = 0;
   let high = lines.length - 1;
   let found = -1;

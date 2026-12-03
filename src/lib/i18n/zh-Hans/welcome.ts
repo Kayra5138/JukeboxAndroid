@@ -32,8 +32,7 @@ export const welcome: Strings['welcome'] = {
     look: {
       heading: '选择外观',
       note: '点一下即可试用。',
-      more:
-        '更多主题，以及跟随系统时使用哪两个主题，可以在“设置 → 主题”中选择。',
+      more: '随时可以在设置中更改。',
     },
     views: {
       heading: '音乐库显示哪些视图',
@@ -79,6 +78,8 @@ export const welcome: Strings['welcome'] = {
       '控制按钮下方的歌词按钮会随播放显示歌词；歌词显示后，旁边出现的按钮可以翻译歌词。齿轮里有速度和音调、音效以及睡眠定时。',
     discover:
       '“发现”会为你找到你还没有的歌曲。在你听得足够多之前，它会从你歌曲最多的艺人入手，并根据你的收听不断学习。',
+    history: '从 Spotify、YouTube Music、Apple Music 或 Last.fm 转过来？把你的收听记录导入 Jukebox，统计就会从多年前开始，而不是从今天。',
+    historyGo: '查看',
     dismiss: '知道了',
     dismissHint: '不再显示此提示',
   },

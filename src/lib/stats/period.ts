@@ -424,7 +424,7 @@ function rollingBuckets(id: PeriodId, now: number, t: Strings): Bucket[] {
  * is in Japanese and Chinese — where the first character of `10月` is `1`, and
  * the last three months of the year all read as January.
  */
-function narrowMonth(short: string): string {
+export function narrowMonth(short: string): string {
   return /^\d/.test(short) ? short.match(/^\d+/)![0] : short[0]!;
 }
 

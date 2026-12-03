@@ -12,6 +12,7 @@ import { dockOf, overOf, tabBarOver, type Over } from '../lib/ui/bars';
 import { useLandscape } from '../lib/ui/layout';
 import { useFloats, useTopFloats } from '../lib/ui/floatingBars';
 import { createStore } from '../lib/ui/store';
+import { topAutoHide } from '../lib/ui/topHide';
 
 /**
  * Lists that run on under the bars, in a theme of glass.
@@ -175,7 +176,9 @@ export function useTopLaidOver(): boolean {
     from theirs (29 Nov, Kayra).
   */
   const landscape = useLandscape();
-  return floating || (glass && !landscape);
+  // Going out of the way as the list is scrolled, it is over the list in any theme, so that nothing is left in its room (`topHide.ts`).
+  const hides = topAutoHide.useOn();
+  return floating || hides || (glass && !landscape);
 }
 
 /** The same for the bars along the foot, the tabs and the bar of what is playing: laid over where glass, or where either floats. */

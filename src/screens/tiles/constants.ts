@@ -290,3 +290,6 @@ export type End = 'lapse' | 'empty' | 'won' | 'stopped';
 /** The end of the board that holds the move worth seeing. */
 export type Keep = 'head' | 'foot' | null;
 export type Loading = 'idle' | 'making' | 'ready' | 'missing';
+
+/** The chips of the setup are some thirty-six tall; this is the rest of a finger's height. */
+export const CHIP_SLOP = { top: 6, bottom: 6 };

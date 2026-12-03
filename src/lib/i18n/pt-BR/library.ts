@@ -94,6 +94,7 @@ export const library: Strings['library'] = {
       folders: 'Buscar pastas',
       tapes: 'Buscar fitas, programas e autores',
     },
+    searchShort: { tracks: 'Buscar faixas', albums: 'Buscar álbuns', artists: 'Buscar artistas', folders: 'Buscar pastas', tapes: 'Buscar fitas' },
     sort: 'Ordem',
     /*
       The button is 56 points wide and also stands over albums, so the added
@@ -262,8 +263,7 @@ export const library: Strings['library'] = {
     series: { label: 'Abrir o programa', hint: 'Os episódios e como os novos são baixados' },
     tapeFolder: { label: 'Abrir a pasta', hint: 'Todo o resto da pasta dele' },
     tapeDetails: { label: 'Ver detalhes', hint: 'Até onde você ouviu, de onde veio e o arquivo' },
-    share: { label: 'Compartilhar', hint: 'Enviado como áudio: a conversa toca ali mesmo' },
-    shareFile: { label: 'Compartilhar como arquivo', hint: 'Enviado como o próprio arquivo: a conversa guarda como documento' },
+    share: { label: 'Compartilhar', hint: 'Pergunta como: link, áudio ou documento' },
     album: { label: 'Ir para o álbum', hint: 'O resto do álbum, em ordem' },
     addToPlaylist: { label: 'Adicionar a uma lista', hint: 'Uma das suas listas ou uma nova' },
     setAside: { label: 'Deixar de lado', hint: 'Fora de Faixas e do aleatório de tudo' },

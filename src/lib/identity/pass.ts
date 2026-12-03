@@ -1,7 +1,9 @@
 import type { BackupDb } from '../backup/store.ts';
+import { playsMoved } from '../db/playsMoved.ts';
 import {
   describe,
   difference,
+  orphansAlike,
   propose,
   settle,
   type FileRow,
@@ -17,6 +19,7 @@ import {
   owners,
   readdress,
   readFiles,
+  readOrphans,
   readPairs,
   writeFiles,
 } from './store.ts';
@@ -33,6 +36,8 @@ export type Memory = {
   pairs: Noted[] | null;
   /** Whether the twins written down have been looked at since the app started. */
   weighed: boolean;
+  /** Whether the histories with no file have been looked for in the library since the app started (`orphansAlike`). */
+  orphansLooked?: boolean;
 };
 
 const NOTHING: Proposal = { moves: [], asks: [], alike: [] };
@@ -74,7 +79,18 @@ export function takeIn(database: BackupDb, tracks: Scanned[], memory: Memory, no
   const due =
     twins.length > 0 &&
     (!memory.weighed || twins.some((pair) => here(pair.from) !== here(pair.to)));
-  if (found.changed.length === 0 && lost.length === 0 && !due) return [];
+  /*
+    And the histories with no file to their name, looked for in the whole
+    library: once when the app starts, and again whenever a song has arrived,
+    which may be the one they are of, downloaded again.
+  */
+  const orphans =
+    lost.length === 0 && (!memory.orphansLooked || found.fresh.length > 0)
+      ? orphansAlike(readOrphans(database, here), tracks.map(describe), pairs)
+      : { moves: [], asks: [] };
+  memory.orphansLooked = true;
+  const orphaned = orphans.moves.length + orphans.asks.length;
+  if (found.changed.length === 0 && lost.length === 0 && !due && orphaned === 0) return [];
 
   const proposal =
     found.fresh.length > 0 ? propose(found.gone, found.fresh, tracks.map(describe)) : NOTHING;
@@ -91,10 +107,12 @@ export function takeIn(database: BackupDb, tracks: Scanned[], memory: Memory, no
     dropPairs(database, settled.retired);
     notePairs(database, settled.alike, 'alike', now);
     notePairs(database, settled.asks, 'asked', now);
-    readdress(database, settled.moves, here);
+    notePairs(database, orphans.asks, 'asked', now);
+    readdress(database, [...settled.moves, ...orphans.moves], here);
   });
+  if (settled.moves.length + orphans.moves.length > 0) playsMoved();
   memory.files = null;
   memory.pairs = null;
   memory.weighed = true;
-  return settled.moves;
+  return [...settled.moves, ...orphans.moves];
 }

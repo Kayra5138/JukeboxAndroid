@@ -379,6 +379,54 @@ export function gridLength(chart: Chart): number {
 }
 
 /**
+ * The way back from [toGrid]: where in the recording a moment of the grid is.
+ *
+ * Read through the same lines and carried on the same way past either end, so
+ * that the two undo one another everywhere.
+ */
+export function fromGrid(lines: readonly number[] | undefined | null, stepMs: number, gridMs: number): number {
+  const count = lines ? lines.length : 0;
+  if (!lines || count < 2 || !(stepMs > 0)) return gridMs;
+  const line = Math.min(count - 2, Math.max(0, Math.floor(gridMs / stepMs)));
+  return lines[line]! + (gridMs / stepMs - line) * (lines[line + 1]! - lines[line]!);
+}
+
+/** What a chart's curve writes the song's usual level as. */
+const LEVEL_USUAL = 100;
+
+/**
+ * How far under its usual level a record has to fall, and stay, before the
+ * board takes the song to be over: a tenth, which is twenty decibels.
+ *
+ * A file goes on after the music does -- the ring of the last chord, a fade,
+ * seconds of nothing before the end of the file -- and the pauses only find the
+ * nothing, at thirty down. The ring between was music to the analysis and over
+ * to anyone listening on a phone, so the board went on laying keys after the
+ * song had audibly ended and then waited out the silence (1 Dec, Kayra, on
+ * Let Me Heal You: five seconds of the file after the last sound). Twenty down
+ * is where a ring stops being heard over a room, and nothing played on purpose
+ * in the closing bars of a song sits that far under its chorus.
+ */
+const ENDED_UNDER = 0.1;
+
+/**
+ * Where the music ends, in grid time: the end of the last part of the curve
+ * that is within [ENDED_UNDER] of the song's usual level. The end of the
+ * record on a chart with no curve.
+ */
+export function musicEnds(chart: Chart): number {
+  const whole = gridLength(chart);
+  const levels = chart.levels;
+  const every = chart.levelMs ?? 0;
+  if (!levels || levels.length === 0 || !(every > 0)) return whole;
+  let last = levels.length - 1;
+  while (last >= 0 && levels[last]! < LEVEL_USUAL * ENDED_UNDER) last--;
+  // A record that never once reaches its usual level has no curve worth reading.
+  if (last < 0) return whole;
+  return Math.min(whole, (last + 1) * every);
+}
+
+/**
  * Where the first row starts, so that rows and bars begin together.
  *
  * Rows are counted from here rather than from the start of the record. A bar
@@ -545,7 +593,8 @@ export function ladderFrom(
   const anchor = rowAnchor(chart, rowMs);
   const startOf = (at: number) => anchor + at * rowMs;
   const first = Math.ceil((fromMs + leadMs - anchor) / rowMs - 1e-9);
-  const last = Math.floor((gridLength(chart) - anchor) / rowMs);
+  // Up to where the music ends, not the file: see [ENDED_UNDER].
+  const last = Math.floor((musicEnds(chart) - anchor) / rowMs);
 
   /*
     Which lane the record suggests for each row, from the onsets that fall in

@@ -9,7 +9,8 @@ import { Button } from '../Button';
 
 /**
  * One of the newcomer's tips: a sentence, and the one button that puts it
- * away.
+ * away; and before it, where the tip is of somewhere to go, the button that
+ * goes there ([action]), which puts it away as well.
  *
  * A card of the page's own surface, so that it sits in a glass theme the way
  * every other card does, and nothing about it is in the way: it is laid in
@@ -20,18 +21,44 @@ import { Button } from '../Button';
 export function TipCard({
   text,
   onDismiss,
+  action,
   style,
 }: {
   text: string;
   onDismiss: () => void;
+  /** Where the tip says there is somewhere to go: its word, and going there. */
+  action?: { label: string; onPress: () => void };
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useT();
   const styles = useStyles();
+  const dismiss = (
+    <Button kind="secondary" size="small" label={t.welcome.tips.dismiss} accessibilityHint={t.welcome.tips.dismissHint} onPress={onDismiss} />
+  );
+  // With somewhere to go, the words over their two buttons, as the offer to look the library up has them.
+  if (action) {
+    return (
+      <View style={[styles.card, styles.stacked, style]}>
+        <Text style={[styles.text, styles.whole]}>{text}</Text>
+        <View style={styles.actions}>
+          {dismiss}
+          <Button
+            kind="primary"
+            size="small"
+            label={action.label}
+            onPress={() => {
+              onDismiss();
+              action.onPress();
+            }}
+          />
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={[styles.card, style]}>
       <Text style={styles.text}>{text}</Text>
-      <Button kind="secondary" size="small" label={t.welcome.tips.dismiss} accessibilityHint={t.welcome.tips.dismissHint} onPress={onDismiss} />
+      {dismiss}
     </View>
   );
 }
@@ -55,5 +82,9 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     paddingVertical: SPACE.s,
     ...outlined(c),
   },
+  stacked: { flexDirection: 'column', alignItems: 'stretch', paddingRight: SPACE.m, paddingVertical: SPACE.m, gap: SPACE.s },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: SPACE.s },
+  // Over its buttons, as tall as its words, where beside one it shares the row.
+  whole: { flex: 0 },
   text: { flex: 1, minWidth: 0, color: glassOf(c) > 0 ? c.text : c.textSecondary, fontSize: TYPE.small, lineHeight: LEADING.small },
 }));

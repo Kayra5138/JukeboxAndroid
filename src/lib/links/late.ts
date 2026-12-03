@@ -1,3 +1,5 @@
+import { songOfLink } from '../share/song.ts';
+
 /**
  * Where a link the app was opened with goes, as a page of the app; null for
  * one that is not a page. A sound file's own address, `content://…` or
@@ -6,6 +8,9 @@
  */
 export function pageOfLink(url: string | null | undefined): string | null {
   if (!url) return null;
+  // A song sent as a link, on the app's own address on the web: its page (`share/song.ts`).
+  const shared = sharedPage(url);
+  if (shared) return shared;
   const parsed = /^([a-z][a-z0-9+.-]*):\/\/\/?(.*)$/i.exec(url.trim());
   if (!parsed || !/^jukebox$/i.test(parsed[1]!)) return null;
   const rest = parsed[2]!;
@@ -44,6 +49,9 @@ export function fromOutside(path: string): string {
 export function systemPathTo(path: string, initial: boolean): string | null {
   try {
     if (/^(content|file):/i.test(path)) return initial ? '/' : null;
+    // A song sent as a link: the phone hands the app its own address on the web, which is no page of the app's.
+    const shared = sharedPage(path);
+    if (shared) return shared;
     return fromOutside(path);
   } catch {
     return initial ? '/' : null;
@@ -73,4 +81,15 @@ export function isPrivateAddress(address: string): boolean {
 /** The name of the place [address] is at, for saying where a link points. */
 export function hostOf(address: string): string {
   return /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/?#]*@)?([^/?#]*)/i.exec(address.trim())?.[1] ?? address;
+}
+
+/**
+ * The page for a song sent as a link (`share/song.ts`): the part of the
+ * link after its `#`, which says what the song is, handed to the page to
+ * read. Null for any other link, and for one whose song cannot be read.
+ */
+export function sharedPage(url: string): string | null {
+  if (!songOfLink(url)) return null;
+  const code = url.slice(url.indexOf('#') + 1).trim();
+  return `/shared?song=${encodeURIComponent(code)}`;
 }

@@ -38,9 +38,9 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Von anderen gemacht und in der App enthalten, jeweils mit Quelle. Eine Zeile öffnet ihre Seite.',
-    uses: { aero: 'Hintergrund von Aero', sundown: 'Hintergrund von Sundown', dorfic: 'Hintergrund von DORFic', frost: 'Hintergrund von Milchglas', night: 'Hintergrund von Nachtglas' },
+    uses: { aero: 'Hintergrund von Aero', sundown: 'Hintergrund von Sundown', dorfic: 'Hintergrund von DORFic', frost: 'Hintergrund von Milchglas', night: 'Hintergrund von Nachtglas', recapType: 'Schrift des Rückblicks' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
-    licences: { CC0: 'CC0', permission: 'Mit Erlaubnis' },
+    licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'Mit Erlaubnis' },
     edited: 'hier bearbeitet',
   },
   categories: {
@@ -65,6 +65,8 @@ export const settings: Strings['settings'] = {
     note: 'Die Sprache der App. Sie richtet sich nicht nach der des Geräts.',
   },
   theme: {
+    /** The card a theme of glass is first chosen under while the decoration is held still, under the setting's name. */
+    stillGlass: 'Es ist an, daher wird das Glas dieses Designs ohne Unschärfe gezeichnet, unter einer dichteren Schicht, die seine Schrift gut lesbar hält. Es lässt sich unter Einstellungen › Bewegung und Vibration ausschalten.',
     title: 'Design',
     open: 'Farben, Glas oder ein eigenes.',
     note: 'System folgt der Hell/Dunkel-Einstellung des Geräts.',
@@ -97,6 +99,7 @@ export const settings: Strings['settings'] = {
     },
     /** The pencil on the Custom theme's tile, to a screen reader. */
     edit: 'Eigenes Design bearbeiten',
+    plainGlass: { title: 'Schlichter Glashintergrund', note: 'Glas-Designs zeigen statt eines Fotos oder des Himmels aus dem Cover einen sanften Verlauf in ihren eigenen Farben.' },
     /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'Jedes Mal ein anderes Design',
@@ -229,6 +232,8 @@ export const settings: Strings['settings'] = {
     title: 'Weniger Bewegung',
     note:
       'Für Geräte, bei denen es ruckelt. Seiten und Fenster öffnen sich ohne Animation, Cover werden nicht eingeblendet, Schallplatte und Visualisierungen stehen still, und Glas wird ohne Unschärfe gezeichnet.',
+    /** Under the switch: what it does to a theme of glass (`Frost`). */
+    glassNote: 'In einem Glas-Design haben Leisten und Flächen keine Unschärfe; ihr Glas wird dichter gelegt, damit ihre Schrift gut lesbar bleibt.',
   },
   scriptNames: { title: 'Namen in anderen Schriften', latin: 'Lateinisch', original: 'Original', note: 'Wenn eine Suche den Namen eines Titels in lateinischer Schrift und in seiner eigenen (Japanisch, Chinesisch, Koreanisch) gefunden hat, welchen die Bibliothek zeigt. Früher gesuchte Titel füllen sich bei der nächsten Suche.' },
   haptics: {
@@ -243,7 +248,7 @@ export const settings: Strings['settings'] = {
       custom: "Wähle unten, welche Momente vibrieren.",
     },
     strength: "Stärke",
-    strengthNote: "Zu spüren beim Loslassen. 100 % ist die Empfehlung; darüber werden dieselben Berührungen kräftiger, und über 200 % läuft der Motor so stark, wie er kann. Telefone, deren Motor sich nicht abstufen lässt, behalten bis dahin ihre eigene Stärke.",
+    strengthNote: "Zu spüren beim Loslassen. 100 % ist die Empfehlung; darüber werden dieselben Berührungen kräftiger, bis sie bei 200 % am kräftigsten sind. Telefone, deren Motor sich nicht abstufen lässt, behalten ihre eigene Stärke.",
     /** Beside the strength where it is the one the app comes with and suggests. */
     recommended: "empfohlen",
     groupsHeading: "Was vibriert",
@@ -353,6 +358,9 @@ export const settings: Strings['settings'] = {
     /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
     floatingBars: 'Schwebende Leisten',
     floatingBarsNote: 'Obere Leiste, Tableiste und Mini-Player stehen auf Glasflächen frei von den Rändern, statt über die ganze Breite zu laufen.',
+    /** The bar along the top of every tab going out of the way as a list is scrolled down (`ui/topHide.ts`). */
+    autoHide: 'Obere Leiste beim Scrollen ausblenden',
+    autoHideNote: 'Verschwindet, wenn eine Liste nach unten gescrollt wird, und kommt bei der ersten Bewegung nach oben zurück.',
     floatingApart: 'Jede Leiste einzeln',
     floatingApartNote: 'Obere Leiste, Tableiste und Mini-Player je mit eigenem Schalter, dazu wie sie verbunden sind. Quer schweben alle zusammen: Schwebt eine, schweben alle.',
     floating: 'Schwebende Tableiste',

@@ -115,10 +115,7 @@ export const search: Strings['search'] = {
     videos: '搜索 YouTube 或粘贴视频链接',
     playlist: '播放列表名称或 YouTube 链接',
   },
-  placeholder: {
-    videos: '歌曲、艺人或 YouTube 链接',
-    playlist: '播放列表名称或 YouTube 链接',
-  },
+  searchShort: { videos: '在 YouTube 搜索', playlist: '搜索播放列表' },
 
   formats: { mp3: 'MP3', original: '原始音频' },
   formatHint: {

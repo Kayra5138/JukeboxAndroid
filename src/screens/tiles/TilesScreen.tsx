@@ -42,6 +42,8 @@ import {
   TILE_ASPECT,
   tileAt,
   toGrid,
+  fromGrid,
+  musicEnds,
   touching,
   type Run,
   type Score,
@@ -54,6 +56,7 @@ import {
   BEHIND,
   BOX,
   CATCH_MS,
+  CHIP_SLOP,
   CLEAN_FOR_A_LIFE,
   END_LOST,
   END_NONE,
@@ -94,6 +97,7 @@ import {
 import { Confetti } from './Confetti';
 import { Ending } from './Ending';
 import { Life } from './Life';
+import { LyricsBand, LyricsChoice } from './Lyrics';
 import { Lost } from './Lost';
 import { Progress } from './Progress';
 import { Pulse } from './Pulse';
@@ -108,8 +112,6 @@ import { haptic, hapticsOn } from '../../lib/ui/haptics';
 /** Room round the pause button that counts as it: a press that lands beside it was meant for it. */
 const STOP_SLOP = { top: 14, bottom: 14, left: 14, right: 14 };
 
-/** The chips of the setup are some thirty-six tall; this is the rest of a finger's height. */
-const CHIP_SLOP = { top: 6, bottom: 6 };
 /** How long the board is drawn on once nothing on it moves, for it to be drawn as it is to stay. */
 const SETTLE_SPARE_MS = 250;
 
@@ -435,13 +437,20 @@ export default function TilesScreen() {
     record borrowed after this screen had already put both away.
   */
   const gone = useRef(false);
+  /*
+    Whether a run was ever started here, and so whether the music playing is
+    the game's. Left from the setup page, what plays is what was playing when
+    the game was opened, and it plays on (1 Dec, Kayra).
+  */
+  const started = useRef(false);
   useEffect(
     () => () => {
       gone.current = true;
       JukeboxAudio.gameAudio?.(false);
+      JukeboxAudio.plainPlay?.(false);
       // The run started this record; leaving takes it with us rather than
       // letting it play on through the library behind.
-      void JukeboxAudio.pauseAsync().catch(() => {});
+      if (started.current) void JukeboxAudio.pauseAsync().catch(() => {});
       // And the player goes back as it was found: the listener's speed and
       // pitch, and the queue a different record was put in place of.
       void handBack.current().catch(() => {});
@@ -522,6 +531,7 @@ export default function TilesScreen() {
       sHolding.set(0);
       JukeboxAudio.held?.(false);
       JukeboxAudio.gameAudio?.(false);
+      JukeboxAudio.plainPlay?.(false);
       void JukeboxAudio.pauseAsync().catch(() => {});
     },
     [running, sHolding, tally]
@@ -641,6 +651,7 @@ export default function TilesScreen() {
     }, 200);
     return () => clearInterval(timer);
   }, [phase, sBest, sBonus, sCombo, sHit, sMiss]);
+
 
   /** The song ran out of notes. */
   /** The song ran out of notes. It stops with the run, like every other end. */
@@ -1364,6 +1375,7 @@ export default function TilesScreen() {
   const begin = useCallback(async () => {
     if (!chart) return;
     setPhase('starting');
+    started.current = true;
     /*
       Left while this was waiting on the player: what leaving put away is put
       away again, the record it may have been lent after that and the music it
@@ -1431,6 +1443,8 @@ export default function TilesScreen() {
       is nothing for the setup page or the score page to be missing.
     */
     JukeboxAudio.gameAudio?.(playable.length > 0);
+    // And the record as it is under the board: no crossfade, effect or equaliser, and stopping at its end (30 Nov, Kayra).
+    JukeboxAudio.plainPlay?.(true);
 
     sHit.value = 0;
     sBonus.value = 0;
@@ -1443,7 +1457,16 @@ export default function TilesScreen() {
     sHolding.value = 0;
     cleared();
     setEnd('stopped');
-    endsAt.set(chart.durationMs);
+    /*
+      Over once the music is and the last key has gone off the board, and not
+      at the end of the file: that can run on for seconds after both, the ring
+      of the last chord and then nothing, with the board waiting it out.
+    */
+    const lastKey = playable.reduce((end, note) => Math.max(end, note.atMs + note.holdMs), 0);
+    const lastGone = fromGrid(lines, chart.stepMs, lastKey) + (aliveMs.value > 0 ? aliveMs.value : spanFor);
+    endsAt.set(
+      Math.min(chart.durationMs, Math.max(fromGrid(lines, chart.stepMs, musicEnds(chart)), lastGone) + offsetMs.value)
+    );
     sLines.set(lines);
     sStepMs.set(chart.stepMs);
     setScore({ ...NOTHING_YET, total: playable.length });
@@ -1528,6 +1551,7 @@ export default function TilesScreen() {
     setScore(NOTHING_YET);
     setPhase('setup');
     JukeboxAudio.gameAudio?.(false);
+    JukeboxAudio.plainPlay?.(false);
     void JukeboxAudio.pauseAsync().catch(() => {});
   }, [cleared, run, running]);
 
@@ -1771,6 +1795,15 @@ export default function TilesScreen() {
         </View>
       ) : null}
 
+      {/*
+        The words being sung, across the board, while the keys are falling and
+        not over the page of a pause or of the end. Its own component, which
+        alone is drawn again as the song goes from one line to the next.
+      */}
+      {phase === 'playing' ? (
+        <LyricsBand trackId={trackId} songMs={songMs} lateMs={offsetMs} />
+      ) : null}
+
       {phase === 'paused' ? (
         <View style={styles.pauseScreen}>
           <Words>
@@ -1865,6 +1898,8 @@ export default function TilesScreen() {
                   />
                 )}
               </Words>
+
+              <LyricsChoice trackId={trackId} />
 
               <Words>{(t) => <Text style={styles.small}>{t.tiles.setup.latency}</Text>}</Words>
               <View style={styles.row}>

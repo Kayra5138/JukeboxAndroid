@@ -92,6 +92,8 @@ export default function TabPages({ segment }: { segment: string }) {
       <Stack.Screen name="settings-storage" options={{ title: t.settings.sections.storage, ...placed }} />
       <Stack.Screen name="settings-downloads" options={{ title: t.settings.sections.downloads, ...placed }} />
       <Stack.Screen name="settings-data" options={{ title: t.settings.sections.data, ...placed }} />
+      <Stack.Screen name="settings-history" options={{ title: t.backup.history.title, ...placed }} />
+      <Stack.Screen name="missing-songs" options={{ title: t.backup.missing.title, ...placed }} />
       <Stack.Screen name="settings-about" options={{ title: t.settings.sections.about, ...placed }} />
       <Stack.Screen name="settings-credits" options={{ title: t.settings.sections.credits, ...placed }} />
       {/* From About, above the first start. */}
@@ -124,6 +126,8 @@ export default function TabPages({ segment }: { segment: string }) {
       <Stack.Screen name="marks" options={{ title: t.player.marks.screen, ...over }} />
       <Stack.Screen name="book" options={{ title: t.search.tapes.sources.books, ...over }} />
       <Stack.Screen name="tape" options={{ title: t.library.tapes.details.title, ...over }} />
+      {/* A song sent as a link, opened from it (`lib/share/song.ts`): looked through, as a record is. */}
+      <Stack.Screen name="shared" options={{ title: t.share.title, ...over }} />
       <Stack.Screen name="discover-settings" options={{ title: t.discover.settings.title, ...placed }} />
       {/* What would have been a sheet over a page of Settings: titled by what it is, which the page says (`OnAPage`). */}
       <Stack.Screen name="shown" options={{ title: '', ...placed }} />

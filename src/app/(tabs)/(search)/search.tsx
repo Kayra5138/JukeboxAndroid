@@ -1,6 +1,7 @@
 import { BlurArea, GlassScene } from '../../../components/Frosted';
 import { TopBar, useTopBar } from '../../../components/TopBar';
-import { ControlRow } from '../../../components/ControlBar';
+import { ControlBar, ControlRow } from '../../../components/ControlBar';
+import { Aside } from '../../../components/Aside';
 import { Note } from '../../../components/Note';
 import { ScreenState } from '../../../components/ScreenState';
 import { SectionLabel } from '../../../components/settings/rows';
@@ -72,6 +73,10 @@ export default function YouTubeScreen() {
   const params = useLocalSearchParams<{ mode?: string; q?: string; run?: string }>();
   const [mode, setMode] = useState<'discover' | 'videos' | 'playlist'>('discover');
   const [discoverCard, setDiscoverCard] = useState<'about' | 'settings' | null>(null);
+  // Which way of downloading was last open, to go back to from Discover.
+  const [downloadAs, setDownloadAs] = useState<'videos' | 'playlist'>('videos');
+  // Whether the box is being typed in, when videos and playlists stand aside for it.
+  const [typing, setTyping] = useState(false);
   useEffect(() => { if (params.mode === 'discover') setMode('discover'); }, [params.mode]);
   const [query, setQuery] = useState('');
   // Its tab pressed again: back to the top of the results, and from there into the box.
@@ -253,32 +258,23 @@ export default function YouTubeScreen() {
       <TopBar bar={bar}>
         <ControlRow>
           {/*
-            A tab apart from the two beside it, standing for a screen of its
-            own rather than a way of searching: a tray of its own, marked while
-            it is open, as wide as its word.
-          */}
-          <Segmented
-            role="tab"
-            layout="fit"
-            options={[{ value: 'discover', label: said.modes.discover }]}
-            value={mode === 'discover' ? 'discover' : null}
-            onChange={() => { stopSearch(); setOpenedFrom(null); setMode('discover'); }}
-          />
-          {/*
-            One tray with the two ways of downloading inside it, rather than
-            separate pills, which read as two buttons near each other: one
-            setting with two positions. Without a mark while Discover is open.
+            Two screens, one tray, its halves even (1 Dec, Kayra): Discover,
+            and Download, which opens on the way of downloading last used.
           */}
           <View style={styles.grow}>
             <Segmented
               role="tab"
               options={[
-                { value: 'videos', label: said.modes.videos },
-                { value: 'playlist', label: said.modes.playlists },
+                { value: 'discover', label: said.modes.discover },
+                { value: 'download', label: said.modes.download },
               ]}
-              value={mode === 'discover' ? null : mode}
+              value={mode === 'discover' ? 'discover' : 'download'}
               disabled={adding !== null}
-              onChange={(choice) => { stopSearch(); setOpenedFrom(null); setMode(choice); setResults([]); setSearched(false); setMessage(null); }}
+              onChange={(choice) => {
+                stopSearch();
+                setOpenedFrom(null);
+                setMode(choice === 'discover' ? 'discover' : downloadAs);
+              }}
             />
           </View>
         </ControlRow>
@@ -286,16 +282,51 @@ export default function YouTubeScreen() {
           // When the list was made, the way to a new one, and what it is and its settings, each a card over the list.
           <DiscoverBar onAbout={() => setDiscoverCard('about')} onSettings={() => setDiscoverCard('settings')} />
         ) : (
-          // The library's own box, cross and all, and its button beside it.
-          <SearchField
-            ref={searchBox}
-            accessibilityLabel={mode === 'playlist' ? said.inputLabel.playlist : said.inputLabel.videos}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={mode === 'playlist' ? said.placeholder.playlist : said.placeholder.videos}
-            maxLength={500}
-            go={{ label: t.common.search, onPress: () => void search() }}
-          />
+          <View style={styles.searchRow}>
+            {/*
+              The library's own box, cross and all, its button beside it only
+              while it is typed in, and the box the whole row meanwhile.
+            */}
+            <View style={styles.grow}>
+              <SearchField
+                ref={searchBox}
+                accessibilityLabel={mode === 'playlist' ? said.inputLabel.playlist : said.inputLabel.videos}
+                value={query}
+                onChangeText={setQuery}
+                onFocus={() => setTyping(true)}
+                onBlur={() => setTyping(false)}
+                placeholder={mode === 'playlist' ? said.searchShort.playlist : said.searchShort.videos}
+                maxLength={500}
+                go={{ label: t.common.search, onPress: () => void search(), whileTyping: true }}
+              />
+            </View>
+            {/*
+              Videos or playlists, one setting with two positions, beside the
+              box and standing aside while it is typed in, as the library's
+              views do (1 Dec, Kayra).
+            */}
+            <Aside away={typing} of={`${said.modes.videos}/${said.modes.playlists}`} room={SPACE.xs}>
+              <Segmented
+                role="tab"
+                layout="fit"
+                options={[
+                  { value: 'videos', label: said.modes.videos },
+                  { value: 'playlist', label: said.modes.playlists },
+                ]}
+                value={mode}
+                disabled={adding !== null}
+                onChange={(choice) => {
+                  stopSearch();
+                  setOpenedFrom(null);
+                  setMode(choice);
+                  setDownloadAs(choice);
+                  setResults([]);
+                  setSearched(false);
+                  setMessage(null);
+                }}
+              />
+            </Aside>
+          </View>
         )}
       </TopBar>
       {/* What scrolls under the row of modes, which blurs it: see `Frosted`. */}
@@ -319,12 +350,14 @@ export default function YouTubeScreen() {
             <TextButton label={`‹ ${said.backToResults}`} size="body" onPress={() => backTo(openedFrom)} style={styles.backLink} />
           ) : null}
           <Text style={styles.intro}>{mode === 'playlist' ? said.intro.playlist : said.intro.videos}</Text>
-          <Segmented
-            style={styles.formats}
-            options={(['mp3', 'original'] as const).map((choice) => ({ value: choice, label: said.formats[choice] }))}
-            value={format}
-            onChange={setFormat}
-          />
+          {/* In the face of the trays on the bar over it (1 Dec, Kayra), where the plain tray was another look. */}
+          <ControlBar style={styles.formats}>
+            <Segmented
+              options={(['mp3', 'original'] as const).map((choice) => ({ value: choice, label: said.formats[choice] }))}
+              value={format}
+              onChange={setFormat}
+            />
+          </ControlBar>
           <Text style={styles.hint}>{said.formatHint[format]}</Text>
           {message || error ? <Note tone="bad" style={styles.bad}>{message ?? youtubeError(error, said.failed.readReopen, t)}</Note> : null}
           {searching ? <Searching onCancel={stopSearch} /> : null}
@@ -390,6 +423,8 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   screen: { flex: 1, ...scene(c) },
   inside: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
+  // No gap: the room between the box and what stands aside is that one's own (`Aside`).
+  searchRow: { flexDirection: 'row', alignItems: 'center' },
   resultColumns: { gap: SPACE.s },
   content: { padding: SPACE.l, paddingBottom: 32 },
   intro: { color: c.textMuted, fontSize: TYPE.small, lineHeight: LEADING.small, marginTop: SPACE.m, marginBottom: SPACE.l },

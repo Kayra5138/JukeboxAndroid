@@ -443,8 +443,27 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
 - A chart you can scrub, with the top tracks, artists and genres behind it.
 - A song by two artists counts for both. `Eminem, Rihanna` is never an artist
   of its own, and `Earth, Wind & Fire` is never three.
-- Recap cards you can save or share. Artist photos come from Wikimedia Commons
-  and the credit is printed on the card.
+- **A recap** of any period, on a page of its own in Stats: cards drawn as
+  posters, to save or share, the shape of an Instagram story (or a post at
+  four by five, or a square) with its top and foot kept clear. The time
+  listened, the top songs with the first as a poster, the artists on a
+  podium, the genres in a golden rectangle, the hours as a record, the
+  figures, and on switches of their own the first and last song, the song
+  played most in one day, the artists heard for the first time, the album of
+  the year, month by month, and what kind of listener you were, drawn as a
+  picture with your own covers and artists in it.
+- The recap's own choices, under its pencil: what the charts are ranked by,
+  five or ten, minutes or hours, songs and artists left off, colours from the
+  covers, the cards' own or the theme, a gradient, stripes, record grooves, a
+  sound wave, shapes, dots or the cover out of focus behind the writing, the
+  wall of covers, each card's heading, and the name, period and address on or
+  off.
+- From the first of December through January, the year's recap is offered
+  once at the foot of the screen.
+- No song on a card is without a cover: a song no longer in the library gets
+  the cover of the one it is likely to be, or a paper sleeve with its name.
+  Artist photos come from Wikimedia Commons and the credit is printed on the
+  card.
 
 ### ListenBrainz (experimental)
 
@@ -641,6 +660,9 @@ from the song itself.
 - **Fast to start.** MP3s are decoded inside the app with minimp3, so a chart
   takes about two seconds instead of six to ten. Charts are cached after that.
 - The song starts and stops with the run, and Back pauses instead of quitting.
+- **The song as it is.** No crossfade, effect or equalizer under the board,
+  and the run ends where the music does rather than after its last ring and
+  silence. Leaving before a run starts leaves your music as it was.
 - **An ending you can read.** The board stops and stays, and the score fades in
   over it. Lose, and the move that did it is marked in red: the key that got
   past is brought back to the foot of its column, an empty tap gets a mark
@@ -659,7 +681,8 @@ from the song itself.
   0 dB), results, the player's buttons and the game. Settings → Look & feel →
   Vibration chooses all of it, the essential few, none, or a group at a time,
   and how strong. The phone's own touch-feedback switch is heeded first.
-- **A short setup on the first start**: the language, the look, Discover,
+- **A short setup on the first start**: the language, the look (every theme,
+  on the shelves Settings has; the app comes in Night glass), Discover,
   what a tap on a song plays and whether to keep playing similar songs, each
   step skippable. Somebody
   updating is shown, once, only the steps added since they last saw it.
@@ -708,7 +731,11 @@ from the song itself.
   keeps the usual one for a cover with no colour in it.
 - **System colours** uses the palette Android 12 and newer make from your
   wallpaper.
-- The game and the recap cards keep their own colours whatever the theme.
+- **The top bar can go out of the way** as a list is scrolled down, and comes
+  back with the first move up (a switch under Screen layout, off unless
+  turned on).
+- The game keeps its own colours whatever the theme, and so do the recap
+  cards unless you choose the theme's.
 - The splash screen follows the phone's light or dark mode. It is drawn before
   the app has started, so it cannot know a theme chosen inside it.
 
@@ -734,8 +761,10 @@ from the song itself.
   measured from its own middle.
 - Three dots at the end of every row of tracks open its menu, as holding one
   does; Settings → Look & feel can take them away.
-- **Share** in a song's menu, or for songs chosen together, sends the files
-  to another app with Android's share sheet: a chat, a mail, a phone nearby.
+- **Share** in a song's menu, on the ring, or for songs chosen together: one
+  song as a link, which opens it in Jukebox for whoever taps it, found in
+  their library or played from YouTube; or the file itself, as a sound or as
+  a document, to a chat, a mail, a phone nearby.
 - Pause, then swipe the notification away to close the music.
 - Playback keeps going with the app closed.
 - A landscape layout: tabs move to a rail on the left, the player to a panel on
@@ -801,7 +830,8 @@ from the song itself.
   Spotify's `StreamingHistory_music_*.json` or extended
   `Streaming_History_Audio_*.json`, Apple Music's
   `Apple Music - Play History Daily Tracks.csv` from Apple's privacy page,
-  and a ListenBrainz export. Pick one file or several, or the zip they came
+  YouTube Music's listens from Google Takeout's watch history (a page or
+  JSON, in any language), and a ListenBrainz export. Pick one file or several, or the zip they came
   in; only the history files are read out of a zip, never the rest of what
   Spotify or Apple puts in it. Apple's says how often a song was played on a
   day and in which hours, so each listen is placed in one of those hours.
@@ -814,6 +844,9 @@ from the song itself.
   same file twice adds nothing.
 - Imported listens are never sent to ListenBrainz, not even by **Send past
   listens**. They travel in a backup like any other. Nothing leaves the phone.
+- **The songs of a history not on this phone** can be brought to it: the most
+  listened to first, as many as you choose, fetched from YouTube and each
+  given its listens as it lands, in a new list if you like.
 
 ## What touches the network
 
@@ -828,7 +861,8 @@ the only one that sends anything about you.
 | Find the rest of an album | MusicBrainz, YouTube (the track list, where MusicBrainz has none, and the songs) |
 | Fetch lyrics | LRCLIB |
 | Translate lyrics | Mozilla (model download, once per language); LRCLIB (the original writing of romanised lyrics) |
-| Open a recap | MusicBrainz, Wikimedia Commons (artist photos) |
+| Open a recap | MusicBrainz, Wikimedia Commons (artist photos), Deezer (the cover of a song heard elsewhere and not in the library, by its name) |
+| Bring the songs of an imported history to the phone | YouTube |
 | Ask for recommendations | ListenBrainz, Deezer and MusicBrainz (artists and songs; nothing about you), Cover Art Archive and Deezer (covers), YouTube (the songs) |
 | Tap a recommendation that is not ready | Deezer (a thirty-second preview, unless turned off) |
 | Keep playing new songs when the queue runs out (if chosen) | The same as Discover: ListenBrainz, Deezer and MusicBrainz about artists, YouTube for the songs |
@@ -842,6 +876,8 @@ the only one that sends anything about you.
 | Play a YouTube tape with sponsors passed over (on unless switched off) | SponsorBlock (a short prefix of a hash of the video's id, never the id itself) |
 | Show what is said in a YouTube tape | YouTube (the video's captions) |
 | Open the app, at most once a day | GitHub (whether there is a newer Jukebox; it can be turned off under Settings → Your data) |
+| Share a song as a link | Nothing. The link is to `jukeboxandroid.github.io`, the app's page on GitHub, which opens Jukebox where it is installed; the song rides after the `#`, which a browser never sends, so GitHub does not see it |
+| Open a link to a song someone shared | YouTube, to play or fetch it where it is not in your library |
 | Press Open GitHub on Report a problem | GitHub, in your browser (the report you have just read; nothing is sent otherwise) |
 | Browse in the car | iTunes (a cover not saved yet, fetched once) |
 | Connect ListenBrainz and switch sending on | ListenBrainz (your listens) |
@@ -958,8 +994,10 @@ scripts/        icons, genre vocabulary refresh, release signing, Android Auto h
 - **A crossfade is two players, and the second is put in step where nobody
   can hear it.** It is started three seconds before the overlap with its volume at
   nought, its position is compared with the main player's once both can be
-  believed, and it is run a little fast or slow until they agree. At the
-  overlap its volume comes up and the main player moves on. Started at the
+  believed, and it is moved to where it should be, never sped up or slowed.
+  At the overlap its volume comes up and the main player moves on, only where
+  the two agree to within 30 ms; otherwise the song plays to its end with no
+  overlap rather than be heard twice. Started at the
   overlap instead, it took a quarter to half a second to make a sound, and
   that was a hole in every crossfade.
 - **Loudness, the equalizer, the fade and the effects are stages of one audio

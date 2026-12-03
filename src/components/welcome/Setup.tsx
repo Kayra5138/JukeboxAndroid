@@ -36,35 +36,14 @@ import {
   outlinedClip,
   page,
   usePressed,
-  type ThemeChoice,
 } from '../../lib/theme/index';
-import { ThemePicker } from '../../lib/theme/ThemePicker';
+import { ThemeShelves } from '../../lib/theme/ThemeShelves';
 import { languageForLocale, type SetupStep } from '../../lib/ui/welcome';
 import { finishWelcome, welcomeSteps } from '../../lib/ui/welcomeStore';
 import { useBack } from '../../lib/ui/back';
 import { setLibraryViews, useLibraryViews } from '../../lib/ui/libraryViews';
 import { haptic } from '../../lib/ui/haptics';
 import { NumberStepper } from '../NumberStepper';
-
-/**
- * The themes the first start offers: following the phone, which is what the
- * app does unless told otherwise, and two of each kind — light, dark, glass —
- * with the wallpaper's colours where the phone has them to give. Enough to
- * see that there is a choice and what sort; the other dozen are a row away
- * in Settings, and a first start is no place to page through all of them.
- */
-const SETUP_THEMES: readonly ThemeChoice[] = [
-  'system',
-  'light',
-  'dark',
-  'pastel',
-  'sepia',
-  'black',
-  'midnight',
-  'glass',
-  'frost',
-  'material',
-];
 
 /**
  * The first start: a few screens over everything else, before anything else
@@ -370,7 +349,7 @@ function songsUnder(folders: readonly LibraryFolder[], path: string): number {
   }, 0);
 }
 
-/** A handful of themes, each a picture of itself, chosen as they are tapped: the app behind the setup changes too. */
+/** Every theme, on the shelves Settings has, chosen as they are tapped: the app behind the setup changes too. */
 function LookStep() {
   const t = useT();
   const styles = useStyles();
@@ -378,7 +357,7 @@ function LookStep() {
     <>
       <Text style={styles.note}>{t.welcome.setup.look.note}</Text>
       <View style={styles.pickerCard}>
-        <ThemePicker only={SETUP_THEMES} />
+        <ThemeShelves first />
       </View>
       <Text style={styles.small}>{t.welcome.setup.look.more}</Text>
     </>
@@ -609,7 +588,8 @@ const useStyles = makeStyles((c) => {
     heading: { color: c.text, fontSize: TYPE.title, fontWeight: '600', letterSpacing: -0.4, marginTop: SPACE.s },
     note: { color: c.textSecondary, fontSize: TYPE.small, lineHeight: LEADING.small, marginTop: SPACE.s, marginBottom: SPACE.l },
     card: { backgroundColor: c.surface, borderRadius: c.radius.card, overflow: 'hidden', ...outlinedClip(c) },
-    pickerCard: { backgroundColor: c.surface, borderRadius: c.radius.card, paddingHorizontal: SPACE.m, paddingVertical: SPACE.s, ...outlinedClip(c) },
+    // The shelves run to the card's edges, their tiles in from them by their own room.
+    pickerCard: { backgroundColor: c.surface, borderRadius: c.radius.card, paddingTop: SPACE.m, ...outlinedClip(c) },
     rule: { height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: SPACE.l },
     option: {
       flexDirection: 'row',

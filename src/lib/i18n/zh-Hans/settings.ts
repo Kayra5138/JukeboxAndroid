@@ -37,9 +37,9 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: '由他人制作并包含在应用中的内容及其来源。点按一行可打开其页面。',
-    uses: { aero: 'Aero 的背景', sundown: 'Sundown 的背景', dorfic: 'DORFic 的背景', frost: '磨砂玻璃的背景', night: '夜色玻璃的背景' },
+    uses: { aero: 'Aero 的背景', sundown: 'Sundown 的背景', dorfic: 'DORFic 的背景', frost: '磨砂玻璃的背景', night: '夜色玻璃的背景', recapType: '回顾的字体' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
-    licences: { CC0: 'CC0', permission: '经许可使用' },
+    licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: '经许可使用' },
     edited: '已在此编辑',
   },
   categories: {
@@ -64,6 +64,8 @@ export const settings: Strings['settings'] = {
     note: '应用使用的语言，不跟随手机的系统语言。',
   },
   theme: {
+    /** The card a theme of glass is first chosen under while the decoration is held still, under the setting's name. */
+    stillGlass: '它已开启，因此此主题的玻璃不带模糊地绘制，并加上一层更厚的薄膜，让文字易于阅读。可在 设置 › 动效与振动 中关闭。',
     title: '主题',
     open: '多种配色、玻璃效果，或自己调配一款。',
     note: '“跟随系统”会按照手机的浅色或深色模式切换。',
@@ -96,6 +98,7 @@ export const settings: Strings['settings'] = {
     },
     /** The pencil on the Custom theme's tile, to a screen reader. */
     edit: '编辑自定义主题',
+    plainGlass: { title: '简洁玻璃背景', note: '玻璃主题显示其配色的柔和渐变，而不是照片或封面的天空。' },
     /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: '每次换个主题',
@@ -227,6 +230,8 @@ export const settings: Strings['settings'] = {
     title: '减少装饰动效',
     note:
       '适合容易掉帧的手机。页面和弹出面板直接打开，不带动画；封面不再淡入，唱片和可视化效果保持静止，玻璃效果不再模糊。',
+    /** Under the switch: what it does to a theme of glass (`Frost`). */
+    glassNote: '在玻璃主题中，栏和面板没有模糊效果，因此玻璃会加厚，让上面的文字易于阅读。',
   },
   scriptNames: { title: '其他文字的名称', latin: '拉丁字母', original: '原文', note: '当查找同时找到歌曲的拉丁字母名和原文名（日文、中文、韩文）时，曲库显示哪一个。之前查找过的歌曲在重新查找后补全。' },
   haptics: {
@@ -241,7 +246,7 @@ export const settings: Strings['settings'] = {
       custom: "在下方选择哪些时刻振动。",
     },
     strength: "强度",
-    strengthNote: "松手时可感受到。100% 为推荐值；超过后同样的触感会更重，超过 200% 时电机以最大强度振动。电机无法调节强弱的手机在此之前保持其自身强度。",
+    strengthNote: "松手时可感受到。100% 为推荐值；超过后同样的触感会更重，在 200% 时最重。电机无法调节强弱的手机保持其自身强度。",
     /** Beside the strength where it is the one the app comes with and suggests. */
     recommended: "推荐",
     groupsHeading: "哪些会振动",
@@ -351,6 +356,9 @@ export const settings: Strings['settings'] = {
     /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
     floatingBars: '悬浮栏',
     floatingBarsNote: '顶栏、标签栏和迷你播放器显示在远离屏幕边缘的玻璃面板上，而不是横跨整个宽度。',
+    /** The bar along the top of every tab going out of the way as a list is scrolled down (`ui/topHide.ts`). */
+    autoHide: '滚动时隐藏顶栏',
+    autoHideNote: '向下滚动列表时让开，向上一动就立即回来。',
     floatingApart: '逐个设置各栏',
     floatingApartNote: '顶栏、标签栏和迷你播放器各有自己的开关，并可设置如何合并。横屏时它们一起悬浮：只要有一个悬浮，全部都会悬浮。',
     floating: '悬浮标签栏',

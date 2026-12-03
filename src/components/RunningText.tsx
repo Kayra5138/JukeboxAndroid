@@ -2,20 +2,27 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
+import { SPACE } from '../lib/theme/measures';
 import { useMotionReduced } from '../lib/ui/motion';
 
-/** How long the words rest at either end before they run back, in milliseconds. */
+/** How long the words rest at their start before they run, in milliseconds. */
 const REST_MS = 1600;
 /** How fast they run, in points a second: slow enough to be read as they go. */
 const RUN_SPEED = 30;
+/** The room between the words and the same words come round again after them. */
+const GAP = SPACE.xl * 2;
 
 /**
  * Words on one line that, where they are longer than the room they have, run
- * along it to their end and back again, resting at either end, rather than
+ * round: off to the left and in again from the right, the same words after a
+ * gap, until they stand at their start again, where they rest; rather than
  * being cut short or taking a second line (26 Nov, Kayra: the panel of what
  * is playing, whose cover and buttons moved with every name a line longer or
- * shorter). Where they fit, they stand still. With the decoration held still
- * (`useMotionReduced`), cut short with an ellipsis instead.
+ * shorter). The whole way round whatever is over: run to their end and back,
+ * words a little too long only rocked a few points from side to side (2 Dec,
+ * Kayra: "Rock You Like a Hurricane"). Where they fit, they stand still. With
+ * the decoration held still (`useMotionReduced`), cut short with an ellipsis
+ * instead.
  */
 export function RunningText({ style, children }: { style?: StyleProp<TextStyle>; children: ReactNode }) {
   const still = useMotionReduced();
@@ -28,16 +35,17 @@ export function RunningText({ style, children }: { style?: StyleProp<TextStyle>;
     cancelAnimation(at);
     at.value = 0;
     if (still || over <= 0) return;
-    const run = (over / RUN_SPEED) * 1000;
+    // Once round is the words and the gap after them; at its end the copy behind stands where they began, and the two change places unseen.
+    const round = wide + GAP;
     at.value = withRepeat(
       withSequence(
-        withDelay(REST_MS, withTiming(-over, { duration: run, easing: Easing.linear })),
-        withDelay(REST_MS, withTiming(0, { duration: run, easing: Easing.linear }))
+        withDelay(REST_MS, withTiming(-round, { duration: (round / RUN_SPEED) * 1000, easing: Easing.linear })),
+        withTiming(0, { duration: 0 })
       ),
       -1
     );
     return () => cancelAnimation(at);
-  }, [at, over, still]);
+  }, [at, over, wide, still]);
 
   const moved = useAnimatedStyle(() => ({ transform: [{ translateX: at.value }] }));
 
@@ -54,15 +62,17 @@ export function RunningText({ style, children }: { style?: StyleProp<TextStyle>;
         In a strip that does not scroll, which lets the words be as long as
         they are rather than as the room: that length is what is run along.
       */}
-      <ScrollView
-        horizontal
-        scrollEnabled={false}
-        showsHorizontalScrollIndicator={false}
-        onContentSizeChange={(width) => setWide(width)}>
-        <Animated.View style={moved}>
-          <Text style={style} numberOfLines={1}>
+      <ScrollView horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false}>
+        <Animated.View style={[styles.round, moved]}>
+          <Text style={style} numberOfLines={1} onLayout={(event) => setWide(event.nativeEvent.layout.width)}>
             {children}
           </Text>
+          {/* The same words again, a gap behind, for coming in from the right: only while they run, and not read out twice. */}
+          {over > 0 ? (
+            <Text style={[style, styles.after]} numberOfLines={1} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              {children}
+            </Text>
+          ) : null}
         </Animated.View>
       </ScrollView>
     </View>
@@ -71,4 +81,6 @@ export function RunningText({ style, children }: { style?: StyleProp<TextStyle>;
 
 const styles = StyleSheet.create({
   room: { overflow: 'hidden', alignSelf: 'stretch' },
+  round: { flexDirection: 'row' },
+  after: { marginLeft: GAP },
 });

@@ -5,7 +5,6 @@ import {
   BroughtBackIcon,
   CrossIcon,
   DiscIcon,
-  FileIcon,
   HeartIcon,
   InfoIcon,
   KeysIcon,
@@ -37,7 +36,7 @@ import { isListened } from '../lib/listen/rules';
 import { isTape } from '../lib/tapes/tape';
 import { asideOf } from '../lib/library/setAside';
 import { seriesOf } from '../lib/podcasts/series';
-import { canShare } from '../lib/media/share';
+import { waysToShare } from './share/ShareMenu';
 import { haptic } from '../lib/ui/haptics';
 import { ArtistLinks, LeaveFirst } from './NameLinks';
 import { SPACE } from '../lib/theme/measures';
@@ -56,7 +55,6 @@ export type TrackAction =
   | 'tiles'
   | 'details'
   | 'share'
-  | 'shareFile'
   | 'delete'
   // Kept out of Tracks and of shuffling everything, or back: see `library/setAside.ts`.
   | 'setAside'
@@ -91,8 +89,6 @@ const SONG_MENU: Layout = {
     'album',
     'details',
     'tiles',
-    // The file itself, to another app; see `media/share.ts`.
-    'shareFile',
     // One of the three, by how it is set aside.
     'setAside',
     'bringBack',
@@ -110,7 +106,7 @@ const SONG_MENU: Layout = {
  */
 const TAPE_MENU: Layout = {
   quick: ['playFromStart', 'playNext', 'addToQueue', 'share'],
-  rows: ['markTape', 'series', 'tapeFolder', 'tapeDetails', 'shareFile', 'delete'],
+  rows: ['markTape', 'series', 'tapeFolder', 'tapeDetails', 'delete'],
 };
 
 /** The shorter name an entry goes by across the top, where there is a quarter of the width for it. */
@@ -128,7 +124,6 @@ const ICONS: Partial<Record<Entry, MenuIcon>> = {
   details: PencilIcon,
   tiles: KeysIcon,
   share: ShareIcon,
-  shareFile: FileIcon,
   delete: TrashIcon,
   setAside: AsideIcon,
   bringBack: BroughtBackIcon,
@@ -154,8 +149,8 @@ export function offered(action: TrackAction, track: Track, hidden?: readonly Tra
     (action !== 'tapeFolder' || (tape && !series)) &&
     (action !== 'keepListened' || listened) &&
     !(listened && (NOT_FOR_LISTENED as readonly TrackAction[]).includes(action)) &&
-    // Only a file of the phone's library can be handed to another app.
-    ((action !== 'share' && action !== 'shareFile') || canShare(track)) &&
+    // Where it can go some way: as a link, or as its file where that is one of the phone's library (`share/ways.ts`).
+    (action !== 'share' || waysToShare([track]).length > 0) &&
     !(isDiscoverTrack(track.id) && (NOT_FOR_DISCOVER as readonly string[]).includes(action)) &&
     // Only where there is a record to go to. A track whose album nobody knows would lead to an empty screen.
     (action !== 'album' || Boolean(track.album?.trim())) &&

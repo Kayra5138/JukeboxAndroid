@@ -253,7 +253,6 @@ export const details: Strings['details'] = {
       },
       addToList: { label: 'Zur Liste hinzufügen', hint: 'Legt sie in eine deiner Listen' },
       share: { label: 'Teilen', hint: 'Schickt die Dateien an eine andere App: einen Chat, eine Mail, ein Handy in der Nähe' },
-      shareFile: { label: 'Als Datei teilen', hint: 'Als die Datei selbst gesendet: ein Chat behält sie als Dokument' },
       reset: {
         label: 'Zurücksetzen',
         hint: 'Vergisst, was beim Nachschlagen für sie gefunden wurde. Deine eigenen Änderungen bleiben.',

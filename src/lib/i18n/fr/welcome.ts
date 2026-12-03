@@ -33,8 +33,7 @@ export const welcome: Strings['welcome'] = {
     look: {
       heading: 'Choisis une apparence',
       note: 'Touche-en un pour l’essayer.',
-      more:
-        'D’autres thèmes, et le choix des deux utilisés quand l’appli suit le système, sont dans Paramètres → Thème.',
+      more: 'Tu peux le changer quand tu veux dans les Paramètres.',
     },
     views: {
       heading: 'Ce que montre la bibliothèque',
@@ -80,6 +79,8 @@ export const welcome: Strings['welcome'] = {
       'Sous les commandes, le bouton des paroles les affiche au fil du morceau, et une fois qu’elles sont affichées, le bouton qui apparaît à côté les traduit. La roue dentée regroupe la vitesse et la tonalité, les effets et le minuteur de veille.',
     discover:
       'Découvrir trouve des morceaux que tu n’as pas encore. Tant que tu n’as pas beaucoup écouté, il part des artistes dont tu as le plus de morceaux, puis il apprend de ce que tu écoutes.',
+    history: 'Tu viens de Spotify, YouTube Music, Apple Music ou Last.fm ? Apporte ton historique d’écoute dans Jukebox, et tes statistiques commencent il y a des années plutôt qu’aujourd’hui.',
+    historyGo: 'Voir',
     dismiss: 'Compris',
     dismissHint: 'Range cette astuce pour de bon',
   },

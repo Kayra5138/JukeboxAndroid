@@ -37,9 +37,9 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Başkalarının yapıp uygulamada yer alanlar ve her birinin kaynağı. Satıra dokununca sayfası açılır.',
-    uses: { aero: 'Aero’nun arka planı', sundown: 'Sundown’un arka planı', dorfic: 'DORFic’in arka planı', frost: 'Buzlu cam’ın arka planı', night: 'Gece camı’nın arka planı' },
+    uses: { aero: 'Aero’nun arka planı', sundown: 'Sundown’un arka planı', dorfic: 'DORFic’in arka planı', frost: 'Buzlu cam’ın arka planı', night: 'Gece camı’nın arka planı', recapType: 'Özetin yazı tipi' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
-    licences: { CC0: 'CC0', permission: 'İzinle' },
+    licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'İzinle' },
     edited: 'burada düzenlendi',
   },
   categories: {
@@ -64,6 +64,8 @@ export const settings: Strings['settings'] = {
     note: 'Uygulamanın dili. Telefonun dilinden bağımsızdır.',
   },
   theme: {
+    /** The card a theme of glass is first chosen under while the decoration is held still, under the setting's name. */
+    stillGlass: 'Açık olduğu için bu temanın camı bulanıklık olmadan, yazıları okunur kalsın diye daha kalın bir filmle çizilir. Ayarlar › Hareket ve titreşim\'den kapatılabilir.',
     title: 'Tema',
     open: 'Renkler, cam ya da kendi yaptığın bir tema.',
     note: 'Sistem seçeneği, telefonun açık ya da koyu tema ayarına uyar.',
@@ -96,6 +98,7 @@ export const settings: Strings['settings'] = {
     },
     /** The pencil on the Custom theme's tile, to a screen reader. */
     edit: 'Özel temayı düzenle',
+    plainGlass: { title: 'Sade cam arka planı', note: 'Cam temalar fotoğraf ya da kapağın göğü yerine kendi renklerinde yumuşak bir gradyan gösterir.' },
     /** The setting that draws a theme at random each time the app is opened. */
     shuffle: {
       title: 'Her açılışta farklı tema',
@@ -228,6 +231,8 @@ export const settings: Strings['settings'] = {
     title: 'Animasyonları azalt',
     note:
       'Kare atlayan telefonlar için. Sayfalar ve pencereler animasyonsuz açılır, kapaklar solarak gelmez, plak ve görselleştiriciler durur, cam bulanıklık olmadan çizilir.',
+    /** Under the switch: what it does to a theme of glass (`Frost`). */
+    glassNote: 'Cam temalarda barlar ve panolar bulanıklaşmaz; yazıları kolay okunsun diye camları daha kalın bir filmle kaplanır.',
   },
   scriptNames: { title: 'Diğer yazılardaki adlar', latin: 'Latin harfleri', original: 'Orijinal', note: 'Bir arama şarkının adını hem kendi yazısıyla (Japonca, Çince, Korece) hem Latin harfleriyle bulduysa kütüphanenin hangisini göstereceği. Bu eklenmeden önce aranmış şarkılar yeniden arandığında dolar.' },
   haptics: {
@@ -242,7 +247,7 @@ export const settings: Strings['settings'] = {
       custom: "Aşağıdan hangi anların titreşeceğini seç.",
     },
     strength: "Şiddet",
-    strengthNote: "Bıraktığında hissedilir. %100 önerilen ayardır; üstünde aynı dokunuşlar ağırlaşır, %200'ün üstünde motor gidebildiği kadar güçlü çalışır. Motoru hafifletilip güçlendirilemeyen telefonlar o noktaya kadar kendi şiddetinde titreşir.",
+    strengthNote: "Bıraktığında hissedilir. %100 önerilen ayardır; üstünde aynı dokunuşlar ağırlaşır, %200'de en ağır haline ulaşır. Motoru hafifletilip güçlendirilemeyen telefonlar kendi şiddetinde titreşir.",
     /** Beside the strength where it is the one the app comes with and suggests. */
     recommended: "önerilen",
     groupsHeading: "Neler titreşsin",
@@ -352,6 +357,9 @@ export const settings: Strings['settings'] = {
     /** The one switch for all the bars, and the row each bar's own fold out of (`ui/floatingBars.ts`). */
     floatingBars: 'Yüzen barlar',
     floatingBarsNote: 'Üst bar, sekme barı ve mini oynatıcı tüm genişlik boyunca uzanmak yerine kenarlardan ayrık cam panolarda durur.',
+    /** The bar along the top of every tab going out of the way as a list is scrolled down (`ui/topHide.ts`). */
+    autoHide: 'Kaydırırken üst barı gizle',
+    autoHideNote: 'Liste aşağı kaydırılınca çekilir, yukarı doğru ilk harekette geri gelir.',
     floatingApart: 'Barları tek tek ayarla',
     floatingApartNote: 'Üst bar, sekme barı ve mini oynatıcı için ayrı anahtarlar ve nasıl birleşecekleri. Yatayda hepsi birlikte yüzer: biri yüzerse hepsi yüzer.',
     floating: 'Yüzen sekme barı',

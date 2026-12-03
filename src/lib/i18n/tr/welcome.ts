@@ -32,8 +32,7 @@ export const welcome: Strings['welcome'] = {
     look: {
       heading: 'Görünümü seç',
       note: 'Denemek için birine dokun.',
-      more:
-        'Diğer temalar ve telefonu takip ederken hangi ikisinin kullanılacağı Ayarlar → Tema’da.',
+      more: 'İstediğin zaman Ayarlar’dan değiştirebilirsin.',
     },
     views: {
       heading: 'Kütüphanede neler olsun',
@@ -79,6 +78,8 @@ export const welcome: Strings['welcome'] = {
       'Kontrollerin altındaki sözler düğmesi, şarkı çalarken sözleri gösterir; sözler açılınca yanında beliren düğme onları çevirir. Dişli simgesinde hız ve perde, efektler ve uyku zamanlayıcısı var.',
     discover:
       'Keşfet, sende henüz olmayan şarkıları bulur. Bir süre dinleyene kadar kütüphanende en çok şarkısı olan sanatçılardan yola çıkar ve dinlediklerinden öğrenir.',
+    history: 'Spotify, YouTube Music, Apple Music ya da Last.fm’den mi geliyorsun? Dinleme geçmişini Jukebox’a taşı; istatistiklerin bugünden değil, yıllar öncesinden başlasın.',
+    historyGo: 'Göster',
     dismiss: 'Anladım',
     dismissHint: 'Bu ipucunu bir daha göstermez',
   },

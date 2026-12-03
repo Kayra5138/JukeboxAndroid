@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 
 import {
+  AsideIcon,
+  BroughtBackIcon,
   DiscIcon,
   HeartIcon,
   InfoIcon,
@@ -13,7 +15,8 @@ import {
   QueueIcon,
   ShareIcon,
   SparkleIcon,
-  TickIcon, AsideIcon, BroughtBackIcon } from './Icons';
+  TickIcon,
+} from './Icons';
 import type { PressIcon, PressRingFor } from './PressMenu';
 import { offered, type TrackAction } from './TrackMenu';
 import { useT } from '../lib/i18n/index';
@@ -60,7 +63,6 @@ const ICONS: Record<Exclude<Slice, 'favorite'>, (props: { size: number; color: s
   tiles: SparkleIcon,
   details: PencilIcon,
   share: ShareIcon,
-  shareFile: ShareIcon,
   delete: ShareIcon,
   keepListened: ListAddIcon,
   series: ListsIcon,

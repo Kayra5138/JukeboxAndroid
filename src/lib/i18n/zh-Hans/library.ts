@@ -92,6 +92,7 @@ export const library: Strings['library'] = {
       folders: '搜索文件夹',
       tapes: '搜索磁带、节目和作者',
     },
+    searchShort: { tracks: '搜索歌曲', albums: '搜索专辑', artists: '搜索艺人', folders: '搜索文件夹', tapes: '搜索磁带' },
     sort: '排序',
     sortShort: { name: '名称', added: '最新', played: '最近', colour: '颜色' },
     sortedBy: {
@@ -244,8 +245,7 @@ export const library: Strings['library'] = {
     series: { label: '打开节目', hint: '它的单集，以及新单集如何下载' },
     tapeFolder: { label: '打开所在文件夹', hint: '同一文件夹里的其他内容' },
     tapeDetails: { label: '查看详情', hint: '听到哪里、来源和文件' },
-    share: { label: '分享', hint: '以音频发送：聊天中可直接播放' },
-    shareFile: { label: '以文件分享', hint: '以文件本身发送：聊天中作为文档保存' },
+    share: { label: '分享', hint: '询问分享方式：链接、音频或文档' },
     album: { label: '前往专辑', hint: '按顺序查看这张专辑的其余歌曲' },
     addToPlaylist: { label: '添加到歌单', hint: '你的某个歌单，或新建一个' },
     setAside: { label: '搁置', hint: '不出现在“歌曲”和全部随机播放中' },

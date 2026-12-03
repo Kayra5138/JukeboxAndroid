@@ -840,6 +840,35 @@ const LIST_MEMBERS_BY_TRACK = `
   CREATE INDEX IF NOT EXISTS playlist_tracks_track ON playlist_tracks (track_id);
 `;
 
+/**
+ * How long each tape was listened to, and when (2 Dec, Kayra: the tapes on
+ * cards of their own at the end of the recap). Apart from the plays, which a
+ * tape is kept out of so that it is not the most played song, Discover's lesson
+ * or a listen sent to ListenBrainz; here only to be counted.
+ */
+const TAPE_LISTENS = `
+  CREATE TABLE IF NOT EXISTS tape_listens (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    track_id       TEXT    NOT NULL,
+    started_at     INTEGER NOT NULL,
+    seconds_played REAL    NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS tape_listens_started_at ON tape_listens (started_at);
+`;
+
+/**
+ * The YouTube video a song heard on YouTube Music was, for a song brought in
+ * with another app's history that is not on the phone (`absent:` ids): what
+ * fetching it later downloads, the very video rather than a search for its
+ * name (2 Dec, Kayra: the songs listened to and not here, found and fetched).
+ */
+const HISTORY_VIDEOS = `
+  CREATE TABLE IF NOT EXISTS history_videos (
+    track_id TEXT PRIMARY KEY,
+    video_id TEXT NOT NULL
+  );
+`;
+
 export const MIGRATIONS: string[] = [
   LEGACY_DATA,
   LYRICS_UNREACHABLE,
@@ -883,6 +912,8 @@ export const MIGRATIONS: string[] = [
   LIST_MEMBERS_BY_TRACK,
   LIST_PINNED,
   LIST_ORIGIN_AND_PLACE,
+  TAPE_LISTENS,
+  HISTORY_VIDEOS,
 ];
 
 /**

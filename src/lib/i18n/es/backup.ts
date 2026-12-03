@@ -60,7 +60,7 @@ export const backup: Strings['backup'] = {
 
   history: {
     title: 'Importar historial de escucha',
-    note: 'Tus escuchas de Last.fm, Spotify, Apple Music o ListenBrainz, de los archivos que te dejan descargar. Verás lo que se ha encontrado y se te preguntará antes de cambiar nada.',
+    note: 'Tus escuchas de Last.fm, Spotify, Apple Music, YouTube Music o ListenBrainz, de los archivos que te dejan descargar. Verás lo que se ha encontrado y se te preguntará antes de cambiar nada.',
     question: '¿Importar estas escuchas?',
     range: (from, to) => (from === to ? `Todas del ${from}.` : `Del ${from} al ${to}.`),
     matched: (matched, total) =>
@@ -73,8 +73,40 @@ export const backup: Strings['backup'] = {
     added: (count) =>
       `${format.number(count)} ${oneOrMany(count, 'escucha añadida', 'escuchas añadidas')} a tu historial.`,
     notHistory:
-      'Eso no es un historial de escucha que Jukebox pueda leer. Elige los archivos que te dio Last.fm, Spotify, Apple Music o ListenBrainz: CSV o JSON, o el zip en el que venían.',
+      'Eso no es un historial de escucha que Jukebox pueda leer. Elige los archivos que te dio Last.fm, Spotify, Apple Music, YouTube Music o ListenBrainz: CSV, JSON o HTML, o el zip en el que venían.',
     tooBig: 'Ese archivo es demasiado grande para leerlo.',
+    youtubeLibraryOnly: 'Esa es la lista de canciones de tu biblioteca de YouTube Music, que no dice cuándo se escucharon. Elígela junto con el historial de reproducciones del mismo Takeout.',
     failed: 'No se han podido importar las escuchas. No se ha cambiado nada.',
+    intro: 'Consigue tu historial de escucha de cada app de abajo y elige aquí los archivos: todos a la vez o app por app. No cambia nada hasta que hayas visto lo encontrado y digas que sí.',
+    choose: 'Elegir archivos',
+    open: (place) => `Abrir ${place}`,
+    how: {
+      spotify: 'En la página de privacidad de Spotify, pide tu historial de reproducción ampliado: cada año que has escuchado, al segundo. Puede tardar hasta 30 días; los datos de la cuenta llegan antes y cubren el último año. Spotify te envía un correo cuando está listo: descarga el zip y elígelo aquí tal cual.',
+      youtube: 'En Google Takeout, desmarca todo y marca solo YouTube y YouTube Music. En sus datos deja el historial y music-library-songs, y en los formatos elige JSON para el historial. Google te envía un correo cuando está listo: descarga el zip y elígelo aquí tal cual. YouTube no dice cuánto sonó una canción; una saltada en menos de medio minuto se nota por la siguiente y no se cuenta.',
+      apple: 'En la página Datos y privacidad de Apple, pide una copia de tu información de los servicios multimedia de Apple. Apple te envía un correo cuando está listo, en una semana: descarga el zip y elígelo aquí tal cual.',
+      lastfm: 'Last.fm no tiene exportación propia. Un exportador gratuito hecho por sus oyentes, como el enlazado aquí, guarda tus scrobbles en un archivo CSV: elige ese archivo aquí.',
+      listenbrainz: 'En ListenBrainz, exporta tus escuchas desde Ajustes › Exportar y elige el archivo aquí.',
+    },
+    topSongs: 'Canciones más escuchadas',
+    topArtists: 'Artistas más escuchados',
+  },
+  missing: {
+    title: 'No están en este teléfono',
+    row: 'Canciones que no están en este teléfono',
+    rowNote: 'Busca y descarga las canciones que escuchaste y no están aquí, las más escuchadas primero.',
+    note: 'Canciones que escuchaste en otra app y no están en este teléfono, las más escuchadas primero. Marca las que buscar y descargar; no se descarga nada hasta que lo digas.',
+    none: 'Todas las canciones de tu historial de escucha están en este teléfono.',
+    showLabel: 'Cuántas de las más escuchadas mostrar',
+    shown: (count, total) => `Las ${format.number(count)} más escuchadas de ${format.number(total)}.`,
+    intoList: 'Ponerlas en una lista nueva',
+    intoListNote: 'Cada canción se suma a la lista al llegar.',
+    listTitle: 'Nombre de la lista',
+    listName: 'De mi historial de escucha',
+    listFrom: (app) => `De ${app}`,
+    chosen: (count) => `${format.number(count)} ${oneOrMany(count, 'elegida', 'elegidas')}`,
+    fetch: (count) => `Descargar ${format.number(count)}`,
+    asked: (count) =>
+      `${format.number(count)} ${oneOrMany(count, 'canción pedida', 'canciones pedidas')}. Llegan a Descargas, y sus escuchas van con ellas.`,
+    refused: 'No se han podido pedir las canciones.',
   },
 };

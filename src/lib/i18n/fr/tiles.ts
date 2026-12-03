@@ -15,6 +15,11 @@ export const tiles: Strings['tiles'] = {
     earlier: '−20 ms',
     later: '+20 ms',
     offset: (ms) => `${ms} ms`,
+    lyrics: 'Paroles pendant le jeu',
+    lyricsOriginal: 'Original',
+    lyricsTranslated: 'Traduit',
+    lyricsLooking: 'Recherche des paroles…',
+    lyricsNone: 'Ce morceau n’a pas de paroles synchronisées, aucune ne s’affiche donc.',
     start: 'Jouer depuis le début',
     starting: 'Démarrage…',
     screenReader:

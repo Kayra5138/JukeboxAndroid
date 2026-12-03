@@ -75,6 +75,8 @@ export const IN_PLACE = new Set([
   'settings-library',
   'settings-downloads',
   'settings-data',
+  'settings-history',
+  'missing-songs',
   'settings-credits',
   'report',
   'folders',
@@ -146,6 +148,10 @@ function routesOf(state: unknown): Routes | null {
 /** Where an upright picture is cut sideways: its horizon, as a share of the way down it that the cut is placed at. */
 const SIDEWAYS_AT = { top: '72%' } as const;
 
+/** Where an upright screen cuts a picture: by its top, and across where the theme says (`picture.upright`), else the middle. */
+const uprightAt = (across: number | undefined) =>
+  across == null ? ('top' as const) : { top: 0, left: `${Math.round(across * 100)}%` as const };
+
 /** How long after a page is put up its picture is placed again: by when one coming in from the side has come in. */
 const PLACED_AFTER_MS = 500;
 
@@ -198,7 +204,8 @@ function Paged({
   const picture = effectsOf(c)?.picture;
   const fadesOver = effectsOf(c)?.fadesOver === true;
   // The sky of what is playing, where the theme's sky is the cover's: see `useCoverSky`.
-  const coverSky = useCoverSky(effectsOf(c)?.coverSky);
+  // Plain, where the plain background of glass is on (`withPlainSky`).
+  const coverSky = useCoverSky(effectsOf(c)?.coverSky, effectsOf(c)?.plainSky === true);
   const skyRef = useRef<View>(null);
   /*
     The page's picture as the screen's, wherever on the screen the page is:
@@ -235,7 +242,7 @@ function Paged({
         the one drawn after it had been changed (25 Nov, Kayra: "the
         background never changes").
       */}
-      <Image source={BACKDROP_PICTURES[picture.name]} cachePolicy="memory" contentFit="cover" contentPosition={sideways ? SIDEWAYS_AT : 'top'} style={StyleSheet.absoluteFill} />
+      <Image source={BACKDROP_PICTURES[picture.name]} cachePolicy="memory" contentFit="cover" contentPosition={sideways ? SIDEWAYS_AT : uprightAt(picture.upright)} style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, backdrop]} />
       </View>
     </View>
@@ -392,6 +399,8 @@ const SCROLLS_UNDER = new Set([
   'settings-library',
   'settings-downloads',
   'settings-data',
+  'settings-history',
+  'missing-songs',
   'settings-credits',
   'report',
   'left-out',

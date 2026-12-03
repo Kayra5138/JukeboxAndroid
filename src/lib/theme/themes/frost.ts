@@ -101,6 +101,8 @@ export const frost: Theme = {
       backdrop: ['linear-gradient(180deg, #ffffff00 0%, #ffffff00 60%, #ffffff1a 100%)'],
       picture: {
         name: 'frost',
+        // Measured where the plain page's glows and ends are, as seen: see Aero.
+        plain: { glows: ['#b5a3f2', '#abcef1', '#aecdf2'], top: '#a7aff2', foot: '#a6ccf2' },
         // Measured from the picture: its commonest colours, then its darkest and its lightest pixel. Not read over: see Aero.
         colours: [
           '#91beed', '#a6cdf3', '#cedeef', '#dfe0f1', '#ce9fec', '#cbbcf2', '#c8d3eb', '#b6d7f3', '#9ec9f3',

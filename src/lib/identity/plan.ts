@@ -1,5 +1,7 @@
 import type { BackupTrack } from '../backup/format.ts';
 import { matchTracks, type LocalTrack } from '../backup/match.ts';
+import { looseSongKey } from '../discover/variants.ts';
+import { LISTEN_PREFIX } from '../listen/rules.ts';
 
 /**
  * Knowing a file again after the media store has given it a new number.
@@ -408,4 +410,75 @@ export function settle(
   for (const pair of proposal.asks) ask(pair);
 
   return settled;
+}
+
+/**
+ * One key for a song by whom and what it is (`looseSongKey`), or nothing where
+ * it has no artist or no title to be known by: a title alone is a likeness of
+ * too many songs.
+ */
+export function songKey(title: string | null | undefined, artist: string | null | undefined): string | null {
+  if (!title || !artist) return null;
+  const key = looseSongKey({ title, artist });
+  const [who, what] = key.split('|');
+  return who && what ? key : null;
+}
+
+/** A history with no file to its name: what it was called the last time it was played. */
+export type Orphan = { id: string; title: string; artist: string | null };
+
+/**
+ * Whether an id is a song heard before it was in the library: played in
+ * Discover (`discover:`) or from Search (`listen:`), from a file of its own.
+ * Kept from Discover it is joined to its file at once; downloaded some other
+ * way it was not, and its listens stayed apart (1 Dec, Kayra).
+ */
+export const heardBefore = (id: string): boolean => id.startsWith('discover:') || id.startsWith(LISTEN_PREFIX);
+
+/**
+ * Histories with no file to their name, each matched to the song in the
+ * library it is likely to be.
+ *
+ * Their file has gone: a song deleted and downloaded again months later,
+ * brought back by a backup or an import for a file not on the phone, or heard
+ * in Discover or from Search and then downloaded another way. A file that has
+ * gone is otherwise only looked for among the files that arrive in the same
+ * scan, by its name, so a song downloaded again under another name kept its
+ * old listens apart (1 Dec, Kayra: "Coda - Bloody Stream", five listens,
+ * against "BLOODY STREAM" by "Coda, Saori Kodama, …").
+ *
+ * Matched by `looseSongKey`: the first name of the credit and the title said
+ * plainly, without the artist in front of it or the notes on how a copy was
+ * issued. Only where one song in the library has the key, and there is an
+ * artist and a title to match on.
+ *
+ * A song heard before it was in the library is joined (`moves`): it is that
+ * song, as Discover's own keeping already takes it to be, and only a pair the
+ * user has said is two songs is left. Anything else is a likeness and is asked
+ * (`asks`), unless it has been asked or answered already.
+ */
+export function orphansAlike(orphans: Orphan[], library: Scanned[], noted: Noted[]): { moves: Pair[]; asks: Pair[] } {
+  const found = { moves: [] as Pair[], asks: [] as Pair[] };
+  if (orphans.length === 0) return found;
+  const keyOf = songKey;
+  const songs = new Map<string, string[]>();
+  for (const track of library) {
+    const key = keyOf(track.title, track.artist);
+    if (!key) continue;
+    const ids = songs.get(key);
+    if (ids) ids.push(track.id);
+    else songs.set(key, [track.id]);
+  }
+  const states = new Map(noted.map((pair) => [pairKey(pair.from, pair.to), pair.state]));
+  for (const orphan of orphans) {
+    const key = keyOf(orphan.title, orphan.artist);
+    const ids = key ? songs.get(key) : undefined;
+    if (!ids || ids.length !== 1 || ids[0] === orphan.id) continue;
+    const pair = { from: orphan.id, to: ids[0]! };
+    const state = states.get(pairKey(pair.from, pair.to));
+    if (state === 'apart') continue;
+    if (heardBefore(orphan.id)) found.moves.push(pair);
+    else if (!state) found.asks.push(pair);
+  }
+  return found;
 }

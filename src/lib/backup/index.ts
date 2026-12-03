@@ -13,7 +13,7 @@ import {
   summarise,
   type Summary,
 } from './apply.ts';
-import { BACKUP_FORMAT, parseBackup, type Backup, type BackupTapes, type BackupTrack, type Cell } from './format.ts';
+import { BACKUP_FORMAT, BackupError, parseBackup, type Backup, type BackupTapes, type BackupTrack, type Cell } from './format.ts';
 import { setSmartRewind, setTapeFlag, smartRewind, tapeFlag } from '../tapes/settings.ts';
 import { matchTracks } from './match.ts';
 import { holdsAnything, readSettings, readTables, restore, type BackupDb } from './store.ts';
@@ -283,7 +283,7 @@ async function gather(): Promise<Backup> {
  * Answers false if they backed out of choosing, which is not a failure.
  */
 export async function exportBackup(): Promise<boolean> {
-  if (!JukeboxAudio.exportBackupAsync) throw new Error(strings().backup.needsBuildToExport);
+  if (!JukeboxAudio.exportBackupAsync) throw new BackupError(strings().backup.needsBuildToExport);
 
   const backup = await gather();
   return JukeboxAudio.exportBackupAsync(
@@ -300,7 +300,7 @@ export async function exportBackup(): Promise<boolean> {
  * throws where it could not be.
  */
 export async function writeBackupToFolder(tree: string, keep: number): Promise<string> {
-  if (!JukeboxAudio.writeBackupToFolderAsync) throw new Error(strings().backup.needsBuildToExport);
+  if (!JukeboxAudio.writeBackupToFolderAsync) throw new BackupError(strings().backup.needsBuildToExport);
 
   const backup = await gather();
   return JukeboxAudio.writeBackupToFolderAsync(
@@ -332,7 +332,7 @@ export type Opened = {
  * can answer. Null if they backed out of choosing.
  */
 export async function openBackup(): Promise<Opened | null> {
-  if (!JukeboxAudio.openBackupAsync) throw new Error(strings().backup.needsBuildToImport);
+  if (!JukeboxAudio.openBackupAsync) throw new BackupError(strings().backup.needsBuildToImport);
 
   const picked = await JukeboxAudio.openBackupAsync();
   if (!picked) return null;

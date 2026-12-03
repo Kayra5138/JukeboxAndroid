@@ -19,6 +19,7 @@ import { tapChoice, watchTapChoice } from '../tapSetting';
 import { setAsideIdsIn, setAsideRules, withoutSetAside } from '../../library/setAside';
 import type { SetAside } from '../../library/setAsideRule';
 import { listsVersion } from '../../playlists/listEvents';
+import { noteError } from '../../support/errorLogStore';
 
 /**
  * Keeping the music going when the queue runs out, done.
@@ -119,6 +120,7 @@ function soon(delay = SETTLE_MS): void {
   if (!inFront()) {
     if (timer) clearTimeout(timer);
     timer = null;
+    if (spinning()) return;
     void Promise.resolve().then(look);
     return;
   }
@@ -130,6 +132,33 @@ function soon(delay = SETTLE_MS): void {
     timer = null;
     void look();
   }, delay);
+}
+
+/** How many looks taken behind the screen at once may be had in a second before they are taken to be going round. */
+const MOST_QUICK_LOOKS = 100;
+let quickLooks = 0;
+let quickSince = 0;
+
+/**
+ * Whether the looks taken behind the screen, each straight after the last
+ * with nothing in between, have gone round more often than any change could
+ * ask for: then no more are taken, and it is written down. Behind the screen
+ * a look is taken at once and not after a timer, which does not run there;
+ * a look that asked for another every time took the whole of the app's
+ * thread, nothing was drawn again, and the app opened on a blank screen
+ * until the music was stopped (1 Dec, a friend of Kayra's: no error, the
+ * notification playing on). A change still to come starts them again.
+ */
+function spinning(): boolean {
+  const now = Date.now();
+  if (now - quickSince > 1_000) {
+    quickSince = now;
+    quickLooks = 0;
+  }
+  quickLooks += 1;
+  if (quickLooks !== MOST_QUICK_LOOKS + 1) return quickLooks > MOST_QUICK_LOOKS;
+  noteError('playback', `the songs to follow were looked for ${MOST_QUICK_LOOKS} times in a second behind the screen, and left`);
+  return true;
 }
 
 /** Waits that a timer is keeping, to be let go at once if the app goes behind the screen and the timer stops. */
@@ -310,9 +339,13 @@ async function see(): Promise<void> {
 
   // Out of the way of the change that brought this about: the figures below are the library's.
   await breathe();
+  /*
+    Another queue came meanwhile, and its coming has asked for a look of its
+    own (`autoplayPlayerChanged`): this one is left. Asking again from here
+    was another look straight after, before the new queue could arrive.
+  */
   if (view !== v) {
     lastAbout = '';
-    lookAgain = true;
     return;
   }
 
@@ -323,9 +356,15 @@ async function see(): Promise<void> {
   const start = ended;
   const went = await player.append(picked.tracks, start, v.queue);
   if (went === 'stale') {
-    // The queue changed under the picking. Picked again for the queue as it is now.
+    /*
+      The queue changed under the picking, and the screen is still to be told
+      of it: picked again when it is, for the queue as it is then
+      (`autoplayPlayerChanged`). Asked for again from here, behind the screen,
+      where a look follows at once, the look found the same old queue every
+      time, since telling the screen needs the very thread it kept busy, and
+      went round for ever (1 Dec).
+    */
     lastAbout = '';
-    lookAgain = true;
     return;
   }
   // Refused, and said so where refusals are. Not tried again for this same queue: it would only be refused again.

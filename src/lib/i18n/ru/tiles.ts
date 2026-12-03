@@ -17,6 +17,11 @@ export const tiles: Strings['tiles'] = {
     earlier: `−20${NB}мс`,
     later: `+20${NB}мс`,
     offset: (ms) => `${ms}${NB}мс`,
+    lyrics: 'Текст песни в игре',
+    lyricsOriginal: 'Оригинал',
+    lyricsTranslated: 'Перевод',
+    lyricsLooking: 'Ищем текст песни…',
+    lyricsNone: 'У этого трека нет синхронизированного текста, поэтому он не показывается.',
     start: 'Играть с начала',
     starting: 'Запуск…',
     screenReader:

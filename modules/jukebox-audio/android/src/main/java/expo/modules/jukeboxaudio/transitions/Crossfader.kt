@@ -3,6 +3,8 @@ package expo.modules.jukeboxaudio.transitions
 import expo.modules.jukeboxaudio.Buffering
 import expo.modules.jukeboxaudio.CallQuiet
 import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -16,7 +18,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.PlayerMessage
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import kotlin.math.abs
+
+/** No transition at all, for a record played plain: see [Crossfader.settings]. */
+private val PLAIN_TRANSITIONS = TransitionSettings()
 
 /**
  * Overlapping the end of one track with the start of the next.
@@ -91,9 +97,12 @@ class Crossfader(
    * first moments after a start, a seek or a change of speed it has only a
    * rough idea of that clock: readings then were seen to wander by twenty to
    * forty milliseconds with nothing having moved. Acting on those put the
-   * tail exactly where a wrong reading said it should be.
+   * tail exactly where a wrong reading said it should be. A second, not the
+   * half of one it was: the clock's own correction can come later than that,
+   * and a reading taken before it is the tail placed by a number and not by
+   * what is heard (3 Dec, Kayra: the end of a song heard twice).
    */
-  private val SETTLE_MS = 450L
+  private val SETTLE_MS = 1_000L
 
   /** And between looks, while it is not yet running or two looks disagree. */
   private val LOOK_AGAIN_MS = 50L
@@ -104,7 +113,7 @@ class Crossfader(
    * A player's position is read from its audio track's clock and worked
    * forward from there, each reading good to ten milliseconds or so; taken
    * several together (`READINGS`) they are good to a few, and anything over
-   * that is closed by a nudge, which disturbs nothing. At twelve, which a
+   * that is closed by moving the tail. At twelve, which a
    * single reading could not see past, tails were handed over ten and twenty
    * milliseconds out and heard to.
    */
@@ -115,20 +124,21 @@ class Crossfader(
    * handed the rest of it, in milliseconds. A single reading at the moment of
    * the swap, good to ten or so either way. Further out than this, the join
    * is heard as the music going back or skipping on; behind by most of a
-   * second, the last of the song was heard again (27 Nov, Kayra).
+   * second, the last of the song was heard again (27 Nov, Kayra). Thirty, not
+   * the hundred and twenty it was: a song played to its end with no overlap
+   * is heard as no fault at all, and the end of one heard twice is (3 Dec,
+   * Kayra: the two must line up exactly).
    */
-  private val SPLICE_AT_MOST_MS = 120L
+  private val SPLICE_AT_MOST_MS = 30L
 
   /**
    * How long before the swap the tail is left as it is, in milliseconds on
-   * the clock: neither nudged nor moved. A change of speed is heard a
-   * buffer late, a fifth of a second or so, and a nudge made in the last
-   * moments was still being played out at its own speed after the join, the
-   * end of the song heard to slow as it went (27 Nov, Kayra). A few
-   * milliseconds out at the join is blended by the splice; a song slowed is
-   * not.
+   * the clock: not moved. A tail moved in the last moments had not settled by
+   * the join, and its account of where it was could not yet be believed (3
+   * Dec): better a tail found out of step and not handed over (see
+   * [SPLICE_AT_MOST_MS]) than one handed over on a reading that was wrong.
    */
-  private val STILL_BEFORE_SWAP_MS = 1_000L
+  private val STILL_BEFORE_SWAP_MS = 2_500L
 
   /** How many readings are taken together for one look; see `look`. */
   private val READINGS = 9
@@ -139,28 +149,6 @@ class Crossfader(
   /** At most this many corrections. Past it the storage is the problem, not the aim. */
   private val MOST_CORRECTIONS = 3
 
-  /**
-   * Under this far out, the tail is not moved but hurried or held back.
-   *
-   * A seek lands where it was aimed and then takes its own time to make a
-   * sound again, and that time was measured at anything from a tenth of a
-   * second to three: good for closing a quarter of a second, useless for
-   * closing a twentieth, since each try is a fresh roll of the same dice --
-   * three seeks in a row were seen to leave it seventy milliseconds out.
-   * Running the silent tail a little fast or slow for a moment closes a small
-   * distance exactly, with nothing restarted. The audio track takes the speed
-   * itself, so the samples the fade is counting are not disturbed.
-   */
-  private val NUDGE_UNDER_MS = 300L
-
-  /**
-   * How much faster or slower, at most. Nobody hears it; it only has to be
-   * quick, and to stay inside what an audio track will do without complaint.
-   */
-  private val MOST_NUDGE = 0.35f
-
-  /** Set while the tail is running off-speed, with what puts it back. */
-  private var nudgeEnd: Runnable? = null
 
   /** When the tail's position can next be believed; nought until it is seen running. */
   private var settledAt = 0L
@@ -168,9 +156,15 @@ class Crossfader(
   /** Slack before the tail is let go, so its last samples are not cut off. */
   private val TAIL_SLACK_MS = 400L
 
+  /** How often and how many times the tail is looked at after the join, for the log. */
+  private val TRACE_EVERY_MS = 100L
+  private val TRACE_STEPS = 10
+
   private val handler = Handler(Looper.getMainLooper())
 
+  /** As chosen, and none at all while the record is played plain (`PlainPlay`), the choice kept for after. */
   var settings: TransitionSettings = TransitionSettings()
+    get() = if (expo.modules.jukeboxaudio.PlainPlay.on) PLAIN_TRANSITIONS else field
     set(value) {
       field = value
       reschedule()
@@ -379,6 +373,7 @@ class Crossfader(
         )
         .build()
     }.getOrNull() ?: return false
+    player.addAnalyticsListener(Starved("tail"))
 
     // The same session as the main player, so the bass boost and the other
     // effects of the phone's are on the outgoing track too. A crossfade where
@@ -413,10 +408,13 @@ class Crossfader(
     readings.clear()
     checking = false
     settledAt = 0L
-    nudged = false
+    movedAt = SystemClock.elapsedRealtime()
     handler.postDelayed({ look(player) }, LOOK_AFTER_MS)
     return true
   }
+
+  /** When the tail was last started or moved, for the log at the join: a reading taken soon after is the one in doubt. */
+  private var movedAt = 0L
 
   /**
    * Sees how far the silent tail is from the main player, and moves it.
@@ -470,15 +468,13 @@ class Crossfader(
     // phone's time that a start takes, whatever speed the music is at. Half
     // of what was seen, not all of it: a start takes a different time every
     // time, and believing the last one whole swings the next as far the other
-    // way. Not learned from a nudge, which is no start at all, nor from a
-    // look again at a tail already in step.
+    // way. Not learned from a look again at a tail already in step.
     val late = clockMs(behind, speed)
-    if (!nudged && !checking) {
+    if (!checking) {
       if (tailCold) Crossfades.coldMs = (Crossfades.coldMs + late / 2).coerceIn(0, 800)
       else Crossfades.warmMs = (Crossfades.warmMs + late / 2).coerceIn(0, 500)
     }
-    val how = if (checking) "checked" else if (nudged) "nudged" else if (tailCold) "started" else "moved"
-    nudged = false
+    val how = if (checking) "checked" else if (tailCold) "started" else "moved"
     checking = false
     Log.i(TAG, "tail $how: $behind ms behind, $left ms to go")
 
@@ -497,7 +493,12 @@ class Crossfader(
 
     // In the last moments, left as it is: see [STILL_BEFORE_SWAP_MS].
     if (clockMs(left, speed) < STILL_BEFORE_SWAP_MS) return
-    if (abs(late) <= NUDGE_UNDER_MS && nudge(player, behind, left, speed)) return
+    /*
+      Never hurried or held back any more, only moved (3 Dec, Kayra: no
+      change of speed). Running an audio track off its speed left its own
+      account of where it was behind what it was playing for a while after,
+      and a tail lined up by that account was handed over behind.
+    */
     if (corrections >= MOST_CORRECTIONS) return
     // No room to move it and see it settle. Left where it is: a little out is
     // better than silent.
@@ -511,48 +512,11 @@ class Crossfader(
     // as its cue to count from there.
     tailFade?.fadeOut(tailFadeMs, settings.equalPower, holdMs = tailSwapAt - to)
     player.seekTo(to)
+    movedAt = SystemClock.elapsedRealtime()
     tailFrom = to
     settledAt = 0L
     readings.clear()
     handler.postDelayed({ look(player) }, LOOK_AFTER_MS / 2)
-  }
-
-  /** Whether the look in hand follows a nudge rather than a start or a seek. */
-  private var nudged = false
-
-  /**
-   * Runs the silent tail fast or slow for just long enough to close [behind].
-   *
-   * Answers false when there is no room before the swap to do it gently
-   * enough, and the caller falls back on what it would have done anyway.
-   */
-  private fun nudge(player: ExoPlayer, behind: Long, left: Long, speed: Float): Boolean {
-    // Time on the clock to spend on it: what is left before the last moments,
-    // which it must be over and heard to be over by (see
-    // [STILL_BEFORE_SWAP_MS]), and no more than the better part of a second.
-    val room = (clockMs(left, speed) - STILL_BEFORE_SWAP_MS).coerceAtMost(700)
-    if (room < 80) return false
-    // The tail gains on the main player by this share of the clock.
-    val share = clockMs(abs(behind), speed).toFloat() / room
-    if (share > MOST_NUDGE) return false
-
-    val normal = main.playbackParameters
-    val by = if (behind > 0) 1f + share else 1f - share
-    runCatching { player.playbackParameters = PlaybackParameters(normal.speed * by, normal.pitch) }
-    val end = Runnable {
-      nudgeEnd = null
-      if (tail !== player) return@Runnable
-      runCatching { player.playbackParameters = main.playbackParameters }
-      nudged = true
-      readings.clear()
-      checking = false
-      // A change of speed unsettles the reading as a start does.
-      settledAt = SystemClock.elapsedRealtime() + SETTLE_MS
-      handler.postDelayed({ look(player) }, SETTLE_MS)
-    }
-    nudgeEnd = end
-    handler.postDelayed(end, room)
-    return true
   }
 
   private fun releaseTail() {
@@ -562,11 +526,37 @@ class Crossfader(
         player.release()
       }
     }
-    nudgeEnd?.let { handler.removeCallbacks(it) }
-    nudgeEnd = null
     tail = null
     tailFade = null
     tailWarm = false
+  }
+
+  /**
+   * The tail's position against the clock after the join, logged a tenth of a
+   * second at a time for a second (3 Dec, Kayra: the end of a song heard
+   * twice, with a log that looked like every other join): each line says how
+   * far it moved in the time that passed, so a step back or a stall is seen.
+   */
+  private fun traceTail(player: ExoPlayer, from: Long, at: Long, step: Int) {
+    if (step > TRACE_STEPS) return
+    handler.postDelayed({
+      if (tail !== player) return@postDelayed
+      val now = SystemClock.elapsedRealtime()
+      val position = player.currentPosition
+      Log.i(TAG, "after the join: tail moved ${position - from} ms in ${now - at} ms")
+      traceTail(player, position, now, step + 1)
+    }, TRACE_EVERY_MS)
+  }
+
+  /** Where the sound is going: through Bluetooth, which is a fifth of a second or more late, a wire, or the phone. */
+  private fun outputRoute(): String {
+    val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return "unknown"
+    val types = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type }.toSet()
+    return when {
+      types.any { it == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it == AudioDeviceInfo.TYPE_BLE_HEADSET || it == AudioDeviceInfo.TYPE_BLE_SPEAKER } -> "bluetooth"
+      types.any { it == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || it == AudioDeviceInfo.TYPE_WIRED_HEADSET || it == AudioDeviceInfo.TYPE_USB_HEADSET } -> "a wire"
+      else -> "the phone"
+    }
   }
 
   private enum class Direction { NEXT, PREVIOUS }
@@ -599,8 +589,11 @@ class Crossfader(
       TAG,
       "handing over ${if (automatic) "at the end" else "on a press"}: tail " +
         "$behind ms behind, " +
-        "${if (player.isPlaying) "running" else "not running yet"}, $corrections moved"
+        "${if (player.isPlaying) "running" else "not running yet"}, $corrections moved, " +
+        "${SystemClock.elapsedRealtime() - movedAt} ms since, out through ${outputRoute()}"
     )
+    // Where the tail says it is for a second after, a tenth at a time: a jump in it is the end of the song heard twice.
+    if (automatic) traceTail(player, player.currentPosition, SystemClock.elapsedRealtime(), 1)
     /*
       At the end of a song, with a tail not making a sound yet, or out of step
       by more than can be blended: not handed over at all. Not running, it
@@ -618,12 +611,6 @@ class Crossfader(
       return
     }
     tailWarm = false
-    // Caught mid-nudge, it goes back to the speed of the music before it is heard.
-    nudgeEnd?.let {
-      handler.removeCallbacks(it)
-      nudgeEnd = null
-      runCatching { player.playbackParameters = main.playbackParameters }
-    }
     /*
       The old song passed from the main player to the tail over a few
       hundredths of a second, one turned down as the other comes up, and not
@@ -867,8 +854,6 @@ class Crossfader(
   override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
     // The tail hears nothing from the session, so it is told by hand, parked
     // or sounding; and the head start it is given depends on the speed.
-    nudgeEnd?.let { handler.removeCallbacks(it) }
-    nudgeEnd = null
     runCatching { tail?.playbackParameters = playbackParameters }
     if (!handingOver) reschedule()
   }
@@ -997,5 +982,20 @@ object Crossfades {
     if (marked == 0L || SystemClock.elapsedRealtime() - marked > WINDOW_MS) return false
     at = 0L
     return true
+  }
+}
+
+/**
+ * Says when a player's sound ran dry: the phone asked its audio track for
+ * more than had been given it, and a gap was heard. Kept in the log beside
+ * the handovers, so that a join heard to stumble while the two players were
+ * in step can be told from one where the end of the song went short of
+ * sound (1 Dec, Kayra: the last second of a song stuttering, now and then,
+ * with the tail measured in step).
+ */
+@OptIn(UnstableApi::class)
+internal class Starved(private val name: String) : AnalyticsListener {
+  override fun onAudioUnderrun(eventTime: AnalyticsListener.EventTime, bufferSize: Int, bufferSizeMs: Long, elapsedSinceLastFeedMs: Long) {
+    Log.w(TAG, "$name ran dry: buffer $bufferSizeMs ms, last fed $elapsedSinceLastFeedMs ms ago")
   }
 }

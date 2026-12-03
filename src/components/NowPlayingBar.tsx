@@ -53,6 +53,7 @@ import { createStore } from '../lib/ui/store';
 import { BarGlass, BlurArea, GlassScene, lensHalo, PaneLight, paneEdge, paneRadius, useLensed, useSceneTarget } from './Frosted';
 import { FootDock } from './UnderBars';
 import { ArtistLinks } from './NameLinks';
+import { playerInk } from './playerInk';
 
 /**
  * One track's cover, looked up per card so the neighbours arrive with theirs:
@@ -99,7 +100,7 @@ function Turning({ on, style, children }: { on: boolean; style: StyleProp<ViewSt
   const speed = useSpeed();
   const live = on && !still && open;
   const { positionSec } = usePlayerPosition(live);
-  const [turn] = useState(() => new Animated.Value(turnsAt(playerPositionNow().positionSec)));
+  const [turn] = useState(() => new Animated.Value(still ? 0 : turnsAt(playerPositionNow().positionSec)));
   // Where the song was when it was last set going, and when, for whether it is still where the turning has it.
   const setOff = useRef<{ seconds: number; at: number; speed: number } | null>(null);
   const loop = useRef<Animated.CompositeAnimation | null>(null);
@@ -109,7 +110,8 @@ function Turning({ on, style, children }: { on: boolean; style: StyleProp<ViewSt
       loop.current?.stop();
       loop.current = null;
       setOff.current = null;
-      turn.setValue(turnsAt(positionSec));
+      // Stopped at the angle the song has it; held still, upright, as the player's record is (30 Nov, Kayra).
+      turn.setValue(still ? 0 : turnsAt(positionSec));
       return;
     }
     const now = performance.now();
@@ -129,7 +131,7 @@ function Turning({ on, style, children }: { on: boolean; style: StyleProp<ViewSt
     );
     loop.current = going;
     going.start();
-  }, [live, positionSec, speed, turn]);
+  }, [live, positionSec, speed, still, turn]);
 
   useEffect(
     () => () => {
@@ -436,7 +438,7 @@ const PlayingBarDrawn = memo(function PlayingBarDrawn({
 
   const slop = column ? SLOP_COLUMN : SLOP;
   const tape = isTape(current);
-  const off = c.textDisabled;
+  const ink = playerInk(c);
 
   /*
     Down the side, four go in the panel's one row only drawn closer together:
@@ -536,7 +538,7 @@ const PlayingBarDrawn = memo(function PlayingBarDrawn({
               haptic('player', 'tick');
               void shuffleQueue();
             }}>
-            <ShuffleIcon size={17} color={shuffled ? c.text : off} />
+            <ShuffleIcon size={17} color={shuffled ? ink.on : ink.idle} />
           </Pressable>
         );
       case 'repeat':
@@ -552,7 +554,7 @@ const PlayingBarDrawn = memo(function PlayingBarDrawn({
               haptic('player', 'tick');
               void cycleRepeat();
             }}>
-            <RepeatIcon size={17} once={repeat === 'one'} color={repeat === 'off' ? off : c.text} />
+            <RepeatIcon size={17} once={repeat === 'one'} color={repeat === 'off' ? ink.idle : ink.on} />
           </Pressable>
         );
     }

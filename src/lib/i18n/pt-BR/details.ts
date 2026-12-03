@@ -257,7 +257,6 @@ export const details: Strings['details'] = {
       },
       addToList: { label: 'Adicionar à lista', hint: 'Coloca as faixas em uma das suas listas' },
       share: { label: 'Compartilhar', hint: 'Envia os arquivos para outro app: um chat, um e-mail, um celular por perto' },
-      shareFile: { label: 'Compartilhar como arquivo', hint: 'Enviado como o próprio arquivo: a conversa guarda como documento' },
       reset: {
         label: 'Redefinir',
         hint: 'Esquece o que as consultas encontraram para elas. Suas próprias edições ficam.',

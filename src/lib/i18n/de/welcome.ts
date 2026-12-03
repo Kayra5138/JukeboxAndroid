@@ -33,8 +33,7 @@ export const welcome: Strings['welcome'] = {
     look: {
       heading: 'Wähle ein Design',
       note: 'Tipp eins an, um es auszuprobieren.',
-      more:
-        'Weitere Designs und welche zwei beim Folgen des Systems verwendet werden, findest du unter Einstellungen → Design.',
+      more: 'Du kannst es jederzeit in den Einstellungen ändern.',
     },
     views: {
       heading: 'Was die Bibliothek zeigt',
@@ -80,6 +79,8 @@ export const welcome: Strings['welcome'] = {
       'Unter den Steuerelementen blendet die Songtext-Taste den Text ein, während der Song läuft; sobald er zu sehen ist, übersetzt ihn die Taste, die daneben erscheint. Hinter dem Zahnrad findest du Tempo und Tonhöhe, Effekte und den Sleep-Timer.',
     discover:
       'Entdecken findet Songs, die du noch nicht hast. Bis du eine Weile gehört hast, geht es von den Künstlern aus, von denen du die meisten Songs hast, und lernt aus dem, was du abspielst.',
+    history: 'Kommst du von Spotify, YouTube Music, Apple Music oder Last.fm? Hol deinen Hörverlauf zu Jukebox, und deine Statistiken beginnen vor Jahren statt heute.',
+    historyGo: 'Zeigen',
     dismiss: 'Verstanden',
     dismissHint: 'Blendet diesen Tipp dauerhaft aus',
   },

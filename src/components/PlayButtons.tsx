@@ -29,10 +29,12 @@ import type { Track } from '../lib/types';
  * Each sign changes by a short turn or fade, and at once where the
  * decoration is to hold still.
  *
- * At the head of a page they are glass-magnify (`Button` `magnify`); the
- * small ones beside the shelves are not: a lens for each of three marks
- * beside every shelf, each drawn again at every frame of a scroll, was more
- * than the phone could keep up with (26 Nov, Kayra).
+ * None of them is glass-magnify (`Button` `magnify`): a lens bends what is
+ * behind it, and these scroll with the page over the sky, so each was drawn
+ * again at every frame of a scroll. Beside every shelf that was more than
+ * the phone could keep up with (26 Nov, Kayra), and at the head of a page
+ * three of them were the dearest thing on it after the bars (1 Dec). They
+ * have the finish of any other button of the theme.
  */
 export function PlayButtons({
   tracks,
@@ -92,7 +94,6 @@ export function PlayButtons({
         kind="secondary"
         size={size}
         wide={false}
-        magnify={!small}
         disabled={nothing}
         onPress={() => {
           // One of these in the player: it is paused or goes on, where it is.
@@ -120,7 +121,6 @@ export function PlayButtons({
           kind="secondary"
           size={size}
           wide={false}
-          magnify={!small}
           disabled={nothing}
           onPress={() => {
             haptic('player', 'click');
@@ -141,7 +141,6 @@ export function PlayButtons({
         kind="secondary"
         size={size}
         wide={false}
-        magnify={!small}
         disabled={nothing}
         onPress={() => void queueAll()}
         mark={(ink) => (

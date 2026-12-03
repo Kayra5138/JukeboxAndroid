@@ -125,6 +125,36 @@ function withOpenWith(manifest) {
 }
 
 /**
+ * A song's link opened in Jukebox wherever it is installed, with nothing set
+ * up and nothing asked (`src/lib/share/song.ts`): an App Link, which Android
+ * hands to the app straight away once it has seen, as the app is installed,
+ * that the site names the app as its own (`.well-known/assetlinks.json` on
+ * it). Where the app is not installed, the same address is a page of the
+ * site that goes on to the app's releases. The host and path are the ones
+ * `song.ts` writes; added once, should the plugin run again.
+ */
+const SHARE_HOST = 'jukeboxandroid.github.io';
+const SHARE_PATH = '/s';
+
+function withSongLinks(manifest) {
+  const application = manifest.manifest.application[0];
+  const activity = (application.activity ?? []).find((one) => one.$['android:name'] === '.MainActivity');
+  if (!activity) return;
+  const ours = (filter) => (filter.data ?? []).some((one) => one.$?.['android:host'] === SHARE_HOST);
+  const kept = (activity['intent-filter'] ?? []).filter((filter) => !ours(filter));
+  kept.push({
+    $: { 'android:autoVerify': 'true' },
+    action: [{ $: { 'android:name': 'android.intent.action.VIEW' } }],
+    category: [
+      { $: { 'android:name': 'android.intent.category.DEFAULT' } },
+      { $: { 'android:name': 'android.intent.category.BROWSABLE' } },
+    ],
+    data: [{ $: { 'android:scheme': 'https', 'android:host': SHARE_HOST, 'android:pathPrefix': SHARE_PATH } }],
+  });
+  activity['intent-filter'] = kept;
+}
+
+/**
  * How long a page takes to slide in from the side, and out again, and the
  * page under it to move aside and back: a quarter of a second, easing in to
  * rest, where react-native-screens leaves it at Android's "medium", four
@@ -170,6 +200,7 @@ module.exports = function withJukeboxMinSdk(config) {
   config = withAndroidManifest(config, (mod) => {
     mod.modResults.manifest.application[0].$['android:extractNativeLibs'] = 'true';
     withOpenWith(mod.modResults);
+    withSongLinks(mod.modResults);
     return mod;
   });
   return withGradleProperties(config, (mod) => {

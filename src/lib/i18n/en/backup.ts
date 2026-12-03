@@ -44,7 +44,7 @@ export const backup = {
   /** Settings → Your data: listens brought in from another app's history, and what is asked first. */
   history: {
     title: 'Import listening history',
-    note: 'Your listens from Last.fm, Spotify, Apple Music or ListenBrainz, from the files they let you download. You are shown what was found and asked before anything changes.',
+    note: 'Your listens from Last.fm, Spotify, Apple Music, YouTube Music or ListenBrainz, from the files they let you download. You are shown what was found and asked before anything changes.',
     question: 'Import these listens?',
     /** The first and last listen brought in, each a date. */
     range: (from: string, to: string) => (from === to ? `All on ${from}.` : `From ${from} to ${to}.`),
@@ -60,8 +60,49 @@ export const backup = {
     nothing: 'Every listen in them is in your history already, or too short to count.',
     added: (count: number) => `${format.number(count)} ${oneOrMany(count, 'listen', 'listens')} added to your history.`,
     notHistory:
-      'That is not a listening history Jukebox can read. Choose the files Last.fm, Spotify, Apple Music or ListenBrainz gave you: CSV or JSON, or the zip they came in.',
+      'That is not a listening history Jukebox can read. Choose the files Last.fm, Spotify, Apple Music, YouTube Music or ListenBrainz gave you: CSV, JSON or HTML, or the zip they came in.',
     tooBig: 'That file is too big to read.',
+    /** Where the only file chosen is the table of a YouTube Music library, which has no times in it. */
+    youtubeLibraryOnly: 'That is the list of songs in your YouTube Music library, which says nothing of when they were heard. Choose it together with the history of what you watched, from the same Takeout.',
     failed: 'The listens could not be imported. Nothing was changed.',
+    /** The page the import is made from (2 Dec, Kayra): how to get each app's history, and one way to choose the files of any. */
+    intro: 'Get your listening history from each app below, then choose the files here: all at once, or one app at a time. Nothing changes until you have seen what was found and said yes.',
+    choose: 'Choose files',
+    /** A link to where an app's history is asked for; [place] is that place's own name, `Google Takeout`. */
+    open: (place: string) => `Open ${place}`,
+    /** How to get each app's history, a few sentences each, under its name. */
+    how: {
+      spotify: 'On Spotify’s privacy page, ask for your extended streaming history: every year you have listened, to the second. It can take up to 30 days; account data comes sooner and holds the last year. Spotify emails you when it is ready: download the zip and choose it here as it is.',
+      youtube: 'On Google Takeout, deselect everything, then tick only YouTube and YouTube Music. In its data keep history and music-library-songs, and in its formats choose JSON for the history. Google emails you when it is ready: download the zip and choose it here as it is. YouTube does not say how long a song played, so one skipped within half a minute is told by the next and left out.',
+      apple: 'On Apple’s Data and Privacy page, ask for a copy of your Apple Media Services information. Apple emails you when it is ready, within a week: download the zip and choose it here as it is.',
+      lastfm: 'Last.fm has no export of its own. A free exporter made by its listeners, like the one linked here, writes your scrobbles into a CSV file: choose that file here.',
+      listenbrainz: 'On ListenBrainz, export your listens from Settings › Export, and choose the file here.',
+    },
+    /** Over the songs and the artists most listened to among what would be brought in. */
+    topSongs: 'Most listened songs',
+    topArtists: 'Most listened artists',
+  },
+  /** The songs listened to elsewhere and not on this phone, to be found and fetched (2 Dec, Kayra). */
+  missing: {
+    title: 'Not on this phone',
+    /** On the import page, the way to the page of them, and under it. */
+    row: 'Songs not on this phone',
+    rowNote: 'Find and download the songs you listened to that are not here, the most listened first.',
+    note: 'Songs you listened to in another app that are not on this phone, the most listened first. Tick the ones to find and download; nothing is fetched until you say so.',
+    none: 'Every song in your listening history is on this phone.',
+    /** For a screen reader: what the tray of 100, 300, 500 is. */
+    showLabel: 'How many of the most listened to show',
+    shown: (count: number, total: number) => `The ${format.number(count)} most listened of ${format.number(total)}.`,
+    intoList: 'Put them in a new list',
+    intoListNote: 'Each song joins the list as it arrives.',
+    listTitle: 'List name',
+    listName: 'From my listening history',
+    /** The list's name where every song chosen was heard in one app; [app] is its name. */
+    listFrom: (app: string) => `From ${app}`,
+    chosen: (count: number) => `${format.number(count)} chosen`,
+    fetch: (count: number) => `Download ${format.number(count)}`,
+    asked: (count: number) =>
+      `${format.number(count)} ${oneOrMany(count, 'song', 'songs')} asked for. ${oneOrMany(count, 'It arrives', 'They arrive')} in Downloads, and the listens go with ${oneOrMany(count, 'it', 'each')}.`,
+    refused: 'The songs could not be asked for.',
   },
 };

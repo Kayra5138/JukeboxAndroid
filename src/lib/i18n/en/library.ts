@@ -109,6 +109,8 @@ export const library = {
       folders: 'Search folders',
       tapes: 'Search tapes, shows and authors',
     },
+    /** What the box on the bar says, short: the hints above are what it is read out as, saying what is matched. */
+    searchShort: { tracks: 'Search tracks', albums: 'Search albums', artists: 'Search artists', folders: 'Search folders', tapes: 'Search tapes' },
     /** The small word over the order; the order itself has to fit a button 56 points wide. */
     sort: 'Sort',
     sortShort: { name: 'A–Z', added: 'Added', played: 'Played', colour: 'Colour' },
@@ -309,8 +311,7 @@ export const library = {
     series: { label: 'Open the show', hint: 'Its episodes, and how new ones are fetched' },
     tapeFolder: { label: 'Open its folder', hint: 'Everything else in the folder it is in' },
     tapeDetails: { label: 'View details', hint: 'How far in, where it came from, and the file' },
-    share: { label: 'Share', hint: 'Sent as a sound: a chat plays it where it is' },
-    shareFile: { label: 'Share as a file', hint: 'Sent as the file itself: a chat keeps it as a document' },
+    share: { label: 'Share', hint: 'Asks how: as a link, a sound or a document' },
     album: { label: 'Go to album', hint: 'The rest of the record, in order' },
     addToPlaylist: { label: 'Add to a list', hint: 'One of your lists, or a new one' },
     setAside: { label: 'Set aside', hint: 'Kept out of Tracks and of shuffling everything' },

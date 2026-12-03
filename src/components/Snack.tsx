@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { Animated, StyleSheet, Text, type View } from 'react-native';
 
 import { TextButton } from './Button';
+import { CardCross } from './Dialog';
 import { useBatch } from './downloads/useBatch';
 import { useMotionReduced } from '../lib/ui/motion';
 import { Frost, paneRadius, useFrosted } from './Frosted';
@@ -29,12 +30,15 @@ export function Snack({
   icon,
   action,
   behind = null,
+  onClose,
 }: {
   text: string;
   bad?: boolean;
   icon?: ReactNode;
   behind?: RefObject<View | null> | null;
   action?: { label: string; accessibilityLabel?: string; onPress: () => void };
+  /** For a notice that stays until it is answered: a cross after the action that puts it away. */
+  onClose?: () => void;
 }) {
   const styles = useStyles();
   const rise = useRise();
@@ -55,6 +59,7 @@ export function Snack({
       {action ? (
         <TextButton label={action.label} accessibilityLabel={action.accessibilityLabel} strong onPress={action.onPress} style={styles.action} />
       ) : null}
+      {onClose ? <CardCross onPress={onClose} /> : null}
     </Animated.View>
   );
 }

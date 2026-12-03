@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.view.View
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
@@ -103,12 +104,12 @@ object CoverBitmaps {
   private val reading = Executors.newFixedThreadPool(2)
   private val main = Handler(Looper.getMainLooper())
   // Who is waiting for each picture being read, to be drawn again when it is.
-  private val waiting = HashMap<String, MutableList<WeakReference<CoverRowView>>>()
+  private val waiting = HashMap<String, MutableList<WeakReference<View>>>()
   // What could not be read, not tried again.
   private val failed = HashSet<String>()
 
   /** The picture of [uri] about [side] pixels across, if it is read; otherwise read for [view], drawn again when it is. */
-  fun get(context: Context, uri: String, side: Int, view: CoverRowView): Bitmap? {
+  fun get(context: Context, uri: String, side: Int, view: View): Bitmap? {
     val key = "$uri@${bucket(side)}"
     kept.get(key)?.let { return it }
     if (key in failed) return null
@@ -129,8 +130,8 @@ object CoverBitmaps {
     return null
   }
 
-  // Read at one of a few sizes, so that a wall of 13 and one of 21 share most of their pictures.
-  private fun bucket(side: Int): Int = if (side <= 64) 64 else if (side <= 128) 128 else 256
+  // Read at one of a few sizes, so that a wall of 13 and one of 21 share most of their pictures; the largest for a recap's pictures, drawn large.
+  private fun bucket(side: Int): Int = if (side <= 64) 64 else if (side <= 128) 128 else if (side <= 256) 256 else 512
 
   private fun read(context: Context, uri: String, side: Int): Bitmap? {
     val path = when {

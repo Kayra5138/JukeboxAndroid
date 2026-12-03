@@ -170,6 +170,8 @@ export const glass: Theme = {
       backdrop: ['linear-gradient(180deg, #00000000 0%, #00000000 60%, #0000001a 100%)'],
       picture: {
         name: 'night',
+        // Measured where the plain page's glows and ends are, as seen: see Aero.
+        plain: { glows: ['#0d0016', '#110123', '#251877'], top: '#0e0019', foot: '#300365' },
         // Measured from the picture: its commonest colours, then its darkest and its lightest pixel. Not read over: see Aero.
         colours: [
           '#0a000f', '#08000c', '#0f0019', '#13092b', '#1c1353', '#0c0015', '#190025', '#1c3683', '#0b0011',

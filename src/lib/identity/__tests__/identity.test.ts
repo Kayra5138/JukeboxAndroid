@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import type { BackupDb } from '../../backup/store.ts';
 import { migrate, type MigrationTarget } from '../../db/migrations.ts';
 import { takeIn, type Memory } from '../pass.ts';
-import { difference, propose, settle, type FileRow, type Noted, type Scanned } from '../plan.ts';
+import { difference, orphansAlike, propose, settle, type FileRow, type Noted, type Scanned } from '../plan.ts';
 import { forgetFiles, notePairs, readdress, readFiles, readPairs, suggestions } from '../store.ts';
 
 const file = (id: string, filename: string, extra: Partial<FileRow> = {}): FileRow => ({
@@ -694,5 +694,107 @@ describe('taking a scan in', () => {
 
     assert.deepEqual(idsIn(database, 'plays'), ['1'], 'the listen is history, and stays where it was');
     assert.deepEqual(suggestions(database), []);
+  });
+});
+
+describe('a history with no file to its name', () => {
+  const fresh = (): Memory => ({ files: null, pairs: null, weighed: false });
+  const heard = (database: BackupDb, id: string, title: string, artist: string, times: number) => {
+    for (let n = 0; n < times; n++) {
+      database.run(
+        `INSERT INTO plays (track_id, title, artist, filename, started_at, seconds_played, completed)
+         VALUES (?, ?, ?, ?, ?, 120, 1)`,
+        id,
+        title,
+        artist,
+        `${title}.mp3`,
+        1000 + n
+      );
+    }
+  };
+  // The song as it was downloaded again: a title of its own and a longer credit.
+  const again = file('237079', 'BLOODY STREAM.mp3', { title: 'BLOODY STREAM', artist: 'Coda, Saori Kodama, 大森俊之' });
+
+  it('is asked about against the song it was, downloaded again under another name', () => {
+    const { database } = open();
+    const memory = fresh();
+    takeIn(database, [file('2', 'b.mp3')], memory, 10);
+    heard(database, 'absent:1cdd317a', 'Coda - Bloody Stream', 'Coda', 5);
+
+    takeIn(database, [file('2', 'b.mp3'), again], fresh(), 20);
+
+    assert.deepEqual(idsIn(database, 'plays'), Array(5).fill('absent:1cdd317a'));
+    const [asked, ...rest] = suggestions(database);
+    assert.equal(rest.length, 0);
+    assert.equal(asked!.to.id, '237079');
+    assert.deepEqual(
+      { id: asked!.from.id, title: asked!.from.title, artist: asked!.from.artist, listens: asked!.from.listens },
+      { id: 'absent:1cdd317a', title: 'Coda - Bloody Stream', artist: 'Coda', listens: 5 }
+    );
+  });
+
+  it('is not asked about again once the two are said to be different songs', () => {
+    const { database } = open();
+    takeIn(database, [file('2', 'b.mp3')], fresh(), 10);
+    heard(database, 'absent:1cdd317a', 'Coda - Bloody Stream', 'Coda', 5);
+    database.run(
+      `INSERT INTO track_pairs (old_id, new_id, state, noted_at) VALUES ('absent:1cdd317a', '237079', 'apart', 1)`
+    );
+
+    takeIn(database, [file('2', 'b.mp3'), again], fresh(), 20);
+
+    assert.deepEqual(suggestions(database), []);
+  });
+
+  it('is matched only to a song that is alone in having its name', () => {
+    const orphan = { id: 'absent:1', title: 'Coda - Bloody Stream', artist: 'Coda' };
+    const copy = file('5', 'Bloody Stream (copy).mp3', { title: 'Bloody Stream', artist: 'Coda' });
+    assert.deepEqual(orphansAlike([orphan], [again], []).asks, [{ from: 'absent:1', to: '237079' }]);
+    assert.deepEqual(orphansAlike([orphan], [again, copy], []).asks, []);
+  });
+
+  it('is not matched on a title alone, nor taken for another take of the song', () => {
+    const none = { moves: [], asks: [] };
+    assert.deepEqual(orphansAlike([{ id: 'absent:1', title: 'Bloody Stream', artist: null }], [again], []), none);
+    assert.deepEqual(orphansAlike([{ id: 'absent:1', title: 'Bloody Stream (Live)', artist: 'Coda' }], [again], []), none);
+  });
+
+  it('is joined without asking when it was heard in Discover or from Search, unless said to be another song', () => {
+    const us = file('236898', 'us.opus', { title: 'us', artist: 'milet' });
+    const heardIn = (id: string) => [{ id, title: 'us', artist: 'milet' }];
+    assert.deepEqual(orphansAlike(heardIn('discover:8c40'), [us], []).moves, [{ from: 'discover:8c40', to: '236898' }]);
+    assert.deepEqual(orphansAlike(heardIn('listen:24f4'), [us], []).moves, [{ from: 'listen:24f4', to: '236898' }]);
+    // Asked about already, before this was decided, and joined all the same.
+    const asked: Noted[] = [{ from: 'discover:8c40', to: '236898', state: 'asked' }];
+    assert.deepEqual(orphansAlike(heardIn('discover:8c40'), [us], asked).moves, [{ from: 'discover:8c40', to: '236898' }]);
+    const apart: Noted[] = [{ from: 'discover:8c40', to: '236898', state: 'apart' }];
+    assert.deepEqual(orphansAlike(heardIn('discover:8c40'), [us], apart), { moves: [], asks: [] });
+  });
+
+  it('takes the listens of a song heard in Discover to the song once it is in the library', () => {
+    const { database } = open();
+    takeIn(database, [file('2', 'b.mp3')], fresh(), 10);
+    heard(database, 'discover:8c40', 'us', 'milet', 1);
+    heard(database, '236898', 'us', 'milet', 2);
+
+    takeIn(database, [file('2', 'b.mp3'), file('236898', 'us.opus', { title: 'us', artist: 'milet' })], fresh(), 20);
+
+    assert.deepEqual(idsIn(database, 'plays'), ['236898', '236898', '236898']);
+    assert.deepEqual(suggestions(database), []);
+  });
+
+  it('is asked about when its file was described and has gone', () => {
+    const { database } = open();
+    const memory = fresh();
+    const old = file('77', 'Coda - Bloody Stream.mp3', { title: 'Coda - Bloody Stream', artist: 'Coda' });
+    takeIn(database, [file('2', 'b.mp3'), old], memory, 10);
+    heard(database, '77', 'Coda - Bloody Stream', 'Coda', 5);
+    takeIn(database, [file('2', 'b.mp3')], memory, 20);
+
+    takeIn(database, [file('2', 'b.mp3'), again], fresh(), 30);
+
+    const [asked] = suggestions(database);
+    assert.equal(asked?.from.id, '77');
+    assert.equal(asked?.to.id, '237079');
   });
 });
