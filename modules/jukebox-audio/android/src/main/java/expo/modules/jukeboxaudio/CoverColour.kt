@@ -37,7 +37,13 @@ object CoverColour {
    * `main` is the cover's leading colour as it was found, before any of that,
    * for a caller that would rather know a grey cover is one.
    */
-  class Reading(val stops: List<String>, val main: String, val hues: List<CoverHues.Family> = emptyList())
+  class Reading(
+    val stops: List<String>,
+    val main: String,
+    val hues: List<CoverHues.Family> = emptyList(),
+    /** The colour the cover shows most of, for what moves with the music ([CoverHues.dominant]); null for a cover all but colourless. */
+    val dominant: String? = null
+  )
 
   /**
    * Three stops, dark to light, sharing the cover's hue.
@@ -55,12 +61,12 @@ object CoverColour {
     val bitmap = sample(file) ?: return null
     val palette = runCatching { Palette.from(bitmap).maximumColorCount(24).generate() }
       .getOrNull()
-    // The families of colour the cover holds, by its colourful pixels: see [CoverHues].
-    val hues = runCatching {
-      val pixels = IntArray(bitmap.width * bitmap.height)
-      bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-      CoverHues.of(pixels)
-    }.getOrDefault(emptyList())
+    // The families of colour the cover holds, by its colourful pixels, and the one it shows most of: see [CoverHues].
+    val pixels = runCatching {
+      IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+    }.getOrNull()
+    val hues = pixels?.let { runCatching { CoverHues.of(it) }.getOrNull() } ?: emptyList()
+    val dominant = pixels?.let { runCatching { CoverHues.dominant(it) }.getOrNull() }?.let { String.format("#%06X", it) }
     bitmap.recycle()
     if (palette == null) return null
 
@@ -98,7 +104,8 @@ object CoverColour {
         shade(hueB, satB, LIGHTEST)
       ),
       main = String.format("#%06X", 0xFFFFFF and first.rgb),
-      hues = hues
+      hues = hues,
+      dominant = dominant
     )
   }
 

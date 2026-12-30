@@ -18,7 +18,8 @@ import { useMotionReduced } from '../lib/ui/motion';
 export function CardGlass() {
   const target = useCardTarget();
   const frosted = useCardFrosted();
-  return frosted && target ? <Frost target={target} /> : null;
+  // Its own blur, not the bars' shared one: see `FrostView.kt` (`alone`).
+  return frosted && target ? <Frost target={target} alone /> : null;
 }
 
 /** Whether a card is drawn on glass, its own fill to be left off for [CardGlass]. */

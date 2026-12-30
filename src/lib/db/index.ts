@@ -45,6 +45,15 @@ export function db(): SQLiteDatabase {
   return database;
 }
 
+/**
+ * How many rows this app has written since it started: the same number twice
+ * is a database nothing was written to in between. For whatever would
+ * otherwise go through all of it to find that out.
+ */
+export function rowsWritten(): number {
+  return db().getFirstSync<{ n: number }>('SELECT total_changes() AS n')?.n ?? 0;
+}
+
 export function readSetting(key: string): string | null {
   if (!held) {
     // The whole table at the first asking: as the app starts, a hundred settings were a hundred queries one after another.
@@ -102,6 +111,45 @@ export function writeSettingOrThrow(key: string, value: string): void {
     key,
     value
   );
+}
+
+/*
+  Told of settings written by something other than what shows them: a sync
+  with the computer. Whatever holds a setting in memory listens here and reads
+  it again, so that a theme chosen on the computer shows at once rather than
+  at the next start.
+*/
+const elsewhere = new Set<(keys: readonly string[]) => void>();
+
+/** Listens for [keys] written elsewhere; answers how to stop. */
+export function onSettingsChangedElsewhere(listener: (keys: readonly string[]) => void): () => void {
+  elsewhere.add(listener);
+  return () => elsewhere.delete(listener);
+}
+
+/** [reread] whenever any of [keys] is written elsewhere: what holds a setting in memory reading it again. */
+export function whenChangedElsewhere(keys: readonly string[], reread: () => void): () => void {
+  return onSettingsChangedElsewhere((changed) => {
+    if (changed.some((key) => keys.includes(key))) reread();
+  });
+}
+
+/** [keys] were written past their own setters: read afresh, and whatever holds them told. */
+export function settingsChangedElsewhere(keys: readonly string[]): void {
+  for (const key of keys) stale.add(key);
+  for (const listener of elsewhere) {
+    try {
+      listener(keys);
+    } catch (failure) {
+      console.warn('A setting changed elsewhere could not be shown', failure);
+    }
+  }
+}
+
+/** A setting taken away, so that it reads as never set; inside a transaction, as {@link writeSettingOrThrow}. */
+export function removeSettingOrThrow(key: string): void {
+  stale.add(key);
+  db().runSync('DELETE FROM settings WHERE key = ?', key);
 }
 
 export const SETTINGS = {
@@ -234,6 +282,29 @@ export const SETTINGS = {
    */
   libraryArtistSort: 'library:sort:artists',
   libraryFolderSort: 'library:sort:folders',
+  /** The folders view as a list or a tree (`'list'`, `'tree'`), and which folders of the tree are laid open, as a JSON list of their paths: see `library/FolderTree.tsx`. */
+  libraryFolderLook: 'library:look:folders',
+  libraryFolderOpen: 'library:folders:open',
+  /** Which records of the albums list are folded, every one but some or none but some: see `media/albumLines.ts` `Folds`. */
+  libraryAlbumsFolded: 'library:albums:folded',
+  /** The tapes view as a list or a bookcase (`'list'`, `'bookcase'`): see `tapes/TapeShelves.tsx`. */
+  libraryTapeLook: 'library:look:tapes',
+  /** Songs' tempos put right by hand on the DJ screen, a JSON object of track id to beats a minute (`lib/dj/saved.ts`). */
+  djBpm: 'dj:bpm',
+  /** How far the DJ screen's tempo faders reach either way, in per cent: `'8' | '16' | '50'` (`lib/dj/saved.ts`). */
+  djRange: 'dj:range',
+  /** The DJ screen's crate, the songs gathered to be played: a JSON list of track ids, in the order gathered (`lib/dj/crate.ts`). */
+  djCrate: 'dj:crate',
+  /** Songs' first beats put right by hand on the DJ screen, a JSON object of track id to milliseconds (`lib/dj/saved.ts`). */
+  djGrid: 'dj:grid',
+  /** Songs' four hot cues on the DJ screen, a JSON object of track id to four places in milliseconds or nulls (`lib/dj/saved.ts`). */
+  djCues: 'dj:cues',
+  /** Whether the DJ screen puts loops and hot cues on the beat: `'0'` off; absent is on. */
+  djQuantize: 'dj:quantize',
+  /** Whether the DJ screen's tempo goes from deck A's to B's with the crossfader: `'1'`, or absent. */
+  djBlend: 'dj:blend',
+  /** Whether the DJ screen's decks keep their pitch at another tempo: `'1'`, or `'0'`; absent is on. */
+  djKeyLock: 'dj:keyLock',
   /** The order of the lists people made on the Lists tab: `lists/order.ts`. */
   listsOrder: 'lists:order',
   /** The tapes' order: `tapes/sort.ts`. */
@@ -282,6 +353,8 @@ export const SETTINGS = {
   topMerged: 'ui:topMerged',
   /** `'true'` where the bar along the top of a tab goes out of the way as its list is scrolled down. See `ui/topHide.ts`. */
   topAutoHide: 'ui:topAutoHide',
+  /** `'true'` where each tab is shown as a finger sliding along the tab bar comes to it, rather than when it is let go: see `ui/slideAlong.ts`. */
+  liveTabs: 'ui:liveTabs',
   /** `'true'` where the floating tabs and the bar of what is playing are one pane; anything else, a pane each. See `ui/tabFloating.ts`. */
   bottomMerged: 'ui:bottomMerged',
   /** The lists something was last put in from the list picker, most recent first, as a JSON list of ids: the picker's order. */
@@ -495,6 +568,8 @@ export const SETTINGS = {
   themeShelvesShown: 'ui:theme:shelvesShown',
   /** `'true'` once the card saying a theme of glass is held still without its blur has been read and put away. See `theme/ThemeShelves.tsx`. */
   stillGlassTold: 'ui:theme:stillGlassTold',
+  /** `'true'` once the note on a shared song's page, that YouTube Music's and Spotify's links can open in the app when tapped, has been put away. See `share/ForeignLinks.tsx`. */
+  foreignLinksTold: 'ui:share:foreignLinksTold',
   /**
    * The language lyrics are translated into, as the translator's tag for it.
    * Absent, English; see `lyrics/target.ts`.
@@ -584,4 +659,28 @@ export const SETTINGS = {
   spaceAutoFavorites: 'space:autoFavorites',
   spaceAutoLists: 'space:autoLists',
   spaceAutoLooked: 'space:autoLooked',
+  /**
+   * The sync with a computer (`lib/sync/`), this phone's own and never in a
+   * backup: the last row of the plays, skips and tape listens put into the
+   * change log, so that a sync reads only what is new; and the groups of
+   * shared settings this phone keeps apart, a JSON list (Settings › Sync).
+   */
+  syncLoggedPlays: 'sync:logged:plays',
+  syncLoggedSkips: 'sync:logged:skips',
+  syncLoggedTapes: 'sync:logged:tapes',
+  syncLoggedLyrics: 'sync:logged:lyrics',
+  syncApart: 'sync:apart',
+  /** Songs edited on the computer and brought by a sync, waiting to be written into their files with one question (`filetags/auto.ts`). */
+  writeSynced: 'files:writeSynced',
+  /** Downloads filed under a record, waiting for their file to take the record's details as well, as JSON [id, since] pairs (`filetags/auto.ts`). */
+  writePlaced: 'files:writePlaced',
+  /** Whether the downloads filed under a record before their files took its details have been written once: 'true' when done. */
+  writePlacedBefore: 'files:writePlacedBefore',
+  /**
+   * Whether the computer's songs and tapes new since the two met come by
+   * themselves (§8.2b; 11 Dec, Kayra): on unless `'false'`. When the two first
+   * met is kept by each computer's id, `sync:met:<id>`.
+   */
+  syncAutoFetch: 'sync:autoFetch',
+  syncMet: 'sync:met',
 } as const;

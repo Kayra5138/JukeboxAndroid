@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -13,12 +14,15 @@ import type { Theme } from '../tokens.ts';
  * it, and is told from the accent by hue where `forest` does it by lightness —
  * on a light page there is no room to go paler and still be read.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). Fresh: a stripe of green down each card's left side. */
+const DEPTH: Depth = { foot: '#e6f1e9', lift: 'raised', shade: '#2a754926', edge: '#2a754914', stripe: '#2a7549', mark: ['#2a754926', '#2a754900'] };
+
 export const mint: Theme = {
   id: 'mint',
   nameKey: 'mint',
   group: 'flatLight',
   base: 'light',
-  colours: {
+  colours: withDepth({
     bg: '#eef6f0',
     bar: '#f6faf7',
     surface: '#ffffff',
@@ -56,5 +60,5 @@ export const mint: Theme = {
     onSelected: '#24382c',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

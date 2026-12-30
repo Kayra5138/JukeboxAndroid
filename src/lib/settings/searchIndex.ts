@@ -28,6 +28,8 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
       "settings.sections.storage",
       "settings.sections.tapes",
       "settings.theme.title",
+      "sync.notPaired",
+      "sync.title",
       "themes"
     ]
   },
@@ -46,6 +48,55 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
       "settings.scriptNames.original",
       "settings.scriptNames.title",
       "welcome.language.made"
+    ]
+  },
+  {
+    "page": "settings-sync",
+    "parent": "settings",
+    "title": "sync.title",
+    "keys": [
+      "space.gigabytes",
+      "space.groupSize",
+      "space.megabytes",
+      "sync.address",
+      "sync.addressHeading",
+      "sync.addressHint",
+      "sync.autoFetch",
+      "sync.autoFetchHint",
+      "sync.codeHeading",
+      "sync.codeHint",
+      "sync.foundSection",
+      "sync.intro",
+      "sync.lastSync",
+      "sync.never",
+      "sync.onComputer",
+      "sync.pair",
+      "sync.pairAnother",
+      "sync.pairSection",
+      "sync.pairedSection",
+      "sync.pairedWith",
+      "sync.scan",
+      "sync.scanPrompt",
+      "sync.shareLanguage",
+      "sync.sharePlaying",
+      "sync.shareTheme",
+      "sync.sharedNote",
+      "sync.sharedSection",
+      "sync.syncNow",
+      "sync.synced",
+      "sync.syncing",
+      "sync.thisPhone",
+      "sync.typeCode",
+      "sync.unpair",
+      "sync.unpairBody",
+      "sync.unpairQuestion",
+      "sync.whyAddress",
+      "sync.whyCode",
+      "sync.whyOther",
+      "sync.whyPairing",
+      "sync.whyUnpaired",
+      "sync.whyUnreachable",
+      "sync.whyVersion"
     ]
   },
   {
@@ -74,9 +125,11 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
       "settings.theme.shuffle.title",
       "settings.theme.stillGlass",
       "settings.theme.title",
-      "themes",
       "themes.*",
-      "themes.effectsNote"
+      "themes.effectsNote",
+      "themes.flatKind",
+      "themes.glassKind",
+      "themes.specialGroup"
     ]
   },
   {
@@ -172,7 +225,9 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
       "settings.haptics.recommended",
       "settings.haptics.strength",
       "settings.haptics.strengthNote",
-      "settings.still.glassNote",
+      "settings.liveTabs.note",
+      "settings.liveTabs.title",
+      "settings.liveTabs.ways",
       "settings.still.note",
       "settings.still.title"
     ]
@@ -261,9 +316,7 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
       "sound.transitions.betweenTracks",
       "sound.transitions.equalPower.note",
       "sound.transitions.equalPower.title",
-      "sound.transitions.fewer",
       "sound.transitions.missing",
-      "sound.transitions.more",
       "sound.transitions.others",
       "sound.transitions.overlap",
       "sound.transitions.overlapNote",
@@ -535,7 +588,15 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
       "settings.downloads.listen.title",
       "settings.downloads.note",
       "settings.sections.downloads",
-      "settings.sections.storage"
+      "settings.sections.storage",
+      "share.links.hint",
+      "share.links.notNow",
+      "share.links.note",
+      "share.links.off",
+      "share.links.on",
+      "share.links.only",
+      "share.links.setUp",
+      "share.links.title"
     ]
   },
   {
@@ -702,6 +763,7 @@ export const SETTINGS_PAGES: readonly SettingsPageEntry[] = [
     "title": "settings.sections.credits",
     "keys": [
       "settings.credits.edited",
+      "settings.credits.friend",
       "settings.credits.licences",
       "settings.credits.note",
       "settings.credits.uses"

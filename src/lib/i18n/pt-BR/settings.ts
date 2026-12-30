@@ -38,10 +38,12 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Feito por outros e incluído no app, com a origem. Uma linha abre a página.',
-    uses: { aero: 'Fundo do Aero', sundown: 'Fundo do Sundown', dorfic: 'Fundo do DORFic', frost: 'Fundo do Vidro fosco', night: 'Fundo do Vidro noturno', recapType: 'Fonte da retrospectiva' },
+    uses: { aero: 'Fundo do Aero', sundown: 'Fundo do Sundown', dorfic: 'Fundo do DORFic', frost: 'Fundo de Fosco', night: 'Fundo de Noite', rain: 'Fundo do Vidro de chuva', abyss: 'Fundo de Profundo', grove: 'Fundo de Floresta', amber: 'Fundo do Âmbar', obsidian: 'Fundo da Obsidiana', sakura: 'Fundo de Sakura', seaglass: 'Fundo de Aqua', citrus: 'Fundo de Cítricos', recapType: 'Fonte da retrospectiva' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
     licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'Com permissão' },
     edited: 'editado aqui',
+    /** Where a photograph a friend gave the app is from, its maker not named. */
+    friend: 'A foto de um amigo',
   },
   categories: {
     waiting: (count) => `${format.number(count)} para decidir`,
@@ -228,12 +230,10 @@ export const settings: Strings['settings'] = {
       aurora: 'Nuvens com as cores da capa atrás de todo o player, cada uma crescendo com uma parte do som.',
     },
   },
+  liveTabs: { title: 'Mostrar abas ao deslizar', note: 'Abre a aba ou opção onde o dedo chega, após uma pausa curta ou na hora. Exige muito mais do celular.', ways: { off: 'Desativado', pause: 'Após uma pausa', live: 'Na hora' } },
   still: {
     title: 'Parar as animações decorativas',
-    note:
-      'Para um celular que perde quadros. Páginas e janelas abrem sem animação, as capas não surgem com esmaecimento, o disco e as visualizações ficam parados, e o vidro é desenhado sem desfoque.',
-    /** Under the switch: what it does to a theme of glass (`Frost`). */
-    glassNote: 'Em um tema de vidro, as barras e os painéis ficam sem desfoque, então o vidro deles fica mais denso para o texto continuar fácil de ler.',
+    note: 'Menos animações, sem desfoque nem efeitos de vidro, para celulares que travam.',
   },
   scriptNames: { title: 'Nomes em outras escritas', latin: 'Letras latinas', original: 'Original', note: 'Quando uma busca encontrou o nome de uma música em letras latinas e na sua própria escrita (japonês, chinês, coreano), qual a biblioteca mostra. Músicas buscadas antes se completam quando buscadas de novo.' },
   haptics: {

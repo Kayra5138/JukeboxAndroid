@@ -165,7 +165,10 @@ class SpectrumView(context: Context, appContext: AppContext) : ExpoView(context,
 
   fun setMode(value: String) {
     if (grows(mode) && !grows(value)) grow(1f)
-    if (value != mode && value == "spectrogram") waterfall.clear()
+    if (value != mode && value == "spectrogram") {
+      waterfall.clear()
+      waterfall.tint(colour)
+    }
     mode = value
     clipped()
     invalidate()
@@ -181,6 +184,8 @@ class SpectrumView(context: Context, appContext: AppContext) : ExpoView(context,
     bar.color = colour
     bar.alpha = (220 * strength).toInt()
     stroke.color = colour
+    // Made only for the spectrogram: told its colour when it is the one drawn, and as it becomes it.
+    if (mode == "spectrogram") waterfall.tint(colour)
     invalidate()
   }
 

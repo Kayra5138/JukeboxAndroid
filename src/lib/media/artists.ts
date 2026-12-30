@@ -21,7 +21,7 @@ import { compareNames, latestOf, sortAlbums, sortTracks } from './sort.ts';
  */
 
 /** Who a track names: the reading `creditReader` in `db/credits.ts` gives out. */
-export type NamesOn = (listen: { artist: string; title?: string | null }) => string[];
+export type NamesOn = (listen: { artist: string; title?: string | null }) => readonly string[];
 
 export type Artist = {
   /** Unique within a library, and what a screen is opened with. */

@@ -134,6 +134,13 @@ export const search: Strings['search'] = {
 
   playlist: 'プレイリスト',
   backToResults: '検索結果に戻る',
+  about: {
+    video: '動画',
+    length: '長さ',
+    views: '再生回数',
+    published: '公開日',
+    open: '詳細をすべて表示',
+  },
   openPlaylistLabel: (title) => `プレイリスト「${title}」を開く`,
   downloadLabel: (title) => `${title}をダウンロード`,
   adding: '追加中…',

@@ -55,6 +55,7 @@ export const details: Strings['details'] = {
 
     lookUpHint: '按下方填写的标题和艺人进行搜索，并填入找到的信息：名称、专辑、年份、在专辑中的位置以及封面。',
     nothingFound: '未找到与该标题和艺人匹配的信息。',
+    stillAsking: '已在 Apple 找到。仍在向 MusicBrainz 查询其余信息…',
     found: (sources, withCover) =>
       `在 ${sources.join(' 和 ')} 上找到${withCover ? '，包括封面' : ''}。请核对后保存。`,
 

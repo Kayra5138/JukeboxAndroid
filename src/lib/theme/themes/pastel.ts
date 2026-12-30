@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -14,12 +15,22 @@ import type { Theme } from '../tokens.ts';
  * The greys are all a little plum, text included; a true black here would be
  * the one hard thing on the screen.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). Sugar: a card lifted on a pink shade, pink light in a corner. */
+const DEPTH: Depth = {
+  glows: ['radial-gradient(circle at 90% 0%, #ffd1de40 0%, #ffd1de00 45%)'],
+  foot: '#f9edf2',
+  lift: 'raised',
+  shade: '#e48aa840',
+  edge: '#a3446c14',
+  mark: ['#a3446c26', '#a3446c00'],
+};
+
 export const pastel: Theme = {
   id: 'pastel',
   nameKey: 'pastel',
   group: 'flatLight',
   base: 'light',
-  colours: {
+  colours: withDepth({
     bg: '#fbf3f6',
     bar: '#fffafc',
     surface: '#ffffff',
@@ -30,7 +41,7 @@ export const pastel: Theme = {
     text: '#4a3f47',
     textSecondary: '#5e515a',
     textMuted: '#6f616a',
-    textFaint: '#776872',
+    textFaint: '#71626c',
     textDisabled: '#a898a2',
 
     primary: '#4a3f47',
@@ -57,5 +68,5 @@ export const pastel: Theme = {
     onSelected: '#4a3f47',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { readSetting, SETTINGS, writeSetting } from '../../db/index.ts';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../../db/index.ts';
 import { createStore } from '../../ui/store.ts';
 import type { FreshTrouble } from './fresh.ts';
 import { DEFAULT_SIZES, modeFrom, sizesFrom, type AutoplayMode, type BatchSizes } from './plan.ts';
@@ -26,6 +26,12 @@ export function autoplayMode(): AutoplayMode {
   }
   return mode.get();
 }
+
+// Chosen on the computer (a sync): read again.
+whenChangedElsewhere([SETTINGS.autoplay], () => {
+  read = false;
+  autoplayMode();
+});
 
 export const watchAutoplayMode = mode.subscribe;
 
@@ -54,6 +60,11 @@ export function autoplaySizes(): BatchSizes {
   }
   return sizes.get();
 }
+
+whenChangedElsewhere([SETTINGS.autoplaySizes], () => {
+  sizesRead = false;
+  autoplaySizes();
+});
 
 export function useAutoplaySizes(): BatchSizes {
   return useSyncExternalStore(sizes.subscribe, autoplaySizes);

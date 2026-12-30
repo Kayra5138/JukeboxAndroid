@@ -10,21 +10,21 @@
 */
 
 /** What each is used for, named for its line in `settings.credits.uses`. */
-export type CreditUse = 'aero' | 'sundown' | 'dorfic' | 'frost' | 'night' | 'recapType';
+export type CreditUse = 'aero' | 'sundown' | 'dorfic' | 'frost' | 'night' | 'rain' | 'abyss' | 'grove' | 'amber' | 'obsidian' | 'sakura' | 'seaglass' | 'citrus' | 'recapType';
 
 /** The credits of the themes' photographs, one for each picture in `assets/backdrops`. */
-export const BACKDROP_USES: readonly CreditUse[] = ['aero', 'sundown', 'dorfic', 'frost', 'night'];
+export const BACKDROP_USES: readonly CreditUse[] = ['aero', 'sundown', 'dorfic', 'frost', 'night', 'rain', 'abyss', 'grove', 'amber', 'obsidian', 'sakura', 'seaglass', 'citrus'];
 
 export type Credit = {
   use: CreditUse;
   /** The work's own name, where it has one; not translated. */
   work: string | null;
-  /** Who made it, where that is known. */
+  /** Who made it, where that is known and they would be named. */
   by: string | null;
-  /** Where it was found. */
-  from: string;
-  /** Its page there. */
-  url: string;
+  /** Where it was found; null for a photograph a friend of Kayra's gave the app, said in words of the page's own. */
+  from: string | null;
+  /** Its page there; null where it has none, given and not found. */
+  url: string | null;
   /** CC0, free to anybody; the SIL Open Font License, a typeface's; or used with its maker's permission, given to Kayra. */
   licence: 'CC0' | 'OFL' | 'permission';
   /** Changed here from how it was found: cropped, its colours edited. */
@@ -81,6 +81,87 @@ export const CREDITS: readonly Credit[] = [
     // By the same maker's permission as DORFic's and Aero's (29 Nov 2026).
     licence: 'permission',
     changed: false,
+  },
+  {
+    use: 'rain',
+    // Shinjuku in the rain, taken by a friend of Kayra's and given to the app, who asked not to be named (12 Dec 2026).
+    work: null,
+    by: null,
+    from: null,
+    url: null,
+    licence: 'permission',
+    // Cut to the screen, darkened, its lights taken down and its faces out of focus.
+    changed: true,
+  },
+  {
+    use: 'abyss',
+    work: 'Neon jellyfish under a black light',
+    by: 'mdburnette',
+    from: 'WordPress Photo Directory',
+    url: 'https://wordpress.org/photos/photo/12161f866d/',
+    licence: 'CC0',
+    // Its violet turned to petrol and cyan (5 Dec 2026).
+    changed: true,
+  },
+  {
+    use: 'grove',
+    work: 'Panoramic view of the rainforest in Sarapiquí',
+    by: 'Juan Pablo Vega Murillo',
+    from: 'WordPress Photo Directory',
+    url: 'https://wordpress.org/photos/photo/8266a5c34d/',
+    licence: 'CC0',
+    // Turned from day to night (5 Dec 2026).
+    changed: true,
+  },
+  {
+    use: 'amber',
+    work: 'Wave Ripples - Amber',
+    by: 'Jason Benjamin',
+    from: 'PerfectHue',
+    url: 'https://perfecthue.com/wallpapers/wave-ripples-amber',
+    // Every one of his wallpapers, by his permission to Kayra (6 Dec 2026).
+    licence: 'permission',
+    changed: false,
+  },
+  {
+    use: 'obsidian',
+    work: 'Obsidienne 20',
+    by: 'Renhour48',
+    from: 'Wikimedia Commons',
+    url: 'https://commons.wikimedia.org/wiki/File:Obsidienne_20.jpg',
+    licence: 'CC0',
+    // Its colours turned to the theme's, the wood under it darkened, a red glow added (6 Dec 2026).
+    changed: true,
+  },
+  {
+    use: 'sakura',
+    work: 'Cherry blossoms in bloom',
+    by: 'annezazu',
+    from: 'WordPress Photo Directory',
+    url: 'https://wordpress.org/photos/photo/26241e5bcb/',
+    licence: 'CC0',
+    // Its colours turned to the theme's pinks and lifted toward white (8 Dec 2026).
+    changed: true,
+  },
+  {
+    use: 'seaglass',
+    work: 'Sea Waves - Alt',
+    by: 'Jason Benjamin',
+    from: 'PerfectHue',
+    url: 'https://perfecthue.com/wallpapers/sea-waves-alt',
+    licence: 'permission',
+    // Cut to the phone, its colours turned to the theme's and lifted toward white (8 Dec 2026).
+    changed: true,
+  },
+  {
+    use: 'citrus',
+    work: 'Data Waves',
+    by: 'Jason Benjamin',
+    from: 'PerfectHue',
+    url: 'https://perfecthue.com/wallpapers/data-waves',
+    licence: 'permission',
+    // Its colours turned to the theme's and lifted toward white (8 Dec 2026).
+    changed: true,
   },
   {
     use: 'recapType',

@@ -1,6 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { useOpenPlayer } from '../player/NowPlayingSheet';
 import { usePlayerActions } from '../player/PlayerProvider';
 import type { Track } from '../types.ts';
 import { useDownloads } from '../youtube/DownloadsProvider';
@@ -21,7 +20,6 @@ import { haptic } from '../ui/haptics';
  */
 export function Listening() {
   const { playQueue } = usePlayerActions();
-  const openPlayer = useOpenPlayer();
   const { jobs } = useDownloads();
   const waiting = useSyncExternalStore(listening.subscribe, listening.get);
   const job = waiting ? jobs.find((one) => one.id === waiting.jobId) : undefined;
@@ -44,10 +42,10 @@ export function Listening() {
       // Something else asked to be listened to meanwhile: that one plays when it is in, not this.
       if (!track || listening.get() != null) return;
       // Its picture is fetched beside it and is not always a file yet: the video's own, by its address, until it is.
+      // Into the bar of what is playing, where its preview stood: not the whole player opened over whatever is on the screen (4 Dec, Kayra).
       await playQueue([track.artworkUri ? track : { ...track, artworkUri: waiting.cover }], 0);
-      openPlayer();
     });
-  }, [waiting, done, failed, job, playQueue, openPlayer]);
+  }, [waiting, done, failed, job, playQueue]);
 
   useEffect(() => {
     void letGoOfListened();

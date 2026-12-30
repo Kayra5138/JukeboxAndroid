@@ -1,5 +1,5 @@
-import { ROW_SIDE } from '../components/MediaRow';
-import { coverAtStep, ICON, ROUND, ROW_COVER, SPACE, TYPE } from '../lib/theme/measures';
+import { ROW_SIDE, useMediaRowHeight } from '../components/MediaRow';
+import { ALBUM_COVER, coverAtStep, CONTROL, DISABLED, ICON, ROUND, ROW_COVER, SHELF_COVER, SPACE, TYPE } from '../lib/theme/measures';
 import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,7 +34,7 @@ import { readSetting, SETTINGS, writeSetting } from '../lib/db/index';
 import { useT } from '../lib/i18n/index';
 import { makeStyles, outlined, outlinedClip, scene, useColours, usePressed } from '../lib/theme/index';
 import { underGlass, Veiled } from '../lib/theme/Veil';
-import { SelectIcon } from '../components/Icons';
+import { FoldAllIcon, SelectIcon } from '../components/Icons';
 import { useHiddenTabs } from '../lib/ui/tabs';
 import { useTopHider } from '../lib/ui/topHide';
 import { useScreenReader } from '../lib/ui/screenReader';
@@ -50,8 +50,13 @@ import { besidePlayer, usePageSides } from '../components/NowPlayingBar';
 import { useUnderBars } from '../components/UnderBars';
 import { PlaylistCover } from '../components/PlaylistCover';
 import { BrowseRow, useBrowseRowHeight } from '../components/BrowseRow';
+import { AlbumSongRow } from '../components/library/AlbumSongRow';
+import { BESIDE_COVER, BesideCover, BESIDE_IN } from '../components/library/BesideCover';
+import { albumFolds as albumFoldsNow, setAlbumFolds, useAlbumFolds } from '../lib/library/albumFolds';
+import { albumLines, besideCover, foldedOver, isFolded, lineAt, lineOffsets, type AlbumLine } from '../lib/media/albumLines';
 import { AlbumListing } from '../components/AlbumListing';
 import { AlbumMenu, WITHOUT_SELECT, type AlbumAction } from '../components/AlbumMenu';
+import { OnComputerCard, type OnComputer } from '../components/sync/OnComputer';
 import { CoverFlow, type Rack, type Sleeve } from '../components/CoverFlow';
 import { FastScroller, useFastScroll, type FastScroll } from '../components/FastScroller';
 import { ZoomStack, type LevelApi, type StackApi } from '../components/looks/CoverGrid';
@@ -59,6 +64,7 @@ import { ZoomPage, type PageRows, type PageWall } from '../components/looks/Zoom
 import { Curtain } from '../components/Curtain';
 import { ScreenState } from '../components/ScreenState';
 import { ArtistMap } from '../components/artists/ArtistMap';
+import { FolderTree } from '../components/library/FolderTree';
 import { asTrackLook, asZoom, nextTrackLook, TrackCover, type TrackLook } from '../components/looks/shared';
 import { Shelves } from '../components/looks/Shelves';
 import { latest, letterLabel, monthLabel } from '../lib/ui/fastLabels';
@@ -133,7 +139,7 @@ import { useStartingOffset } from '../lib/ui/useStartingOffset';
 import { backToTop, useTabReselect } from '../lib/ui/tabReselect';
 import { useLibraryViews } from '../lib/ui/libraryViews';
 import { downloads } from '../lib/youtube/native';
-import { inRecordOrder, inSeriesOrder, orderTapes } from '../lib/tapes/order';
+import { inRecordOrder, nextToPlay, orderTapes } from '../lib/tapes/order';
 import { tapeQueueOf } from '../lib/tapes/play';
 import { asTapeFilter, asTapeSort, nextTapeSort, type TapeFilter, type TapeSort } from '../lib/tapes/sort';
 import { TapeItemRow } from '../components/tapes/TapeItemRow';
@@ -145,9 +151,10 @@ import { AddTapesPage } from '../components/tapes/AddTapesPage';
 import { MarksPage } from '../components/tapes/MarksPage';
 import { TapeSettings } from '../components/tapes/TapeSettings';
 import { SeriesRow, type SeriesShow } from '../components/tapes/SeriesRow';
-import { TAPE_FOLDERS } from '../lib/tapes/rule';
+import { TapeShelves, type Shelf, type ShelfItem } from '../components/tapes/TapeShelves';
+import { finishedLast, heardOf, readingFirst } from '../lib/tapes/shelves';
+import { tapeGroupsOf } from '../lib/tapes/groups';
 import { seriesByFolder, seriesOf } from '../lib/podcasts/series';
-import { folderKey } from '../lib/media/folders';
 import { subscriptions, type Subscription } from '../lib/podcasts/store';
 import { Button } from '../components/Button';
 
@@ -193,6 +200,9 @@ type Heading = {
 const NO_HEADINGS: Heading[] = [];
 
 /** The views that are lists of headings rather than of tracks. */
+/** The line over the first record of the albums list, which folds or opens them all. */
+const ALBUMS_HEAD = CONTROL.height;
+
 const GROUPED_VIEWS = ['albums', 'artists', 'folders'] as const;
 /** The orders of the rack: by the colours of the covers, which it starts in, and the library's. */
 const RACK_SORTS = ['colour', 'name', 'added', 'played'] as const;
@@ -423,6 +433,10 @@ export default function LibraryScreen() {
   */
   const reader = useScreenReader();
   const artistMap = mapChosen && !reader;
+  /** The folders as a tree rather than a list: see `FolderTree`. */
+  const [folderTreeLook, setFolderTreeLook] = useState(() => readSetting(SETTINGS.libraryFolderLook) === 'tree');
+  // The tapes as a list, or on a bookcase: see `tapes/TapeShelves.tsx`.
+  const [tapeBookcase, setTapeBookcase] = useState(() => readSetting(SETTINGS.libraryTapeLook) === 'bookcase');
   /** The rack's own order: see where the records are put in it. */
   const [rackSort, setRackSort] = useState<RackSort>(() => asRackSort(readSetting(SETTINGS.rackSort)));
   /** How the Tracks view is drawn: the list, or one of the looks being tried out. */
@@ -609,7 +623,7 @@ export default function LibraryScreen() {
     the map; the tracks through their looks. (Tried as the view's own name
     pressed again, it was nowhere anybody would look for it.)
   */
-  const lookable = (kind: LibraryView) => kind === 'albums' || kind === 'tracks' || kind === 'artists';
+  const lookable = (kind: LibraryView) => kind === 'albums' || kind === 'tracks' || kind === 'artists' || kind === 'folders' || kind === 'tapes';
   const stepLook = () => {
     haptic('choices', 'tick');
     if (view === 'albums') {
@@ -621,6 +635,14 @@ export default function LibraryScreen() {
       const next = !artistMap;
       setArtistMap(next);
       writeSetting(SETTINGS.artistLook, next ? 'map' : 'list');
+    } else if (view === 'folders') {
+      const next = !folderTreeLook;
+      setFolderTreeLook(next);
+      writeSetting(SETTINGS.libraryFolderLook, next ? 'tree' : 'list');
+    } else if (view === 'tapes') {
+      const next = !tapeBookcase;
+      setTapeBookcase(next);
+      writeSetting(SETTINGS.libraryTapeLook, next ? 'bookcase' : 'list');
     } else {
       const next = nextTrackLook(trackLook);
       setTrackLook(next);
@@ -628,8 +650,16 @@ export default function LibraryScreen() {
     }
   };
   /** Which look a view is in: the picture on the button, and the word it is read out with. */
-  const lookOf = (kind: LibraryView): 'list' | 'shelves' | 'rack' | 'map' =>
-    kind === 'albums' ? (rack ? 'rack' : 'list') : kind === 'artists' ? (artistMap ? 'map' : 'list') : trackLook === 'shelves' ? 'shelves' : 'list';
+  const lookOf = (kind: LibraryView): 'list' | 'shelves' | 'rack' | 'map' | 'tree' | 'bookcase' =>
+    kind === 'albums'
+      ? rack ? 'rack' : 'list'
+      : kind === 'artists'
+        ? artistMap ? 'map' : 'list'
+        : kind === 'folders'
+          ? folderTreeLook ? 'tree' : 'list'
+          : kind === 'tapes'
+            ? tapeBookcase ? 'bookcase' : 'list'
+          : trackLook === 'shelves' ? 'shelves' : 'list';
   /** What the button says, and what it is read out as, in this view. */
   const sortShown =
     view === 'artists'
@@ -1017,23 +1047,24 @@ export default function LibraryScreen() {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   // Which of the tapes view's parts are shown: all of them, or one.
   const [tapeFilter, setTapeFilter] = useState<TapeFilter>(() => asTapeFilter(readSetting(SETTINGS.libraryTapeFilter)));
-  const tapeView = useMemo((): { rows: TapeRow[]; counts: Record<Exclude<TapeFilter, 'all'>, number>; shown: TapeFilter } => {
-    if (!seenTapes) return { rows: NO_TAPE_ROWS, counts: NO_TAPE_COUNTS, shown: 'all' };
+  const tapeView = useMemo((): { rows: TapeRow[]; shelves: Shelf[]; counts: Record<Exclude<TapeFilter, 'all'>, number>; shown: TapeFilter } => {
+    if (!seenTapes) return { rows: NO_TAPE_ROWS, shelves: [], counts: NO_TAPE_COUNTS, shown: 'all' };
     const series = seriesByFolder(followed);
-    const episodes = new Map<string, EnrichedTrack[]>();
-    const singles: EnrichedTrack[] = [];
-    for (const track of tapeResults) {
+    // Grouped as the recap groups them (`tapeGroupsOf`): a followed show's episodes, a folder of several, a tape on its own.
+    const groups = tapeGroupsOf(tapeResults, (track) => {
       const show = seriesOf(track, series);
-      if (!show) singles.push(track);
-      else episodes.set(show.feedUrl, [...(episodes.get(show.feedUrl) ?? []), track]);
-    }
+      return show ? { feedUrl: show.feedUrl, title: show.title, author: null, image: show.image } : null;
+    });
+    const episodes = new Map<string, EnrichedTrack[]>();
+    for (const group of groups) if (group.feed != null) episodes.set(group.feed, group.parts);
     // Folded as every other search here is, and not by the phone's language, which lowered `I` to `ı` on a Turkish one.
     const asked = foldForMatch(searched.trim());
     const shows = followed.filter((show) => !asked || episodes.has(show.feedUrl) || foldForMatch(show.title).includes(asked));
     // When any of [tracks] was last listened to, and when the newest of them came: what the orders go by.
     const heardAt = (tracks: readonly EnrichedTrack[]) => tracks.reduce((latest, track) => Math.max(latest, places.get(track.id)?.at ?? 0), 0);
     const addedAt = (tracks: readonly EnrichedTrack[]) => tracks.reduce((latest, track) => Math.max(latest, track.addedAt ?? 0), 0);
-    type Unit = { title: string; added: number; heard: number; rows: TapeRow[] };
+    // Each with what it is on the bookcase, where the view is one (`TapeShelves`).
+    type Unit = { title: string; added: number; heard: number; rows: TapeRow[]; item: ShelfItem };
     /*
       Each part in the order chosen: by name, by what came newest, or — the
       first and usual — as the tapes are shown, the ones part way through
@@ -1049,42 +1080,34 @@ export default function LibraryScreen() {
       The other tapes, a folder of several as one row — a book's parts, the
       videos of one channel — laid out under it when opened, and a tape on
       its own as itself. A folder whose files are numbered parts is a book,
-      and goes with the books; one channel's videos go with the tapes. Not
-      the Tapes folder itself: what is put loose in it is nothing's parts.
+      and goes with the books; one channel's videos go with the tapes.
     */
-    const folders = new Map<string, EnrichedTrack[]>();
-    for (const track of singles) {
-      const key = folderKey(track.folder ?? '').toLowerCase();
-      folders.set(key, [...(folders.get(key) ?? []), track]);
-    }
-    const placed = new Set<string>();
     const books: Unit[] = [];
     const loose: Unit[] = [];
-    for (const track of singles) {
-      const folder = folderKey(track.folder ?? '');
-      const key = folder.toLowerCase();
-      const together = folders.get(key) ?? [];
-      const name = folder.split('/').pop() ?? '';
-      if (together.length < 2 || !name || (TAPE_FOLDERS as readonly string[]).includes(name.toLowerCase())) {
-        loose.push({ title: track.title, added: track.addedAt ?? 0, heard: heardAt([track]), rows: [{ kind: 'tape', id: track.id, track }] });
+    for (const group of groups) {
+      if (group.kind === 'show') continue;
+      const [first] = group.parts;
+      if (group.kind === 'single' || group.folder == null) {
+        if (first) {
+          const item: ShelfItem = { kind: 'tape', key: first.id, title: first.title, parts: [first], heard: heardOf([first], places), show: null };
+          loose.push({ title: first.title, added: first.addedAt ?? 0, heard: heardAt([first]), rows: [{ kind: 'tape', id: first.id, track: first }], item });
+        }
         continue;
       }
-      if (placed.has(key)) continue;
-      placed.add(key);
-      const parts = inSeriesOrder(together);
-      const show: SeriesShow = { feedUrl: `folder:${folder}`, title: name, image: null };
-      const row: TapeRow = { kind: 'series', id: `book:${key}`, show, episodes: parts, book: true };
+      const parts = group.parts;
+      const show: SeriesShow = { feedUrl: `folder:${group.folder}`, title: group.name, image: null };
+      const row: TapeRow = { kind: 'series', id: group.key, show, episodes: parts, book: true };
       const rows = expanded.has(show.feedUrl) ? [row, ...parts.map((part): TapeRow => ({ kind: 'episode', id: part.id, track: part }))] : [row];
-      const numbered = parts.some((part) => /^\d{1,4} - /.test(part.filename ?? ''));
-      (numbered ? books : loose).push({ title: name, added: addedAt(parts), heard: heardAt(parts), rows });
+      const item: ShelfItem = { kind: group.kind === 'book' ? 'book' : 'tape', key: group.key, title: group.name, parts, heard: heardOf(parts, places), show };
+      (group.kind === 'book' ? books : loose).push({ title: group.name, added: addedAt(parts), heard: heardAt(parts), rows, item });
     }
     const showUnits: Unit[] = shows.map((show) => {
-      const here = episodes.get(show.feedUrl);
-      const parts = here ? inSeriesOrder(here) : NO_TRACKS;
+      const parts = episodes.get(show.feedUrl) ?? NO_TRACKS;
       const row: TapeRow = { kind: 'series', id: `series:${show.feedUrl}`, show, episodes: parts };
       // Laid out newest first, as its own screen lists them.
       const rows = expanded.has(show.feedUrl) ? [row, ...[...parts].reverse().map((track): TapeRow => ({ kind: 'episode', id: track.id, track }))] : [row];
-      return { title: show.title, added: show.subscribedAt, heard: heardAt(parts), rows };
+      const item: ShelfItem = { kind: 'show', key: show.feedUrl, title: show.title, parts, heard: heardOf(parts, places), show };
+      return { title: show.title, added: show.subscribedAt, heard: heardAt(parts), rows, item };
     });
     // Shows have no order of their own to begin with: the one listened to last first, then by name.
     const seriesOrdered =
@@ -1100,6 +1123,12 @@ export default function LibraryScreen() {
     // The part chosen, while it has anything in it; all of them otherwise, so a filter never leaves the view empty.
     const shown: TapeFilter = tapeFilter !== 'all' && counts[tapeFilter] > 0 ? tapeFilter : 'all';
     const parts = all.filter((part) => part.units.length > 0 && (shown === 'all' || part.key === shown));
+    // The bookcase: a shelf of books, one of the shows and one of the other tapes, what has been heard to the end at the end of each and the books being read at the start of theirs.
+    const shelves: Shelf[] = (['books', 'series', 'tapes'] as const).flatMap((key) => {
+      const part = parts.find((one) => one.key === key);
+      const items = part?.units.map((unit) => unit.item) ?? [];
+      return part ? [{ key, title: part.title, items: key === 'books' ? readingFirst(items) : finishedLast(items) }] : [];
+    });
     /*
       In the order they were last listened to, all of them together: one
       list, the one listened to last at the top whatever it is, the parts
@@ -1113,14 +1142,14 @@ export default function LibraryScreen() {
         .map((unit, at) => ({ unit, at }))
         .sort((a, b) => b.unit.heard - a.unit.heard || a.at - b.at)
         .flatMap(({ unit }) => unit.rows);
-      return { rows, counts, shown };
+      return { rows, shelves, counts, shown };
     }
     // Headings only where there is more than one part to tell apart.
     const rows = parts.flatMap((part): TapeRow[] => [
       ...(parts.length > 1 ? [{ kind: 'heading', id: part.id, title: part.title } as const] : []),
       ...part.units.flatMap((unit) => unit.rows),
     ]);
-    return { rows, counts, shown };
+    return { rows, shelves, counts, shown };
   }, [expanded, followed, places, searched, seenTapes, t, tapeFilter, tapeResults, tapeSort]);
   const tapeRows = tapeView.rows;
   const chooseTapeFilter = useCallback((next: TapeFilter) => {
@@ -1229,6 +1258,8 @@ export default function LibraryScreen() {
     to offer — and so does an album once choosing has begun, when holding is
     only a slower tap.
   */
+  // A record's On the computer, its card (`OnComputerCard`).
+  const [onComputer, setOnComputer] = useState<OnComputer | null>(null);
   const [albumMenu, setAlbumMenu] = useState<{
     key: string;
     name: string;
@@ -1287,6 +1318,10 @@ export default function LibraryScreen() {
     // From the records already worked out where there are any: [records] is the whole library's.
     const record = findAlbum(records.length > 0 ? records : albumsOf(music), key);
     if (!record) return;
+    if (action === 'computer') {
+      setOnComputer({ title: record.name, detail: record.artist, cover: record.tracks[0] ?? null, tracks: record.tracks });
+      return;
+    }
     const say = (message: string) => {
       setNote(message);
       setTimeout(() => setNote(null), 2500);
@@ -1321,7 +1356,6 @@ export default function LibraryScreen() {
   // A view not yet brought to the front keeps what the screen was first drawn with.
   const [firstColumns] = useState(columns);
   const columnsOf = (kind: LibraryView) => (kind === view && tabOpen ? columns : (keptColumns[kind] ?? firstColumns));
-  const sharedAlbums = columnsOf('albums') > 1;
   const sharedArtists = columnsOf('artists') > 1;
   const sharedFolders = columnsOf('folders') > 1;
   const tracksColumns = columnsOf('tracks');
@@ -1335,9 +1369,9 @@ export default function LibraryScreen() {
   const chosenTapes = view === 'tapes' ? selected : NONE_CHOSEN;
   const chosenHeadings = view !== 'tracks' && view !== 'tapes' ? selected : NONE_CHOSEN;
 
-  // One for each view's list, so that changing view gives none of them a new one to draw its rows again with.
+  // One for each view's list but the records', which is laid out in lines of its own (`renderAlbumLine`), so that changing view gives none of them a new one to draw its rows again with.
   const renderHeadingOf = useMemo(() => {
-    const rowsOf = (records: boolean, shared: boolean) =>
+    const rowsOf = (shared: boolean) =>
       ({ item }: { item: Heading }) => (
         <BrowseRow
           id={item.id}
@@ -1348,13 +1382,12 @@ export default function LibraryScreen() {
           cover={item.cover}
           shared={shared}
           mark={selecting ? markOf(item.tracks, chosenHeadings) : undefined}
-          held={records ? t.library.albumMenu : undefined}
           onPress={onHeadingPress}
           onLongPress={onHeadingHeld}
         />
       );
-    return { albums: rowsOf(true, sharedAlbums), artists: rowsOf(false, sharedArtists), folders: rowsOf(false, sharedFolders) };
-  }, [chosenHeadings, onHeadingHeld, onHeadingPress, selecting, sharedAlbums, sharedArtists, sharedFolders, t]);
+    return { artists: rowsOf(sharedArtists), folders: rowsOf(sharedFolders) };
+  }, [chosenHeadings, onHeadingHeld, onHeadingPress, selecting, sharedArtists, sharedFolders]);
 
   /** Each matched tag with the tracks carrying it, gathered once per search. */
   const tagShuffles = useMemo(
@@ -1586,6 +1619,134 @@ export default function LibraryScreen() {
     (track: EnrichedTrack) => openMenu(track, WITHOUT_ALBUM),
     [openMenu]
   );
+
+  /*
+    The albums list, a list of one column, as records with their songs under
+    them (17 Dec, Kayra, as on the computer): each open until folded by the
+    arrow at its end, which is kept, or all at once. A press on a record's
+    row opens its page, folded or not.
+    Sideways, where the other lists run in two columns, an open record's
+    cover is large at the left and its songs beside it (22 Dec, Kayra).
+  */
+  const albumFolds = useAlbumFolds();
+  const albumsBeside = columnsOf('albums') > 1;
+  const songHeight = useMediaRowHeight('line');
+  const albumHeight = useMediaRowHeight('tall');
+  const albumNameHeight = useMediaRowHeight('normal');
+  const albumLaid = useMemo(() => {
+    const beside = albumsBeside ? besideCover({ cover: BESIDE_COVER, name: albumNameHeight, song: songHeight }) : null;
+    const { lines, heads } = albumLines(albumHeadings, (heading) => isFolded(heading.id, albumFolds), beside?.songs);
+    return { lines, heads, offsets: lineOffsets(lines, { album: albumHeight, song: songHeight, open: beside?.height }, topRoom + (albumHeadings.length > 0 ? ALBUMS_HEAD : 0)) };
+  }, [albumFolds, albumHeadings, albumHeight, albumNameHeight, albumsBeside, songHeight, topRoom]);
+  const foldAlbum = useCallback((id: string) => {
+    haptic('choices', 'tick');
+    setAlbumFolds(foldedOver(albumFoldsNow(), id));
+  }, []);
+  /*
+    Every record folded at once, or opened again (22 Dec, Kayra, who had it
+    in neither the bar nor the line of counts): the line over the first
+    record, which scrolls away with the list, or a hold on any record's
+    arrow. The one playing is folded with the rest. The list grows or shrinks
+    by thousands of songs, so the record whose arrow was held is put back where
+    it stood on the screen (`foldHeld`) once the lines are laid again.
+  */
+  const foldHeld = useRef<string | null>(null);
+  const foldAllAlbums = useCallback(() => {
+    haptic('choices', 'tick');
+    setAlbumFolds({ all: !albumFoldsNow().all, except: new Set() });
+  }, []);
+  const foldAllHeld = useCallback((id: string) => {
+    foldHeld.current = id;
+    haptic('holds', 'hold');
+    setAlbumFolds({ all: !albumFoldsNow().all, except: new Set() });
+  }, []);
+  const onAlbumSong = useCallback(
+    (tracks: EnrichedTrack[], at: number) => {
+      if (selecting) toggleSelected(tracks[at]!);
+      else void tap(tracks, at, 'page');
+    },
+    [selecting, tap, toggleSelected]
+  );
+  const renderAlbumLine = useCallback(
+    ({ item }: { item: AlbumLine<Heading> }) => {
+      const { heading } = item;
+      const songRow = (song: number) => (
+        <AlbumSongRow
+          key={song}
+          tracks={heading.tracks}
+          at={song}
+          by={heading.by}
+          chosen={selecting ? chosenHeadings.has(heading.tracks[song]!.id) : undefined}
+          beside={albumsBeside}
+          onPress={onAlbumSong}
+          onLongPress={selecting ? toggleSelected : openFromAlbum}
+        />
+      );
+      // Under the ones beside the cover, and as far in as they are.
+      if (item.kind === 'song') return albumsBeside ? <View style={styles.besideSong}>{songRow(item.song)}</View> : songRow(item.song);
+      const besideIt = albumsBeside && item.open;
+      const row = (
+        <BrowseRow
+          id={heading.id}
+          title={heading.title}
+          by={heading.by}
+          detail={heading.detail}
+          tracks={heading.tracks}
+          cover={heading.cover}
+          shared={false}
+          mark={selecting ? markOf(heading.tracks, chosenHeadings) : undefined}
+          held={t.library.albumMenu}
+          open={item.open}
+          onFold={foldAlbum}
+          onFoldAll={foldAllHeld}
+          size={besideIt ? 'normal' : 'tall'}
+          coverSize={besideIt ? 0 : ALBUM_COVER}
+          onPress={onHeadingPress}
+          onLongPress={onHeadingHeld}
+        />
+      );
+      return (
+        <View>
+          {/* A line over every record but the first, between it and the songs of the one before (21 Dec, Kayra); over the row, not taking room of its own. */}
+          {item.at > 0 ? <View pointerEvents="none" style={styles.albumRule} /> : null}
+          {besideIt ? (
+            <BesideCover id={heading.id} tracks={heading.tracks} cover={heading.cover} onPress={onHeadingPress} onLongPress={onHeadingHeld}>
+              {row}
+              {heading.tracks.slice(0, item.beside).map((_track, song) => songRow(song))}
+            </BesideCover>
+          ) : (
+            row
+          )}
+        </View>
+      );
+    },
+    [albumsBeside, chosenHeadings, foldAlbum, foldAllHeld, onAlbumSong, onHeadingHeld, onHeadingPress, openFromAlbum, selecting, styles, t, toggleSelected]
+  );
+  const albumListProps = useMemo(
+    () => ({
+      data: albumLaid.lines,
+      // One column whichever way the phone is held: sideways the width goes to the covers.
+      numColumns: 1,
+      columnWrapperStyle: undefined,
+      ListHeaderComponent:
+        albumLaid.lines.length > 0 ? (
+          <View style={styles.albumsHead}>
+            <Pressable android_ripple={pressed} accessibilityRole="button" hitSlop={8} style={styles.shuffleAll} onPress={foldAllAlbums}>
+              <FoldAllIcon folding={!albumFolds.all} size={15} color={c.accent} />
+              <Text style={styles.shuffleAllLabel}>{albumFolds.all ? t.library.screen.unfoldAll : t.library.screen.foldAll}</Text>
+            </Pressable>
+          </View>
+        ) : null,
+      renderItem: renderAlbumLine,
+      keyExtractor: (line: AlbumLine<Heading>) => (line.kind === 'album' ? line.heading.id : `${line.heading.id}\u001f${line.song}`),
+      getItemLayout: (_data: unknown, index: number) => ({
+        length: albumLaid.offsets[index + 1]! - albumLaid.offsets[index]!,
+        offset: albumLaid.offsets[index]!,
+        index,
+      }),
+    }),
+    [albumFolds.all, albumLaid, c, foldAllAlbums, pressed, renderAlbumLine, styles, t]
+  );
   /*
     What the walls of covers are handed, kept the same from one drawing of
     this screen to the next. Made afresh each time, as they were, they had
@@ -1734,6 +1895,15 @@ export default function LibraryScreen() {
     [onTapePress, toggle]
   );
 
+  // A book's or a show's button on the bookcase: the part it carries on with, as its row's button offers it (`SeriesRow`).
+  const carryOnShelf = useCallback(
+    (item: ShelfItem) => {
+      const next = nextToPlay(item.parts, places, item.kind === 'book' ? 'first' : 'newest');
+      if (next) playFromSeries(next);
+    },
+    [places, playFromSeries]
+  );
+
   // A followed show's own screen; a folder of tapes, its page, where it plays in its order.
   const openSeries = useCallback(
     (show: SeriesShow) =>
@@ -1811,6 +1981,23 @@ export default function LibraryScreen() {
   */
   const lists = useRef<Partial<Record<LibraryView, Scrolls | null>>>({});
   const restedAt = useRef<Partial<Record<LibraryView, number>>>({});
+  // The record whose arrow was held to fold or open them all, back where it stood on the screen: see `foldAllHeld`.
+  const laidBefore = useRef(albumLaid);
+  useLayoutEffect(() => {
+    const before = laidBefore.current;
+    laidBefore.current = albumLaid;
+    const held = foldHeld.current;
+    foldHeld.current = null;
+    if (held == null) return;
+    const topOf = (laid: typeof albumLaid) => laid.offsets[laid.heads.find((line) => laid.lines[line]?.heading.id === held) ?? -1];
+    const was = topOf(before);
+    const is = topOf(albumLaid);
+    if (was == null || is == null) return;
+    const offset = Math.max(0, is - (was - fastAlbums.offset.get()));
+    lists.current.albums?.scrollToOffset({ offset, animated: false });
+    restedAt.current.albums = offset;
+    fastAlbums.offset.set(offset);
+  }, [albumLaid, fastAlbums]);
   // Each view's stack of list and walls, for a wall on screen to be taken back to its top.
   const stacks = useRef<Partial<Record<ZoomedView, StackApi>>>({});
   // The artists' map's step back toward the whole of it: see `ArtistMap`.
@@ -1863,7 +2050,31 @@ export default function LibraryScreen() {
   */
   // The view a press of the tab last went to, so that the next goes on from it rather than back to the first.
   const cycledTo = useRef<LibraryView | null>(null);
+  /*
+    A view a press went to that is not drawn yet. Pressed quickly, the next
+    press came before it was, and read the view still on screen as one chosen
+    some other way, which sends a press to the first: tracks, albums, artists,
+    and tracks again (11 Dec, Kayra). Until it is drawn, the presses go on
+    from the one asked for, and nothing else the press would do first is
+    looked at, all of it being of the view that is going.
+  */
+  const cycling = useRef(false);
+  useEffect(() => {
+    if (view === cycledTo.current) cycling.current = false;
+  }, [view]);
+  /** On from [current] to the next view on offer, or to the first where [current] was not come to by a press. */
+  const cycleFrom = (current: LibraryView) => {
+    if (offered.length < 2) return;
+    const at = offered.indexOf(current);
+    const next = current !== offered[0] && cycledTo.current !== current ? offered[0] : offered[(at + 1) % offered.length];
+    if (!next) return;
+    cycledTo.current = next;
+    cycling.current = next !== view;
+    chooseView(next);
+  };
   useTabReselect(() => {
+    const pending = cycling.current && cycledTo.current != null;
+    if (pending) return cycleFrom(cycledTo.current as LibraryView);
     if (selecting) return stopSelecting();
     if (opened) return closeAlbum();
     // Seen from further off, the rack is brought back near first.
@@ -1886,12 +2097,7 @@ export default function LibraryScreen() {
       }
     }
     if (query) return setQuery('');
-    if (offered.length < 2) return;
-    const at = offered.indexOf(view);
-    const next = view !== offered[0] && cycledTo.current !== view ? offered[0] : offered[(at + 1) % offered.length];
-    if (!next) return;
-    cycledTo.current = next;
-    chooseView(next);
+    cycleFrom(view);
   });
 
   // Taken apart here, each by itself: read off the one object, everything on it was taken for a ref.
@@ -2064,6 +2270,12 @@ export default function LibraryScreen() {
     stopSelecting();
     if (tracks.length > 0) void start(tracks, 0);
   }, [chosen, start, stopSelecting]);
+  // The songs chosen, shuffled and played, as Shuffle all plays everything (16 Dec, Kayra: the button stays, as this, while choosing).
+  const shuffleSelected = useCallback(() => {
+    const tracks = chosen();
+    stopSelecting();
+    if (tracks.length > 0) void playQueue(spreadShuffle(tracks, artistKey), 0);
+  }, [chosen, playQueue, stopSelecting]);
   const markSelected = useCallback(
     (finished: boolean) => {
       const tracks = chosen();
@@ -2145,6 +2357,21 @@ view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
           )}
         </Pressable>
       </PressList>
+    ) : view !== 'tapes' && note == null && selecting ? (
+      // While choosing, in its place: the songs chosen shuffled, and nothing until one is.
+      <Pressable
+        android_ripple={pressed}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: selected.size === 0 }}
+        disabled={selected.size === 0}
+        hitSlop={8}
+        style={[styles.shuffleAll, selected.size === 0 && styles.shuffleNone]}
+        onPress={shuffleSelected}>
+        <ShuffleIcon size={15} color={c.accent} />
+        <Text style={[styles.shuffleAllLabel, styles.shuffleNamed]} numberOfLines={1}>
+          {t.library.screen.shuffleSelected}
+        </Text>
+      </Pressable>
     ) : view === 'tapes' && note == null && !selecting ? (
       <View style={styles.tapeActions}>
         {/* Every place marked in a tape, once there is one. */}
@@ -2257,7 +2484,32 @@ view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
       w: ROW_COVER,
     }),
   };
-  const headingListApi = (kind: (typeof GROUPED_VIEWS)[number]): LevelApi => ({
+  /*
+    The albums laid out as records with their songs: a record is found by
+    where its own row is, which the lines say (`albumLines`), and a place in
+    the list is the record of the line there, a song's or its own.
+  */
+  const albumCoverOf = (entry: number) => {
+    const line = albumLaid.heads[entry] ?? 0;
+    const large = albumsBeside && albumLaid.lines[line]?.kind === 'album' && (albumLaid.lines[line] as { open: boolean }).open;
+    const w = large ? SHELF_COVER : ALBUM_COVER;
+    return { y: (albumLaid.offsets[line] ?? topRoom) + (large ? SPACE.m : (albumHeight - w) / 2), w };
+  };
+  const albumListApi: LevelApi = {
+    entryAt: (_x, y) => albumLaid.lines[Math.floor(lineAt(albumLaid.offsets, fastOf.albums.offset.get() + y))]?.at ?? Math.max(0, albumHeadings.length - 1),
+    bring: (entry, y) => {
+      const offset = Math.max(0, albumCoverOf(entry).y + albumCoverOf(entry).w / 2 - y);
+      lists.current.albums?.scrollToOffset({ offset, animated: false });
+      restedAt.current.albums = offset;
+      fastOf.albums.offset.set(offset);
+    },
+    rectOf: (entry) => ({
+      x: ROW_SIDE,
+      y: albumCoverOf(entry).y - fastOf.albums.offset.get(),
+      w: albumCoverOf(entry).w,
+    }),
+  };
+  const headingListApi = (kind: (typeof GROUPED_VIEWS)[number]): LevelApi => kind === 'albums' ? albumListApi : ({
     entryAt: (x, y) => {
       const row = Math.floor((fastOf[kind].offset.get() + y - topRoom) / browseRowHeight);
       const column = columnsOf(kind) > 1 ? Math.min(columnsOf(kind) - 1, Math.floor(x / (screenSize.width / columnsOf(kind)))) : 0;
@@ -2693,7 +2945,17 @@ view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
           */}
           {GROUPED_VIEWS.filter((kind) => visited.has(kind)).map((kind) => (
             <Curtain key={kind} shut={kind !== view || (kind === 'albums' && racked)} warm={warming(kind)} style={styles.pane}>
-              {kind === 'artists' && artistMap && !selecting ? (
+              {kind === 'folders' && folderTreeLook && !selecting ? (
+                <FolderTree
+                  folders={folders}
+                  rootName={libraryRoot().split('/').filter(Boolean).pop() ?? libraryRoot()}
+                  query={searched}
+                  contentContainerStyle={[styles.list, { paddingTop: topRoom, paddingBottom: SPACE.s + under.bottom }]}
+                  onPlay={(tracks, index) => void playQueue([...tracks], index)}
+                  onTrackHold={(track) => openMenu(track)}
+                  onFolderHold={(key) => router.push({ pathname: '/playlist', params: { folder: key } })}
+                />
+              ) : kind === 'artists' && artistMap && !selecting ? (
                 <ArtistMap
                   inSight={view === 'artists' && tabOpen}
                   register={registerMap}
@@ -2752,24 +3014,26 @@ view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
                 }
                 initialNumToRender={12 * columnsOf(kind)}
                 windowSize={7}
-                renderItem={renderHeadingOf[kind]}
+                renderItem={kind === 'albums' ? null : renderHeadingOf[kind]}
                 ListFooterComponent={searchElsewhere}
                 ListEmptyComponent={headingsEmpty(kind)}
+                // The albums as records with their songs under them, in one column.
+                {...(kind === 'albums' ? (albumListProps as object) : null)}
               />
               <FastScroller
                 fast={fastOf[kind]}
-                count={Math.ceil(headingsOf[kind].length / columnsOf(kind))}
+                count={kind === 'albums' ? albumLaid.lines.length : Math.ceil(headingsOf[kind].length / columnsOf(kind))}
                 labelAt={(index) => {
-                  const heading = headingsOf[kind][index * columnsOf(kind)];
+                  const heading = kind === 'albums' ? albumLaid.lines[index]?.heading : headingsOf[kind][index * columnsOf(kind)];
                   return heading ? headingLabel(kind, heading) : '';
                 }}
-                coverAt={(index) => headingsOf[kind][index * columnsOf(kind)]?.cover[0]}
+                coverAt={(index) => (kind === 'albums' ? albumLaid.lines[index]?.heading : headingsOf[kind][index * columnsOf(kind)])?.cover[0]}
                 // Noted as where the list rests, as a scroll by the finger is when it ends: the tab pressed again goes back to the top from there.
                 scrollTo={(offset) => {
                   restedAt.current[kind] = offset;
                   lists.current[kind]?.scrollToOffset({ offset, animated: false });
                 }}
-                indexAt={(offset) => offset / browseRowHeight}
+                indexAt={kind === 'albums' ? (offset) => lineAt(albumLaid.offsets, offset + topRoom) : (offset) => offset / browseRowHeight}
                 top={topRoom}
                 bottom={under.bottom}
               />
@@ -2959,27 +3223,49 @@ view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
           ) : null}
           {seenTapes ? (
             <Curtain shut={view !== 'tapes'} warm={warming('tapes')} style={styles.pane}>
-              <FlatList
-                removeClippedSubviews={CLIP_SUBVIEWS}
-                {...ROWS_KEPT}
-                // The bar along the top going out of the way as it goes down, as the other views' lists do through their scroll bars.
-                onScroll={tapesHide}
-                scrollEventThrottle={16}
-                data={tapeRows}
-                {...listOf.ends[TAPES]}
-                ref={listOf.refs[TAPES]}
-                keyExtractor={(row) => row.id}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={[styles.list, { paddingTop: topRoom, paddingBottom: SPACE.s + under.bottom }]}
-                initialNumToRender={12}
-                windowSize={7}
-                renderItem={renderTape}
-                ListHeaderComponent={tapeFilterBar}
-                ListFooterComponent={searchTapesElsewhere}
-                ListEmptyComponent={
-                  <Text style={styles.empty}>{query.trim() ? t.library.nothingMatches(query) : t.library.tapes.empty(`${libraryRoot()}/Tapes`)}</Text>
-                }
-              />
+              {tapeBookcase && !selecting ? (
+                <TapeShelves
+                  shelves={tapeView.shelves}
+                  onOpen={openSeries}
+                  onCarryOn={carryOnShelf}
+                  onPlay={onTapePress}
+                  onHold={openMenu}
+                  onScroll={tapesHide}
+                  scrollEventThrottle={16}
+                  {...listOf.ends[TAPES]}
+                  ref={listOf.refs[TAPES]}
+                  contentContainerStyle={[styles.list, { paddingTop: topRoom, paddingBottom: SPACE.s + under.bottom }]}
+                  initialNumToRender={6}
+                  windowSize={7}
+                  ListHeaderComponent={tapeFilterBar}
+                  ListFooterComponent={searchTapesElsewhere}
+                  ListEmptyComponent={
+                    <Text style={styles.empty}>{query.trim() ? t.library.nothingMatches(query) : t.library.tapes.empty(`${libraryRoot()}/Tapes`)}</Text>
+                  }
+                />
+              ) : (
+                <FlatList
+                  removeClippedSubviews={CLIP_SUBVIEWS}
+                  {...ROWS_KEPT}
+                  // The bar along the top going out of the way as it goes down, as the other views' lists do through their scroll bars.
+                  onScroll={tapesHide}
+                  scrollEventThrottle={16}
+                  data={tapeRows}
+                  {...listOf.ends[TAPES]}
+                  ref={listOf.refs[TAPES]}
+                  keyExtractor={(row) => row.id}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={[styles.list, { paddingTop: topRoom, paddingBottom: SPACE.s + under.bottom }]}
+                  initialNumToRender={12}
+                  windowSize={7}
+                  renderItem={renderTape}
+                  ListHeaderComponent={tapeFilterBar}
+                  ListFooterComponent={searchTapesElsewhere}
+                  ListEmptyComponent={
+                    <Text style={styles.empty}>{query.trim() ? t.library.nothingMatches(query) : t.library.tapes.empty(`${libraryRoot()}/Tapes`)}</Text>
+                  }
+                />
+              )}
             </Curtain>
           ) : null}
         </>
@@ -3065,6 +3351,7 @@ view !== 'tapes' && note == null && !selecting && music.length > 1 ? (
       {actions.element}
 
       {menuElement}
+      <OnComputerCard what={onComputer} onClose={() => setOnComputer(null)} />
       <AlbumMenu
         album={albumMenu}
         // Setting it aside or bringing it back, whichever applies; and in the rack, which has no boxes to tick, no Select.
@@ -3168,6 +3455,11 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   searchGrow: { flex: 1 },
   // The switch and the button beside it, as tall as each other.
   viewsRow: { flexDirection: 'row', alignItems: 'stretch', gap: SPACE.xs },
+  albumRule: { position: 'absolute', top: 0, left: ROW_SIDE, right: ROW_SIDE, height: StyleSheet.hairlineWidth, backgroundColor: c.border, zIndex: 1 },
+  // Songs under the ones beside the cover: see `BesideCover`.
+  besideSong: { paddingLeft: BESIDE_IN },
+  // As tall as [ALBUMS_HEAD] says, which the list reckons its rows from.
+  albumsHead: { height: ALBUMS_HEAD, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: ROW_SIDE },
   viewsGrow: { flex: 1, minWidth: 0 },
   bulkBar: { gap: SPACE.s, paddingTop: SPACE.xs },
   bulkCount: { color: c.accent, fontSize: TYPE.hint },
@@ -3177,6 +3469,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   metaText: { color: c.textFaint, fontSize: TYPE.hint, flexShrink: 1 },
   shuffleAll: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, borderRadius: c.radius.check, paddingHorizontal: SPACE.xs, paddingVertical: SPACE.xxs },
   shuffleAllLabel: { color: c.accent, fontSize: TYPE.hint },
+  shuffleNone: { opacity: DISABLED },
   // A list's name can be long; the line it shares has the count of tracks to keep.
   shuffleNamed: { flexShrink: 1, maxWidth: 160 },
   shuffleStrut: { width: 0, marginLeft: -SPACE.xs },

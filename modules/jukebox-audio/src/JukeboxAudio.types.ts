@@ -120,6 +120,8 @@ export type PlayerStatus = {
   index?: number;
   positionSec?: number;
   durationSec?: number | null;
+  /** How far into its file the song begins: nought unless it is trimmed. */
+  startsAtSec?: number;
   shuffle?: boolean;
   repeat?: RepeatMode;
   /** Tempo multiplier. Pitch is preserved unless `pitch` is changed too. */
@@ -198,6 +200,8 @@ export type JukeboxAudioEvents = {
   onOpenPlayer: () => void;
   /** Sound files opened with the app, or shared to it, while it was running; one started by that is asked with `takeOpenedAudio`. */
   onOpenAudio: (event: { uris: string[] }) => void;
+  /** Words shared to the app while it was running, as YouTube Music and Spotify share a song; one started by that is asked with `takeSharedText`. */
+  onSharedText: (event: { text: string }) => void;
 };
 
 

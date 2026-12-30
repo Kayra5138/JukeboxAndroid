@@ -35,7 +35,9 @@ import {
   holdWonAt,
   holdWorth,
   rowFor,
-  pointsOf,
+  comboAfterSlip,
+  comboStep,
+  pointsFor,
   runOf,
   speedById,
   SPEEDS,
@@ -58,6 +60,7 @@ import {
   CATCH_MS,
   CHIP_SLOP,
   CLEAN_FOR_A_LIFE,
+  COMBO_DOWN,
   END_LOST,
   END_NONE,
   END_WON,
@@ -78,9 +81,15 @@ import {
   HURT_PEAK,
   KEPT_MS,
   LEAVE_AFTER_MS,
+  LIFE,
+  LIFE_GAP,
+  METER,
+  METER_DOWN,
+  METER_LEFT,
   MAX_DRIFT,
   PER_LANE,
   POOL,
+  LANE_SLOTS,
   POOL_SLOTS,
   RESYNC_MS,
   SETTLE,
@@ -94,9 +103,12 @@ import {
   type Loading,
   type Phase,
 } from './constants';
+import { Combo } from './Combo';
 import { Confetti } from './Confetti';
 import { Ending } from './Ending';
 import { Life } from './Life';
+import { LifeMeter, WonHeart } from './LifeMeter';
+import { Strike, STRIKE_FIELDS } from './Strike';
 import { LyricsBand, LyricsChoice } from './Lyrics';
 import { Lost } from './Lost';
 import { Progress } from './Progress';
@@ -245,8 +257,10 @@ export default function TilesScreen() {
   /** How long a row lasts and where the record ends, for the board to read. */
   const rowSpan = useSharedValue(0);
   const endsAt = useSharedValue(0);
-  /** Keys taken since the last one was let past; see [CLEAN_FOR_A_LIFE]. */
+  /** Keys taken while a life is missing, since it went or the last slip; see [CLEAN_FOR_A_LIFE]. */
   const sClean = useSharedValue(0);
+  // Where the lives stand on the screen, for a won one to fly to.
+  const [livesAt, setLivesAt] = useState({ x: 0, y: 0 });
   const turn = useSharedValue(0);
 
   /*
@@ -261,6 +275,9 @@ export default function TilesScreen() {
   */
   const sHit = useSharedValue(0);
   const sBonus = useSharedValue(0);
+  const sPoints = useSharedValue(0);
+  /** Each lane's last key struck, for what a long combo throws off it: see `Strike`. */
+  const sStrikes = useSharedValue<number[]>(new Array(LANES * STRIKE_FIELDS).fill(0));
   const sMiss = useSharedValue(0);
   const sCombo = useSharedValue(0);
   const sBest = useSharedValue(0);
@@ -285,6 +302,8 @@ export default function TilesScreen() {
     one slip, take one life and not two (`LIFE_GRACE_MS`).
   */
   const sHurtAt = useSharedValue(-LIFE_GRACE_MS);
+  /** When the combo last went down a step, so that one slip counted twice takes one step and not two, as with the lives. */
+  const sSlippedAt = useSharedValue(-LIFE_GRACE_MS);
   const sHeal = useSharedValue(0);
 
   /** How many holds have a finger on them, which is whether the breath is on. */
@@ -515,9 +534,10 @@ export default function TilesScreen() {
       missed: sMiss.value,
       combo: sCombo.value,
       best: sBest.value,
+      points: sPoints.get(),
       total: was.total,
     }));
-  }, [sBest, sBonus, sCombo, sHit, sMiss]);
+  }, [sBest, sBonus, sCombo, sHit, sMiss, sPoints]);
 
   /** Everything a run stops doing when it ends, however it ends. */
   const wound = useCallback(
@@ -636,6 +656,7 @@ export default function TilesScreen() {
           missed: sMiss.value,
           combo: sCombo.value,
           best: sBest.value,
+          points: sPoints.get(),
           total: was.total,
         };
         // Compared before setting, or this is a render five times a second
@@ -645,12 +666,13 @@ export default function TilesScreen() {
           was.bonus === now.bonus &&
           was.missed === now.missed &&
           was.combo === now.combo &&
-          was.best === now.best;
+          was.best === now.best &&
+          was.points === now.points;
         return same ? was : now;
       });
     }, 200);
     return () => clearInterval(timer);
-  }, [phase, sBest, sBonus, sCombo, sHit, sMiss]);
+  }, [phase, sBest, sBonus, sCombo, sHit, sMiss, sPoints]);
 
 
   /** The song ran out of notes. */
@@ -809,7 +831,10 @@ export default function TilesScreen() {
           notes.state[index] = 3;
           notes.doneAt[index] = now;
           sMiss.value += 1;
-          sCombo.value = 0;
+          if (now - sSlippedAt.get() >= LIFE_GRACE_MS) {
+            sCombo.set(comboAfterSlip(sCombo.get()));
+            sSlippedAt.set(now);
+          }
           sClean.value = 0;
           // A miss all the same, and heard; a life only where none went within the second.
           const hurts = now - sHurtAt.get() >= LIFE_GRACE_MS;
@@ -874,7 +899,9 @@ export default function TilesScreen() {
           notes.doneAt[index] = now;
           notes.fill[index] = 1;
           notes.held[notes.lane[index]!] = -1;
-          sBonus.value += holdWorth(notes.holdMs[index]!, rowSpan.value) - 1;
+          const more = holdWorth(notes.holdMs[index]!, rowSpan.value) - 1;
+          sBonus.value += more;
+          sPoints.set(sPoints.get() + pointsFor(more, sCombo.value));
           /*
             Said here, at the moment it is won, rather than when the finger
             comes off. The gauge has just filled and that is the instant the
@@ -1061,10 +1088,11 @@ export default function TilesScreen() {
       pair,
       playing,
       sBonus,
+      sPoints,
       sCombo,
       sLives,
-    sHurtAt,
       sHurtAt,
+      sSlippedAt,
       sMiss,
       rate,
       reading,
@@ -1171,7 +1199,10 @@ export default function TilesScreen() {
 
             if (found < 0) {
               sMiss.value += 1;
-              sCombo.value = 0;
+              if (now - sSlippedAt.get() >= LIFE_GRACE_MS) {
+                sCombo.set(comboAfterSlip(sCombo.get()));
+                sSlippedAt.set(now);
+              }
               sClean.value = 0;
               // A life only where none went within the second: see `sHurtAt`.
               const hurts = now - sHurtAt.get() >= LIFE_GRACE_MS;
@@ -1220,23 +1251,25 @@ export default function TilesScreen() {
             sHit.value += 1;
             sCombo.value += 1;
             if (sCombo.value > sBest.value) sBest.value = sCombo.value;
+            sPoints.set(sPoints.get() + pointsFor(1, sCombo.value));
+            // A new list each time, as a change inside one is not seen.
+            const strikes = sStrikes.get().slice();
+            strikes[lane * STRIKE_FIELDS] = strikes[lane * STRIKE_FIELDS]! + 1;
+            strikes[lane * STRIKE_FIELDS + 1] = touch.y;
+            strikes[lane * STRIKE_FIELDS + 2] = comboStep(sCombo.value);
+            sStrikes.set(strikes);
             /*
               Fifty taken without letting one past, and a life comes back.
 
-              Counted here rather than off the combo, because a combo is also
-              broken by a hold let go of early and that is not damage -- it
-              costs the bonus and nothing else. What this counts is keys that
-              were not lost.
+              Counted only while one is missing (29 Dec, Kayra), and apart from
+              the combo: this is how full the heart under the lives is
+              (`LifeMeter`). A key let past or a tap on nothing empties it; a
+              hold let go of early sets the combo back and leaves this alone.
             */
-            sClean.value += 1;
-            if (sClean.value >= CLEAN_FOR_A_LIFE) {
-              sClean.value = 0;
-              /*
-                Only lit when one is actually given back. Fifty clean keys with
-                all three lives still in hand is worth knowing about, but a
-                light for a life that was not granted is a light that lies.
-              */
-              if (sLives.value < LIVES) {
+            if (sLives.value < LIVES) {
+              sClean.value += 1;
+              if (sClean.value >= CLEAN_FOR_A_LIFE) {
+                sClean.value = 0;
                 sLives.value += 1;
                 if (sStill.value === 0) {
                   sHeal.value = withSequence(
@@ -1250,10 +1283,11 @@ export default function TilesScreen() {
             /*
               A held key is won the moment it is struck.
 
-              Keeping it down is worth more, and letting go early costs
-              nothing: a hold that could take a life was a punishment for
-              reaching for one of the other three lanes, which go on arriving
-              while a thumb is pinned to the glass.
+              Keeping it down is worth more, and letting go early costs a step
+              of the combo (29 Dec, Kayra) and never a life: a hold that could
+              take one was a punishment for reaching for one of the other
+              three lanes, which go on arriving while a thumb is pinned to the
+              glass.
             */
             if (notes.holdMs[found]! > 0) {
               notes.state[found] = 1;
@@ -1282,10 +1316,16 @@ export default function TilesScreen() {
             const index = touchNote.value[touch.id]!;
             touchNote.value[touch.id] = -1;
             if (!notes || index < 0) continue;
-            // Let go early. The key was struck and counted when it was; all
-            // that is lost is what holding it to the end would have added.
+            // Let go early. The key was struck and counted when it was; what is
+            // lost is what holding it to the end would have added, and a step
+            // of the combo, but nothing towards a life.
             if (notes.state[index] === 1) {
               const at = toGrid(sLines.value, sStepMs.value, songMs.value - offsetMs.value);
+              // Not a finger lifted off a board that is paused or over.
+              if (running.value === 1 && at - sSlippedAt.get() >= LIFE_GRACE_MS) {
+                sCombo.set(comboAfterSlip(sCombo.get()));
+                sSlippedAt.set(at);
+              }
               notes.state[index] = 2;
               notes.doneAt[index] = at;
               const from = notes.heldFrom[index]!;
@@ -1322,9 +1362,11 @@ export default function TilesScreen() {
       sEnd,
       sEndNow,
       sHit,
+      sPoints,
+      sStrikes,
       sLives,
-    sHurtAt,
       sHurtAt,
+      sSlippedAt,
       sLostLane,
       sMiss,
       sSlipOn,
@@ -1448,11 +1490,13 @@ export default function TilesScreen() {
 
     sHit.value = 0;
     sBonus.value = 0;
+    sPoints.set(0);
     sMiss.value = 0;
     sCombo.value = 0;
     sBest.value = 0;
     sLives.value = LIVES;
     sHurtAt.set(-LIFE_GRACE_MS);
+    sSlippedAt.set(-LIFE_GRACE_MS);
     sClean.value = 0;
     sHolding.value = 0;
     cleared();
@@ -1491,12 +1535,14 @@ export default function TilesScreen() {
     endsAt,
     sBest,
     sBonus,
+    sPoints,
     sClean,
     sCombo,
     sHit,
     sLines,
     sLives,
     sHurtAt,
+    sSlippedAt,
     sMiss,
     sStepMs,
     settled,
@@ -1671,6 +1717,7 @@ export default function TilesScreen() {
     setOffset(next);
   }, [offset]);
 
+  const hudShown = phase === 'playing' || phase === 'paused' || (phase === 'over' && end !== 'stopped');
 
   return (
     <GestureHandlerRootView style={styles.screen}>
@@ -1719,6 +1766,9 @@ export default function TilesScreen() {
                 shades={columns[slot]!}
               />
             ))}
+            {LANE_SLOTS.map((lane) => (
+              <Strike key={lane} lane={lane} width={lanePx} step={comboStep(score.combo)} strikes={sStrikes} still={still} />
+            ))}
             {/*
               The move that ended the run, over the keys and under everything
               else. Two views for the whole board rather than a layer on every
@@ -1759,22 +1809,30 @@ export default function TilesScreen() {
         out in it, and a count that vanished in the same instant as the life it
         was counting would be the old abrupt ending in miniature.
       */}
-      {phase === 'playing' || phase === 'paused' || (phase === 'over' && end !== 'stopped') ? (
+      {hudShown ? (
         <View pointerEvents="box-none" style={[styles.hud, { paddingTop: insets.top + 8 }]}>
-          {/* A bare number to a screen reader otherwise; said as the score it is. */}
-          <Words>
-            {(t) => (
-              <View style={styles.tally} accessible accessibilityLabel={t.tiles.hud.score(pointsOf(score))}>
-                <Text style={styles.score}>{pointsOf(score)}</Text>
-                <View style={styles.lives}>
-                  {Array.from({ length: LIVES }, (_, slot) => (
-                    <Life key={slot} slot={slot} left={sLives} still={sStill} />
-                  ))}
-                </View>
-              </View>
-            )}
-          </Words>
-          <Progress at={songMs} ofMs={chart?.durationMs ?? 0} />
+          {/* The lives; the points are in the middle, over how far through the record is (29 Dec, Kayra). */}
+          <View
+            style={styles.lives}
+            importantForAccessibility="no-hide-descendants"
+            onLayout={(event) => {
+              const { x, y } = event.nativeEvent.layout;
+              setLivesAt((was) => (was.x === x && was.y === y ? was : { x, y }));
+            }}>
+            {Array.from({ length: LIVES }, (_, slot) => (
+              <Life key={slot} slot={slot} left={sLives} combo={sCombo} still={sStill} />
+            ))}
+          </View>
+          <View style={styles.middle}>
+            <Words>
+              {(t) => (
+                <Text accessibilityLabel={t.tiles.hud.score(score.points)} numberOfLines={1} style={styles.points}>
+                  {t.format.number(score.points)}
+                </Text>
+              )}
+            </Words>
+            <Progress at={songMs} ofMs={chart?.durationMs ?? 0} />
+          </View>
           {/* Two bars and nothing else, so it is named for a screen reader. */}
           <Words>
             {(t) => (
@@ -1793,6 +1851,20 @@ export default function TilesScreen() {
             )}
           </Words>
         </View>
+      ) : null}
+      {hudShown ? (
+        <Combo count={score.combo} combo={sCombo} live={phase === 'playing'} still={still} top={insets.top + COMBO_DOWN} />
+      ) : null}
+      {hudShown ? <LifeMeter clean={sClean} lives={sLives} still={still} top={insets.top + METER_DOWN} /> : null}
+      {hudShown ? (
+        <WonHeart
+          lives={sLives}
+          combo={sCombo}
+          still={still}
+          from={{ x: METER_LEFT + METER / 2, y: insets.top + METER_DOWN + METER / 2 }}
+          to={{ x: livesAt.x + LIFE / 2, y: livesAt.y + LIFE / 2 }}
+          apart={LIFE + LIFE_GAP}
+        />
       ) : null}
 
       {/*

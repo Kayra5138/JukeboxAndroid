@@ -163,7 +163,7 @@ export type Segment = {
  * Lines with no letters — blank ones, `♪`, a row of dots — belong to no pile
  * and are in none of the answers.
  */
-export function segmentsOf(lines: string[]): Segment[] {
+export async function segmentsOf(lines: string[]): Promise<Segment[]> {
   const piles = new Map<Script, { indexes: number[]; letters: number }>();
   lines.forEach((line, index) => {
     const measured = measure(line);
@@ -175,13 +175,13 @@ export function segmentsOf(lines: string[]): Segment[] {
   });
 
   const ordered = [...piles.entries()].sort((a, b) => b[1].letters - a[1].letters);
-  return ordered.map(([script, pile], place) => {
+  return Promise.all(ordered.map(async ([script, pile], place) => {
     if (place > 0 && pile.letters < MINOR_LETTERS && !TELLING.has(script)) {
       return { language: null, indexes: pile.indexes };
     }
 
     const text = pile.indexes.map((index) => lines[index]).join('\n');
     if (script === 'latin' && looksLikeRomaji(text)) return { language: ROMAJI, indexes: pile.indexes };
-    return { language: identifyLanguage(text), indexes: pile.indexes };
-  });
+    return { language: await identifyLanguage(text), indexes: pile.indexes };
+  }));
 }

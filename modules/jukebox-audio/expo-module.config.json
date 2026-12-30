@@ -10,7 +10,11 @@
       "expo.modules.jukeboxaudio.tags.JukeboxTagsModule",
       "expo.modules.jukeboxaudio.lyrics.JukeboxLyricsModule",
       "expo.modules.jukeboxaudio.lists.JukeboxListsModule",
-      "expo.modules.jukeboxaudio.work.JukeboxWorkModule"
+      "expo.modules.jukeboxaudio.work.JukeboxWorkModule",
+      "expo.modules.jukeboxaudio.transitions.JukeboxTrimModule",
+      "expo.modules.jukeboxaudio.dj.JukeboxDjModule",
+      "expo.modules.jukeboxaudio.window.JukeboxWindowModule",
+      "expo.modules.jukeboxaudio.sync.JukeboxSyncModule"
     ]
   }
 }

@@ -1,5 +1,5 @@
 import JukeboxAudio from '../../../modules/jukebox-audio/index.ts';
-import { readSetting, SETTINGS, writeSetting } from '../db/index.ts';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index.ts';
 
 /**
  * How fast a tape is played: each book or show at its own speed, kept by its
@@ -56,6 +56,9 @@ export function syncTapeSpeeds(): void {
     // An older player: the speeds stay the app's.
   }
 }
+
+// Set on the computer (a sync): handed to the player, which sets a tape's speed with no app running.
+whenChangedElsewhere([SETTINGS.tapeSpeeds], syncTapeSpeeds);
 
 /** The music's speed while a tape plays, or null while none does. */
 export function keptMusicSpeed(): number | null {

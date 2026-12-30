@@ -51,6 +51,7 @@ const ORDER: Record<TableName, string> = {
   podcasts: 'subscribed_at, feed_url',
   tape_marks: 'track_id, position_sec, id',
   set_aside: 'kind, key',
+  song_trims: 'track_id',
 };
 
 const columns = (name: TableName) => Object.keys(TABLES[name]);

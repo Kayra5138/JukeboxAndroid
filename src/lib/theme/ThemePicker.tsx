@@ -11,24 +11,8 @@ import {
   usePressed,
   type Palette,
   type ThemeOffer,
-  type ThemeGroup,
 } from './index';
-import { useT, type Strings } from '../i18n/index';
-
-/** The heading over each group. The first has none: it is the app as it comes. */
-const HEADINGS: Record<ThemeGroup, keyof Strings['themes']> = {
-  flatLight: 'flatLightGroup',
-  flatDark: 'flatDarkGroup',
-  glassLight: 'glassLightGroup',
-  glassDark: 'glassDarkGroup',
-  special: 'specialGroup',
-};
-
-/** The shelves of glass, which carry a word on what glass costs. */
-export const GLASSY: ReadonlySet<ThemeGroup> = new Set(['glassLight', 'glassDark']);
-
-/** The heading over each shelf. */
-export const HEADINGS_OF = (group: ThemeGroup): keyof Strings['themes'] => HEADINGS[group];
+import { useT } from '../i18n/index';
 
 /**
  * One theme as a tile: a small picture of it with its name under it, as the

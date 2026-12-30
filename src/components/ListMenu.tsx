@@ -1,7 +1,10 @@
+import { useSyncExternalStore } from 'react';
+
 import { MenuCard, MENU_ART, MenuEntry, MenuHeader, MenuQuick, type MenuIcon } from './MenuSheet';
 import {
   AsideIcon,
   BroughtBackIcon,
+  ComputerIcon,
   CopyIcon,
   FileWriteIcon,
   PencilIcon,
@@ -18,6 +21,7 @@ import { ListArt } from './ListArt';
 
 import type { Playlist } from '../lib/db/playlists';
 import { useT } from '../lib/i18n/index';
+import { linkedNow } from '../lib/sync/live';
 import type { Track } from '../lib/types';
 
 export type ListAction =
@@ -26,6 +30,7 @@ export type ListAction =
   | 'next'
   | 'queue'
   | 'pin'
+  | 'computer'
   | 'select'
   | 'rename'
   | 'rules'
@@ -64,6 +69,7 @@ export function ListMenu({
 }) {
   const t = useT();
   const said = t.lists.menu;
+  const linked = useSyncExternalStore(linkedNow.subscribe, linkedNow.get);
   const entry = (action: ListAction, icon: MenuIcon, label: string, hint?: string, danger?: boolean) => (
     <MenuEntry key={action} icon={icon} label={label} hint={hint} danger={danger} onPress={() => onChoose(action)} />
   );
@@ -95,6 +101,8 @@ export function ListMenu({
             ]}
           />
           {entry('pin', PinIcon, list.pinnedAt != null ? t.lists.list.unpin : t.lists.list.pin)}
+          {/* On the computer this phone is linked to, as a song's and a record's are (sync, 11 Dec). */}
+          {linked ? entry('computer', ComputerIcon, t.library.menu.computer.label, t.library.menu.computer.hint) : null}
           {entry('select', SelectIcon, said.select.label, said.select.hint)}
           {entry('rename', PencilIcon, t.common.rename)}
           {/* What a smart list holds is changed by changing what it asks for. */}

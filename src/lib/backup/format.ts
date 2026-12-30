@@ -146,6 +146,8 @@ export const TABLES = {
   tape_marks: { track_id: 'T!', position_sec: 'R!', note: 'T', created_at: 'I!' },
   /** What is set aside (`library/setAside.ts`): a song by its id, the rest by what they are. Absent from a backup made before it. */
   set_aside: { kind: 'T!', key: 'T!', added_at: 'I!' },
+  /** The part of a song that is played (`media/trim.ts`). Absent from a backup made before it. */
+  song_trims: { track_id: 'T!', from_ms: 'I!', to_ms: 'I' },
 } as const;
 
 export type TableName = keyof typeof TABLES;
@@ -188,6 +190,8 @@ export function carried(key: string): boolean {
     key !== 'library:root' &&
     !key.startsWith('youtube:') &&
     !key.startsWith('listenbrainz:') &&
+    // The sync's marks of what it has logged: brought back, the listens a backup restores would be taken for logged.
+    !key.startsWith('sync:') &&
     !PHONE_SUPPORT_KEYS.includes(key)
   );
 }
@@ -230,7 +234,7 @@ const PHONE_SUPPORT_KEYS: readonly string[] = [
  * are its log of failures and what it last heard of a new version.
  */
 export function staysThroughReplace(key: string): boolean {
-  return key === 'library:root' || key.startsWith('listenbrainz:') || PHONE_SUPPORT_KEYS.includes(key);
+  return key === 'library:root' || key.startsWith('listenbrainz:') || key.startsWith('sync:') || PHONE_SUPPORT_KEYS.includes(key);
 }
 
 /** Enough about a song to find it again somewhere its id means nothing. */

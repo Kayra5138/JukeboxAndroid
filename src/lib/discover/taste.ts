@@ -425,7 +425,7 @@ export function byArtist<T>(
   rows: T[],
   credit: (row: T) => string | null | undefined,
   amount: (row: T) => number,
-  split: (credit: string | null | undefined) => string[]
+  split: (credit: string | null | undefined) => readonly string[]
 ): { name: string; amount: number }[] {
   const totals = new Map<string, { name: string; amount: number }>();
   for (const row of rows) {

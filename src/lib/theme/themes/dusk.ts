@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -18,12 +19,26 @@ import type { Theme } from '../tokens.ts';
  * The thumb of a switch that is off is lighter than its neighbours' too, for
  * the same reason — at their value it sank into this track.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). After sunset: violet going to blue-grey, a thin orange light low on the horizon, lilac shades. */
+const DEPTH: Depth = {
+  glows: [
+    'radial-gradient(circle at 15% 0%, #6b4f8a1a 0%, #6b4f8a00 50%)',
+    'radial-gradient(ellipse at 50% 100%, #c8784a14 0%, #c8784a00 45%)',
+  ],
+  foot: '#1a1c24',
+  lift: 'raised',
+  shade: '#2a1f3d80',
+  light: '10',
+  edge: '#d7a9e31a',
+  mark: ['#d7a9e333', '#d7a9e300'],
+};
+
 export const dusk: Theme = {
   id: 'dusk',
   nameKey: 'dusk',
   group: 'flatDark',
   base: 'dark',
-  colours: {
+  colours: withDepth({
     bg: '#1e2128',
     bar: '#22262e',
     surface: '#272b34',
@@ -61,5 +76,5 @@ export const dusk: Theme = {
     onSelected: '#ece7f0',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

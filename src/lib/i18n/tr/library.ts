@@ -65,6 +65,7 @@ export const library: Strings['library'] = {
     /** The tapes view's filter: all of it, or one of its parts. */
     filter: { all: 'Tümü', series: 'Takip', books: 'Kitaplar', tapes: 'Kasetler' },
     seriesLine: (count, fresh) => `${format.number(count)} bölüm${fresh > 0 ? ` · ${format.number(fresh)} yeni` : ''}`,
+    shelfFresh: (fresh) => `${format.number(fresh)} yeni`,
     seriesNone: 'Henüz bölüm indirilmedi',
     /** A folder of several tapes as one row: how many parts, and how many of them not begun. */
     bookLine: (count, fresh) => `${format.number(count)} parça${fresh > 0 ? ` · ${format.number(fresh)} başlanmadı` : ''}`,
@@ -105,7 +106,7 @@ export const library: Strings['library'] = {
     sortHint: 'Kütüphanenin sıralamasını değiştirir',
     lookSwitch: 'Bu görünümün diğer düzenine geçer',
     view: 'Düzen',
-    looks: { list: 'Liste', shelves: 'Raflar', rack: 'Raf', map: 'Harita' },
+    looks: { list: 'Liste', shelves: 'Raflar', rack: 'Raf', map: 'Harita', tree: 'Ağaç', bookcase: 'Kitaplık' },
     shelf: { added: 'Son eklenenler', around: (hour: string) => `Saat ${hour} sularında`, repeat: 'Bu ay döne döne dinlenenler', while: 'Bir süredir dinlenmeyenler', never: 'Hiç çalınmayanlar', all: 'Tüm şarkılar', play: (name: string) => `${name} rafını çal`, shuffle: (name: string) => `${name} rafını karışık çal`, queue: (name: string) => `${name} rafını sıraya ekle` },
     artistMap: { drawing: 'Harita çiziliyor…', shuffle: 'Şarkılarını karışık çal', open: 'Aç', with: 'Birlikte', lasso: 'Sanatçıları çevirip karışık çal', lassoHint: 'Karıştırmak istediğin sanatçıların etrafını çiz', lassoChosen: 'Çevrilenler', putBackAll: 'Elle taşınan sanatçıları yerine koy', movedByHand: 'Elle taşınanlar', putBack: 'Yerine koy' },
     groupSortShort: { name: 'A–Z', tracks: 'Parça', played: 'Dinlenme', added: 'Yeni' },
@@ -117,6 +118,10 @@ export const library: Strings['library'] = {
     },
 
     selectTracks: 'Parça seç',
+
+    foldAll: 'Bütün albümleri katla',
+
+    unfoldAll: 'Bütün albümleri aç',
     stopSelecting: 'Seçimi bitir',
     selected: (count) => `${format.number(count)} parça seçildi`,
     addToList: 'Listeye ekle',
@@ -131,6 +136,7 @@ export const library: Strings['library'] = {
     needsAccess: 'Jukebox’ın bu cihazdaki seslere erişmesi gerekiyor.',
     nothingIn: (folder) => `${folder} klasöründe hiçbir şey yok.`,
     shuffleAll: 'Hepsini karıştır',
+    shuffleSelected: 'Seçilenleri karıştır',
     playsEverythingBelow: 'Jukebox, alt klasörler dahil o klasörün altındaki her şeyi çalar.',
     chooseFolderInSettings: 'Kütüphane klasörünü Ayarlar’dan seçebilirsin.',
 
@@ -141,6 +147,8 @@ export const library: Strings['library'] = {
 
   row: {
     opensTracks: 'Parçalarını açar',
+    foldSongs: 'Şarkılarını gizle',
+    unfoldSongs: 'Şarkılarını göster',
     selectsTracks: 'Bütün parçalarını seçer',
     select: 'Parçalarını seç',
   },
@@ -262,6 +270,12 @@ export const library: Strings['library'] = {
     takeOutQueue: { label: 'Kuyruktan çıkar', hint: 'Sıradakilerden çıkar' },
     takeOutList: { label: 'Bu listeden çıkar', hint: 'Şarkı kütüphanende kalır' },
     tiles: { label: 'Piyano karoları oyna', hint: 'Bu parçanın ritmiyle düşen tuşlar' },
+    dj: { label: 'DJ deck', hint: 'İki deck, mikser ve efektler' },
+    trim: { label: 'Kırp', hint: 'Nereden başlayıp nerede biteceği' },
+    computer: { label: 'Bilgisayarda', hint: 'Orada çal ya da oradaki kuyruğa ekle' },
+    nextThere: { label: 'Bilgisayarda sıradaki yap', hint: 'Orada çalanın hemen ardından' },
+    playThere: { label: 'Bilgisayarda çal', hint: 'Orada başlar; bu telefon çalmayı sürdürür' },
+    queueThere: { label: 'Bilgisayarın kuyruğuna ekle', hint: 'Orada çalanların sonuna' },
     details: {
       label: 'Ayrıntıları gör ve düzenle',
       hint: 'Adlar, kapak, etiketler ve sözler; her biri için arama da var',

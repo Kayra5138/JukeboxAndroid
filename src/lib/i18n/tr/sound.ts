@@ -107,7 +107,6 @@ export const sound: Strings['sound'] = {
       note:
         'Yarı seviyedeki iki parça birlikte yarı yükseklikte duyulmaz. Bu eğri bindirme boyunca seviyeyi korur; düz olanı ortada çöker.',
     },
-    fewer: 'Daha az ayar',
     more: 'Diğer geçişler',
     reset: 'Varsayılanlara dön',
     seconds: (written) => `${written} sn`,

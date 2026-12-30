@@ -103,7 +103,6 @@ export const sound: Strings['sound'] = {
       note:
         'Dos pistas a medio volumen no suenan juntas tan fuerte como una sola a volumen completo. Esta curva mantiene el nivel durante el solapamiento; la recta se hunde en el medio.',
     },
-    fewer: 'Menos ajustes',
     more: 'Otras transiciones',
     reset: 'Restablecer valores',
     seconds: (written) => `${written}s`,

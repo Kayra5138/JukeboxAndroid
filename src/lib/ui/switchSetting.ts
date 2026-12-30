@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { readSetting, writeSetting } from '../db/index';
+import { whenChangedElsewhere, readSetting, writeSetting } from '../db/index';
 import { createStore } from './store';
 
 /**
@@ -28,6 +28,12 @@ export function switchSetting(
     }
     return on.get();
   };
+  // Written elsewhere (a sync): read again at the next asking, and what draws by it drawn again now.
+  whenChangedElsewhere([key], () => {
+    read = false;
+    on.set(byDefault);
+    current();
+  });
   return {
     useOn: () => useSyncExternalStore(on.subscribe, current),
     isOn: current,

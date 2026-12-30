@@ -66,6 +66,7 @@ export const library: Strings['library'] = {
     /** The tapes view's filter: all of it, or one of its parts. */
     filter: { all: 'Tudo', series: 'Seguindo', books: 'Livros', tapes: 'Fitas' },
     seriesLine: (count, fresh) => `${format.number(count)} ${oneOrMany(count, 'episódio', 'episódios')}${fresh > 0 ? ` · ${format.number(fresh)} ${oneOrMany(fresh, 'novo', 'novos')}` : ''}`,
+    shelfFresh: (fresh) => `${format.number(fresh)} ${oneOrMany(fresh, 'novo', 'novos')}`,
     seriesNone: 'Nenhum episódio baixado ainda',
     /** A folder of several tapes as one row: how many parts, and how many of them not begun. */
     bookLine: (count, fresh) => `${format.number(count)} partes${fresh > 0 ? ` · ${format.number(fresh)} não começadas` : ''}`,
@@ -110,7 +111,7 @@ export const library: Strings['library'] = {
     sortHint: 'Muda a ordem da biblioteca',
     lookSwitch: 'Alterna esta visão para a outra exibição',
     view: 'Visão',
-    looks: { list: 'Lista', shelves: 'Prateleiras', rack: 'Estante', map: 'Mapa' },
+    looks: { list: 'Lista', shelves: 'Prateleiras', rack: 'Estante', map: 'Mapa', tree: 'Árvore', bookcase: 'Estante' },
     shelf: { added: 'Adicionadas recentemente', around: (hour: string) => `Por volta das ${hour}`, repeat: 'No repeat este mês', while: 'Sem ouvir há um tempo', never: 'Nunca tocadas', all: 'Todas as músicas', play: (name: string) => `Tocar ${name}`, shuffle: (name: string) => `Tocar ${name} em ordem aleatória`, queue: (name: string) => `Adicionar ${name} à fila` },
     artistMap: { drawing: 'Desenhando o mapa…', shuffle: 'Tocar as músicas em ordem aleatória', open: 'Abrir', with: 'Com', lasso: 'Circular artistas para tocar em ordem aleatória', lassoHint: 'Circule os artistas que quer misturar', lassoChosen: 'Circulados', putBackAll: 'Devolver os artistas movidos à mão', movedByHand: 'Movidos à mão', putBack: 'Devolver' },
     groupSortShort: { name: 'A–Z', tracks: 'Faixas', played: 'Reprod.', added: 'Recentes' },
@@ -122,6 +123,10 @@ export const library: Strings['library'] = {
     },
 
     selectTracks: 'Selecionar faixas',
+
+    foldAll: 'Recolher todos os álbuns',
+
+    unfoldAll: 'Expandir todos os álbuns',
     stopSelecting: 'Parar de selecionar',
     selected: (count) =>
       `${format.number(count)} ${oneOrMany(count, 'faixa selecionada', 'faixas selecionadas')}`,
@@ -138,6 +143,7 @@ export const library: Strings['library'] = {
     needsAccess: 'O Jukebox precisa de acesso ao áudio deste aparelho.',
     nothingIn: (folder) => `Nada em ${folder}.`,
     shuffleAll: 'Embaralhar tudo',
+    shuffleSelected: 'Aleatório da seleção',
     playsEverythingBelow: 'O Jukebox toca tudo dentro dessa pasta, incluindo as subpastas.',
     chooseFolderInSettings: 'Escolha a pasta da sua biblioteca em Ajustes.',
 
@@ -148,6 +154,8 @@ export const library: Strings['library'] = {
 
   row: {
     opensTracks: 'Abre as faixas',
+    foldSongs: 'Ocultar as faixas',
+    unfoldSongs: 'Mostrar as faixas',
     selectsTracks: 'Seleciona todas as faixas',
     select: 'Selecionar as faixas',
   },
@@ -274,6 +282,12 @@ export const library: Strings['library'] = {
     takeOutQueue: { label: 'Tirar da fila', hint: 'Do que toca a seguir' },
     takeOutList: { label: 'Tirar desta lista', hint: 'A música continua na sua biblioteca' },
     tiles: { label: 'Jogar piano tiles', hint: 'Teclas caindo no ritmo desta faixa' },
+    dj: { label: 'Toca-discos de DJ', hint: 'Dois decks, um mixer e efeitos' },
+    trim: { label: 'Aparar', hint: 'Onde começa e onde termina' },
+    computer: { label: 'No computador', hint: 'Tocar lá ou pôr na fila de lá' },
+    nextThere: { label: 'Tocar em seguida no computador', hint: 'Logo depois do que está tocando lá' },
+    playThere: { label: 'Tocar no computador', hint: 'Começa lá; este celular continua tocando' },
+    queueThere: { label: 'Adicionar à fila do computador', hint: 'No fim do que está tocando lá' },
     details: {
       label: 'Ver e editar detalhes',
       hint: 'Nomes, capa, tags e letra, cada um com sua consulta',

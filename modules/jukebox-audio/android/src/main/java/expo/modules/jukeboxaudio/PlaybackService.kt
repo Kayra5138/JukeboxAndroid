@@ -43,6 +43,7 @@ import expo.modules.jukeboxaudio.transitions.Crossfades
 import expo.modules.jukeboxaudio.transitions.FadeGainProvider
 import expo.modules.jukeboxaudio.transitions.FadingPlayer
 import expo.modules.jukeboxaudio.transitions.FadingRenderersFactory
+import expo.modules.jukeboxaudio.transitions.Together
 import expo.modules.jukeboxaudio.transitions.TransitionStore
 import expo.modules.jukeboxaudio.transitions.WindDown
 import expo.modules.jukeboxaudio.widget.JukeboxWidget
@@ -164,6 +165,7 @@ object QueueReplaced {
 class PlaybackService : MediaLibraryService() {
   private var mediaSession: MediaLibrarySession? = null
   private var crossfader: Crossfader? = null
+  private var prefixWatch: expo.modules.jukeboxaudio.transitions.PrefixWatch? = null
   private var sleepTimer: SleepTimer? = null
   private var normaliser: Normaliser? = null
   private var callQuiet: CallQuiet? = null
@@ -654,7 +656,8 @@ class PlaybackService : MediaLibraryService() {
     val windDown = WindDown()
     val fade = FadeGainProvider(windDown)
 
-    val player = ExoPlayer.Builder(this, FadingRenderersFactory(this, fade))
+    val renderers = FadingRenderersFactory(this, fade)
+    val player = ExoPlayer.Builder(this, renderers)
       // A song found its way around exactly, as the crossfade's tail finds it: see [ExactSeeking].
       .setMediaSourceFactory(expo.modules.jukeboxaudio.transitions.ExactSeeking.songsNotTapes(this))
       .setLoadControl(Buffering.loadControl())
@@ -677,13 +680,23 @@ class PlaybackService : MediaLibraryService() {
     // way the user left it rather than a second of flat sound then a jump.
     AudioEffects.attach(this, audioSessionId)
 
-    val transitions = Crossfader(this, player, fade, audioSessionId)
+    val transitions = Crossfader(this, player, fade)
     transitions.settings = TransitionStore.read(this)
     player.addListener(transitions)
     // Its sound running dry said in the crossfade's log, beside the handovers: see [Starved].
     player.addAnalyticsListener(expo.modules.jukeboxaudio.transitions.Starved("main"))
     crossfader = transitions
+    val trims = expo.modules.jukeboxaudio.transitions.TrimWatch(this, player)
+    player.addListener(trims)
+    expo.modules.jukeboxaudio.transitions.TrimWatches.running = trims
+    // The next song's opening decoded ahead, where it is to be mixed in: see `transitions/Prefix.kt`.
+    prefixWatch = expo.modules.jukeboxaudio.transitions.PrefixWatch(this, player).also {
+      transitions.onBooked = it::booked
+      trims.openings = it
+    }
     Crossfades.register(transitions)
+    // Played together with the computer, its position read and its sound moved here: see [Together].
+    Together.register(player, renderers.nudge)
 
     /*
       The record played plain while the game is played against it, and as
@@ -745,6 +758,7 @@ class PlaybackService : MediaLibraryService() {
       tapeNow = { Tapes.isTape(this, player.currentMediaItem) },
       chapter = { chapterLine?.titleFor(player.currentMediaItem) },
     )
+    Together.session(fading) { Tapes.isTape(this, player.currentMediaItem) }
     mediaSession = MediaLibrarySession.Builder(this, fading, browsing)
       .apply { launchAppIntent()?.let { setSessionActivity(it) } }
       .build()
@@ -752,7 +766,7 @@ class PlaybackService : MediaLibraryService() {
     player.addListener(widgetWatcher)
     player.addListener(faultRecovery)
     // Playing in name and silent in fact, after the phone froze the app: see [StallGuard].
-    stallGuard = StallGuard(player, transitions).also { player.addListener(it) }
+    stallGuard = StallGuard(player).also { player.addListener(it) }
     tapeKeeper = TapeKeeper(this, player).also { player.addListener(it) }
     chapterLine = ChapterLine(this, player) { fading.chapterChanged() }.also { player.addListener(it) }
     // The jumps changed in the app while a tape plays: its buttons say the new seconds at once.
@@ -1533,7 +1547,10 @@ class PlaybackService : MediaLibraryService() {
     sleepTimer?.release()
     sleepTimer = null
     Crossfades.register(null)
+    Together.register(null, null)
     crossfader?.release()
+    prefixWatch?.release()
+    expo.modules.jukeboxaudio.transitions.TrimWatches.running = null
     crossfader = null
     Loudness.register(null)
     normaliser?.release()

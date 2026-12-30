@@ -1,5 +1,5 @@
 import { Stack, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { CommonActions, usePreventRemove, useRoute } from 'expo-router/build/react-navigation/core';
+import { CommonActions, StackActions, usePreventRemove, useRoute } from 'expo-router/build/react-navigation/core';
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { scene, useColours } from '../../../lib/theme/index';
@@ -29,9 +29,13 @@ export default function ShownPage() {
     [token]
   );
   /*
-    Whether it is in front, and how it is taken out from under another: a
-    choice made on it can open a page over it (a record's rest, an artist),
-    and closing it then by going back would close that page instead.
+    How it is closed: gone back from where it is in front, taken out from
+    under another where a choice made on it opened a page over it (a record's
+    rest, an artist; or the next question, as the computer's address after
+    its code). Decided by the stack as it stands when it closes, not by
+    whether it was last drawn in front: a page opened in the same moment as
+    this one closes is not in front yet by then (9 Dec: the code's page
+    stayed under the address's and came back after it).
   */
   const navigation = useNavigation();
   const route = useRoute();
@@ -40,6 +44,7 @@ export default function ShownPage() {
     if (!token) return;
     notePage(token, focused, () =>
       navigation.dispatch((state) => {
+        if (state.routes[state.routes.length - 1]?.key === route.key) return StackActions.pop();
         const routes = state.routes.filter((one) => one.key !== route.key);
         return CommonActions.reset({ ...state, routes, index: Math.max(0, routes.length - 1) } as never);
       })

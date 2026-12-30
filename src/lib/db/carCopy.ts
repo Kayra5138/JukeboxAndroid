@@ -13,7 +13,7 @@ import {
   shuffleWordsFor,
   watchShuffle,
 } from '../lists/shuffleSource';
-import { db } from './index';
+import { db, rowsWritten } from './index';
 
 /**
  * A copy of what the car, the widget and the notification need to read.
@@ -110,10 +110,6 @@ let copying = false;
 /** Asked for while a copy was being made: made again once it is done, or what changed meanwhile waits a minute or for good. */
 let again = false;
 
-function changes(): number {
-  return db().getFirstSync<{ n: number }>('SELECT total_changes() AS n')?.n ?? 0;
-}
-
 /*
   The copy is made over a connection of its own, and every step of it is
   waited on rather than done there and then: done on the app's own
@@ -167,7 +163,7 @@ export async function publishCarCopy(): Promise<void> {
       something else is saved. The copy's own writing is on its own
       connection, and is not counted.
     */
-    const written = changes();
+    const written = rowsWritten();
     const marks = shuffleMarks();
     const shuffle = shuffleRows();
     // The songs set aside, by id: see below.
@@ -229,7 +225,7 @@ function publishIfChanged(): void {
   try {
     const marks = shuffleMarks();
     const moved = marks.some((mark, at) => mark !== shuffledFrom[at]);
-    if (moved || changes() !== copiedAt) void publishCarCopy();
+    if (moved || rowsWritten() !== copiedAt) void publishCarCopy();
   } catch {
     // A database that will not open has bigger problems than a stale copy.
   }

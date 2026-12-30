@@ -145,7 +145,7 @@ let scheduler: Scheduler = byTimer;
  * What every wait here is kept by: the waits between requests, the
  * minute-long back-offs and the deadline on each request.
  *
- * A timer, unless the app has handed over another (`metadata/background.ts`).
+ * A timer, unless the app has handed over another (`metadata/waits.ts`).
  * A timer set in JavaScript does not go off while the app is behind the
  * screen, and a lookup left running with the phone in a pocket stopped at its
  * next wait, so the app hands over one that is also kept natively. Here,
@@ -154,6 +154,11 @@ let scheduler: Scheduler = byTimer;
  */
 export function scheduleWith(next: Scheduler | null): void {
   scheduler = next ?? byTimer;
+}
+
+/** Runs [then] after [ms] milliseconds, behind the screen as well as in front, where a timer of JavaScript's own does not. Answers a way to call it off. */
+export function after(ms: number, then: () => void): () => void {
+  return scheduler(ms, then);
 }
 
 /** Wait, unless the caller stops first — in which case fail. */

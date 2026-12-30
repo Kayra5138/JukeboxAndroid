@@ -1,11 +1,13 @@
 import { Image } from './Picture';
+import { ThereStrip } from './sync/ThereStrip';
 import { CONTROL, SPACE, TYPE, ROUND, lineFor } from '../lib/theme/measures';
+import { requireNativeViewManager } from 'expo-modules-core';
 import { createContext, memo, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Pressable } from './Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useDiscoverPreview } from './discover/hooks';
+import { useHeardPreview } from './discover/heardPreview';
 import { PreviewBar } from './discover/PreviewBar';
 import { HeartButton } from './Heart';
 import { JumpIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, RepeatIcon, ShuffleIcon } from './Icons';
@@ -41,7 +43,8 @@ import { useMotionReduced } from '../lib/ui/motion';
 import { RECORD_TURN_MS } from '../lib/ui/coverFace';
 import { useTrackMenu } from './useTrackMenu';
 import { useHasCurrent, useSpeed } from '../lib/player/current';
-import { useOpenPlayer, useOpenPlayerWith, usePlayerUp } from '../lib/player/NowPlayingSheet';
+import { useOpenPlayer, useOpenPlayerWith } from '../lib/player/NowPlayingSheet';
+import { usePlayerUp } from '../lib/player/playerUp';
 import { playerPositionNow, usePlayerActions, usePlayerPosition, usePlayerState, type PlayerState } from '../lib/player/PlayerProvider';
 import { isTape } from '../lib/tapes/tape';
 import { makeStyles, outlineWidth, useColours, usePressed } from '../lib/theme/index';
@@ -50,7 +53,8 @@ import type { Track } from '../lib/types';
 import { haptic } from '../lib/ui/haptics';
 import { useLandscape } from '../lib/ui/layout';
 import { createStore } from '../lib/ui/store';
-import { BarGlass, BlurArea, GlassScene, lensHalo, PaneLight, paneEdge, paneRadius, useLensed, useSceneTarget } from './Frosted';
+import { BlurArea, GlassScene } from './Frosted';
+import { BarPane, useBarPaneHalo } from './BarPane';
 import { FootDock } from './UnderBars';
 import { ArtistLinks } from './NameLinks';
 import { playerInk } from './playerInk';
@@ -87,12 +91,26 @@ function useInSight(): boolean {
 }
 
 /**
+ * A line of the bar's words, run along while [runs] and the bar is in sight.
+ * It asks for itself, so that the bar and its cards are not drawn again just
+ * as the player opens over them.
+ */
+function BarWords({ style, runs, children }: { style: StyleProp<TextStyle>; runs: boolean; children: ReactNode }) {
+  const open = useInSight();
+  return (
+    <RunningText style={style} runs={runs && open}>
+      {children}
+    </RunningText>
+  );
+}
+
+/**
  * Round and round while [on], at the angle the song has it: one turn every
  * `RECORD_TURN_MS` of the song, as the player's own record turns, so that
  * it is at the same angle on every tab's bar and in the player, and comes
- * back to it after anything. Set going from where the song is, and set again
- * only when the song is found somewhere the turning did not take it: a seek,
- * a new song, the tab opened again after a while behind another.
+ * back to it after anything. Turned natively, in fewer steps than the screen
+ * has frames, and set going again only when the song is found somewhere the
+ * turning did not take it: see `TurningView.kt`.
  */
 function Turning({ on, style, children }: { on: boolean; style: StyleProp<ViewStyle>; children: ReactNode }) {
   const still = useMotionReduced();
@@ -100,57 +118,23 @@ function Turning({ on, style, children }: { on: boolean; style: StyleProp<ViewSt
   const speed = useSpeed();
   const live = on && !still && open;
   const { positionSec } = usePlayerPosition(live);
-  const [turn] = useState(() => new Animated.Value(still ? 0 : turnsAt(playerPositionNow().positionSec)));
-  // Where the song was when it was last set going, and when, for whether it is still where the turning has it.
-  const setOff = useRef<{ seconds: number; at: number; speed: number } | null>(null);
-  const loop = useRef<Animated.CompositeAnimation | null>(null);
-
-  useEffect(() => {
-    if (!live) {
-      loop.current?.stop();
-      loop.current = null;
-      setOff.current = null;
-      // Stopped at the angle the song has it; held still, upright, as the player's record is (30 Nov, Kayra).
-      turn.setValue(still ? 0 : turnsAt(positionSec));
-      return;
-    }
-    const now = performance.now();
-    const was = setOff.current;
-    if (was && was.speed === speed) {
-      const expected = was.seconds + ((now - was.at) / 1000) * speed;
-      // In step: left turning as it is, rather than set going again at every reading.
-      if (Math.abs(expected - positionSec) < IN_STEP_S) return;
-    }
-    setOff.current = { seconds: positionSec, at: now, speed };
-    loop.current?.stop();
-    const from = turnsAt(positionSec);
-    turn.setValue(from);
-    // Once round and back to the same angle, over and over: a turn of the song is a turn of the record.
-    const going = Animated.loop(
-      Animated.timing(turn, { toValue: from + 1, duration: RECORD_TURN_MS / speed, easing: Easing.linear, useNativeDriver: true })
-    );
-    loop.current = going;
-    going.start();
-  }, [live, positionSec, speed, still, turn]);
-
-  useEffect(
-    () => () => {
-      loop.current?.stop();
-    },
-    []
+  return (
+    // Held still, upright, as the player's record is (30 Nov, Kayra); stopped, at the angle the song has it.
+    <NativeTurning collapsable={false} style={style} seconds={still ? 0 : positionSec} rate={live ? speed : 0} round={RECORD_TURN_MS / 1000}>
+      {children}
+    </NativeTurning>
   );
-
-  const [rotate] = useState(() =>
-    Animated.modulo(turn, 1).interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] })
-  );
-  return <Animated.View style={[style, { transform: [{ rotate }] }]}>{children}</Animated.View>;
 }
 
-/** How far the song may be from where the turning has it before the record is set again, in seconds of it. */
-const IN_STEP_S = 0.75;
-
-/** The record's turns at [seconds] into the song, as the player's own record has them (`CoverFace`). */
-const turnsAt = (seconds: number) => (seconds * 1000) / RECORD_TURN_MS;
+const NativeTurning = requireNativeViewManager<{
+  style?: StyleProp<ViewStyle>;
+  collapsable?: boolean;
+  /** Where the song is, how fast it goes (nought where the record stands), and how much of it is once round. */
+  seconds: number;
+  rate: number;
+  round: number;
+  children?: ReactNode;
+}>('JukeboxWindow', 'TurningView');
 
 
 /**
@@ -178,7 +162,7 @@ export function usePageSides(): { left: number; right: number } {
   const insets = useSafeAreaInsets();
   const landscape = useLandscape();
   const playing = useHasCurrent();
-  const previewing = useDiscoverPreview() != null;
+  const previewing = useHeardPreview() != null;
   if (!landscape) return { left: insets.left, right: insets.right };
   return { left: 0, right: playing || previewing ? 0 : insets.right };
 }
@@ -220,27 +204,27 @@ export function BesidePlayer() {
   const floating = useMiniFloats();
   const insets = useSafeAreaInsets();
   const styles = useStyles();
-  const c = useColours();
   if (shown == null) return null;
+  // The same frame as the panel's under it and every other bar's: see `BarPane`.
   return (
-    <View
+    <BarPane
+      column
       style={[
         styles.beside,
         floating
-          ? [styles.floatingColumn, styles.besideFloating, { marginRight: insets.right + FLOATING_MARGIN }]
+          ? [styles.besideFloating, { marginRight: insets.right + FLOATING_MARGIN }]
           : { paddingTop: insets.top + SPACE.m, paddingRight: SPACE.m + insets.right },
-      ]}>
-      {/* The same back as the panel's under it and every other bar's: see `BarGlass`. */}
-      <BarGlass over={floating} lens={floating ? paneRadius(c) : undefined} />
-      {/*
-        Across the screen, the panel's edge against the pages runs on up
-        beside this too, from under the clock's strip: it began at the top of
-        the panel under it, a line half way down the frame (28 Nov, Kayra).
-      */}
-      {floating ? null : <View pointerEvents="none" style={[styles.columnEdge, { top: insets.top }]} />}
-      {floating ? <PaneLight radius={paneRadius(c)} /> : null}
+      ]}
+      under={
+        /*
+          Across the screen, the panel's edge against the pages runs on up
+          beside this too, from under the clock's strip: it began at the top of
+          the panel under it, a line half way down the frame (28 Nov, Kayra).
+        */
+        floating ? null : <View pointerEvents="none" style={[styles.columnEdge, { top: insets.top }]} />
+      }>
       {shown}
-    </View>
+    </BarPane>
   );
 }
 
@@ -278,6 +262,8 @@ export function NowPlayingBar({
       style={column ? around.column : null}
       pointerEvents={veiled ? 'none' : 'auto'}
       importantForAccessibility={veiled ? 'no-hide-descendants' : 'auto'}>
+      {/* What the computer plays, to continue here (sync): its own card over the bar, not inside a pane of tabs. */}
+      {pane ? null : <ThereStrip />}
       <OnPane value={pane}>
         <PlayingBar column={column} />
       </OnPane>
@@ -338,7 +324,7 @@ const PlayingBarDrawn = memo(function PlayingBarDrawn({
   const { toggle, next, previous, skipToIndex, seekTo, shuffleQueue, cycleRepeat } = usePlayerActions();
   const openPlayer = useOpenPlayer();
   const openPlayerWith = useOpenPlayerWith();
-  const preview = useDiscoverPreview();
+  const heard = useHeardPreview();
   const insets = useSafeAreaInsets();
   // Whether a tab has put something in the room over the panel, which then carries the panel's edge itself.
   const beside = useSyncExternalStore(besidePlayer.subscribe, besidePlayer.get) != null;
@@ -346,8 +332,6 @@ const PlayingBarDrawn = memo(function PlayingBarDrawn({
   const c = useColours();
   const styles = useStyles();
   const pressed = usePressed();
-  // What scrolls under it, out of focus behind it, along the foot in a theme of glass: see `Frosted`.
-  const target = useSceneTarget();
   // As Settings → Mini player has it: see `ui/miniPlayer.ts`.
   const progress = miniProgress.useChoice();
   const buttons = useMiniButtons();
@@ -358,9 +342,9 @@ const PlayingBarDrawn = memo(function PlayingBarDrawn({
   // On the tabs' pane it floats with them, and the pane is its edge, its glass and its light.
   const onPane = use(OnPane);
   const floating = useMiniFloats() && !onPane;
-  // Floating over a lens: the writing on it glows in the page's colour, see `lensHalo`.
-  const lensed = useLensed(column ? null : target);
-  const halo = lensed && (floating || onPane) && !column ? lensHalo(c) : null;
+  // Floating over a lens: the writing on it glows in the page's colour, see `lensHalo`; along the foot only.
+  const paneHalo = useBarPaneHalo(onPane);
+  const halo = column ? null : paneHalo;
   const tinted = miniTint.useOn();
   const leftHanded = miniLeftHanded.useOn();
   const hearts = useFavoritesShown();
@@ -412,12 +396,15 @@ const PlayingBarDrawn = memo(function PlayingBarDrawn({
           <Cover track={track} column={column} shape={shape} turning={playing && isPlaying} />
           <View style={column ? styles.columnText : styles.text}>
             {/* One line each, run along where it is longer than the room, upright and down the side alike: see `RunningText`. */}
-            <RunningText style={[styles.title, halo]}>{track.title}</RunningText>
+            {/* Run along only on the card in sight: the ones either side are out of it (`TrackStrip`), and under the open player all of them are. */}
+            <BarWords style={[styles.title, halo]} runs={playing}>
+              {track.title}
+            </BarWords>
             {/* While it is pulled, where in the song or how loud, in place of the line under the name, fading back to it a second after (`useBarSwipe`). */}
             <Animated.View style={playing ? { opacity: pull.seen } : null}>
-              <RunningText style={[styles.artist, halo]}>
+              <BarWords style={[styles.artist, halo]} runs={playing}>
                 {pulled && playing ? pulled.said : <SecondLine track={track} line={line} playing={playing} upNext={playing ? (queue[currentIndex + 1] ?? null) : null} />}
-              </RunningText>
+              </BarWords>
             </Animated.View>
           </View>
         </Pressable>
@@ -427,12 +414,13 @@ const PlayingBarDrawn = memo(function PlayingBarDrawn({
   );
 
   /*
-    A preview of a Discover song is being heard. It is not in the player, and
+    A preview is being heard: of a Discover song, or of one fetched to be
+    listened to (`useHeardPreview`). It is not in the player, and
     what the player has is whatever was paused for it: named here, that would
     be the wrong song under the right sound. So for as long as it lasts this
     is the preview's bar, on every screen this one is on.
   */
-  if (preview) return <PreviewBar preview={preview} column={column} width={NOW_PLAYING_WIDTH} />;
+  if (heard) return <PreviewBar preview={heard.preview} onStop={heard.stop} column={column} width={NOW_PLAYING_WIDTH} />;
 
   if (!current) return null;
 
@@ -570,20 +558,13 @@ const PlayingBarDrawn = memo(function PlayingBarDrawn({
     upright there is not.
   */
   return (
-    <View
-      ref={barView}
+    <BarPane
+      viewRef={barView}
+      column={column}
+      onPane={onPane}
       style={[
-        column ? styles.column : styles.bar,
+        column ? styles.column : null,
         !column && leftHanded && styles.leftHanded,
-        floating && (column ? styles.floatingColumn : styles.floating),
-        onPane && styles.onPane,
-        /*
-          Down the side it runs the whole height of the window, clock included,
-          and what is in it sits in the middle of that — not stacked under the
-          status bar, which left it clinging to the top of a tall empty column.
-          The insets are still kept as padding so nothing can end up beneath
-          the clock or in a cutout on a long queue.
-        */
         column &&
           (floating
             ? // Floating, a card clear of the edges by as much at the top as at the foot, as the rail across is.
@@ -599,33 +580,21 @@ const PlayingBarDrawn = memo(function PlayingBarDrawn({
                 paddingBottom: insets.bottom + 14,
                 paddingRight: SPACE.m + insets.right,
               }),
-      ]}>
-      {/*
-        Its back, every bar's (`BarGlass`): on the tabs' pane that pane's;
-        down the side the frame's colour where it is part of the frame;
-        floating, a pane that bends what is under it where the theme's glass
-        does.
-      */}
-      {onPane ? null : (
-        <BarGlass
-          over={!column || floating}
-          target={column ? null : target}
-          edge={column || floating ? undefined : 'top'}
-          lens={floating ? paneRadius(c) : undefined}
-        />
-      )}
-      {/*
-        Down the side, its edge against the pages starts under the clock's
-        strip: over them the strip runs on into the panel with no line
-        between, one frame round the pages with the rail (see the tabs'
-        layout).
-      */}
-      {/* Under the room over it where a tab has put something there (`BesidePlayer`), which carries the edge on up itself. */}
-      {column && !floating ? <View pointerEvents="none" style={[styles.columnEdge, { top: beside ? 0 : insets.top }]} /> : null}
-      {/* The cover's colour washed over the bar, under all that is on it. */}
-      {tint ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} /> : null}
-      {/* The light of the theme's glass, over the blur and the cover's colour: see `PaneLight`. */}
-      {floating ? <PaneLight radius={paneRadius(c)} /> : null}
+      ]}
+      under={
+        <>
+          {/*
+            Down the side, its edge against the pages starts under the clock's
+            strip: over them the strip runs on into the panel with no line
+            between, one frame round the pages with the rail (see the tabs'
+            layout). Under the room over it where a tab has put something there
+            (`BesidePlayer`), which carries the edge on up itself.
+          */}
+          {column && !floating ? <View pointerEvents="none" style={[styles.columnEdge, { top: beside ? 0 : insets.top }]} /> : null}
+          {/* The cover's colour washed over the bar, under all that is on it and under the light of the theme's glass. */}
+          {tint ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} /> : null}
+        </>
+      }>
       {progress === 'fill' ? <Progress kind="fill" share={pulled?.share} /> : null}
       {/*
         Underneath everything, so the whole bar opens the player and not only
@@ -664,7 +633,7 @@ const PlayingBarDrawn = memo(function PlayingBarDrawn({
       {/* The line while it is pulled as well, whatever is chosen, for where in the song or how loud. */}
       {progress === 'line' || (pulled && progress !== 'fill') ? <Progress kind="line" share={pulled?.share} /> : null}
       {hold === 'menu' ? <HoldMenu onReady={setMenu} /> : null}
-    </View>
+    </BarPane>
   );
 });
 
@@ -799,20 +768,6 @@ export const NOW_PLAYING_WIDTH = 132;
 export { nowPlayingHeight } from '../lib/ui/bars';
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.s,
-    // As the tab bar's: a hairline, or an outline's width where the bar is the
-    // colour of the page under it.
-    borderTopWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
-    borderTopColor: c.border,
-    // Its back is `BarGlass`'s, as every bar's is.
-    paddingHorizontal: SPACE.m,
-    paddingVertical: SPACE.s,
-  },
-  // A row of the tabs' pane: no line of its own along the top, the pane's edge being round both.
-  onPane: { borderTopWidth: 0, borderTopColor: 'transparent' },
   column: {
     /*
       Centred down its own length, and as long as the panel's room, which is
@@ -851,35 +806,9 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   hole: { position: 'absolute', width: 7, height: 7, borderRadius: c.radius.check, backgroundColor: c.surface, borderWidth: 1.5, borderColor: c.border },
   // For a left thumb: the controls first and the song after them.
   leftHanded: { flexDirection: 'row-reverse' },
-  // Clear of the edges and rounded, a card standing over the foot rather than a strip across it.
-  floating: {
-    marginHorizontal: FLOATING_MARGIN,
-    marginBottom: FLOATING_MARGIN,
-    borderRadius: paneRadius(c),
-    borderWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
-    // The rim of the theme's glass where it has one, as the tab bar's when it floats.
-    borderColor: paneEdge(c),
-    /*
-      Its top as well, said apart: the strip's line along the top is said
-      for that side alone (`bar`), and a side said alone is kept over the
-      colour said for all of them, whatever comes after. The floating bar's
-      top was the strip's line, its rim cut off at both top corners in every
-      theme (26 Nov, Kayra).
-    */
-    borderTopColor: paneEdge(c),
-    overflow: 'hidden',
-  },
   beside: { width: NOW_PLAYING_WIDTH, paddingHorizontal: SPACE.m, alignItems: 'center', justifyContent: 'center' },
   // As tall as a pane of the floating bar along the top (`TopBar`), and a margin over the panel under it rather than two.
   besideFloating: { minHeight: CONTROL.height + 2 * SPACE.s + 2 * Math.max(StyleSheet.hairlineWidth, outlineWidth(c)), marginBottom: 0 },
-  floatingColumn: {
-    margin: FLOATING_MARGIN,
-    borderRadius: paneRadius(c),
-    borderWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
-    borderColor: paneEdge(c),
-    borderTopColor: paneEdge(c),
-    overflow: 'hidden',
-  },
   // How far into the song: along the foot of the bar, or behind all of it.
   progressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2 },
   progressLine: { height: 2, backgroundColor: c.accent },

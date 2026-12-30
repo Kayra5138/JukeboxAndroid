@@ -1,40 +1,60 @@
-import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { usePathname, useRouter } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { AppState, Linking } from 'react-native';
 
-import { fromOutside, pageOfLink } from './late.ts';
+import { missedPage } from './late.ts';
 
 /**
- * A link that opened the app while the app was already running behind the
- * screen — woken for its podcasts, a backup, a download — taken where it
- * says, rather than to the library.
+ * A link the app was opened with, taken where it says where the router let
+ * it go, rather than leaving the app at the library.
  *
- * The router asks for the link it was opened with the moment it is drawn.
- * From cold that is long after the window is there, the script taking its
- * time to load. Woken behind the screen first, the script is loaded already,
- * the router is drawn as the window is made, and the window is not yet the
- * one the link can be read from: the answer is that there is none. So where
- * it was none while the app was behind, it is asked once more as the app
- * first comes to the front, and the page it names opened then, over the
- * library. Where it was answered the first
- * time the router has it; nothing here does anything. Draws nothing.
+ * The router asks for the link it was opened with the moment it is drawn,
+ * and waits for the answer only 150 ms (expo-router's
+ * `getInitialURLWithTimeout`). From cold the script is busy with everything
+ * else then, and the answer comes later: a YouTube link tapped while the
+ * app was not running opened the library, and only a second tap the song
+ * (21 Dec, Kayra). Woken behind the screen first — for its podcasts, a
+ * backup, a download — the window is not yet the one the link can be read
+ * from, and the answer is that there is none.
+ *
+ * So the link is asked for again here, as the app is first in front, and
+ * waited for as long as it takes; where it names a page the router is not
+ * on, that page is opened over where the router started. Where the router
+ * had it in time, nothing here does anything. Draws nothing.
  */
 export function LateLink() {
   const router = useRouter();
+  const path = usePathname();
+  const here = useRef(path);
 
   useEffect(() => {
-    if (AppState.currentState === 'active') return;
-    const first = Linking.getInitialURL().catch(() => null);
+    here.current = path;
+  }, [path]);
+
+  useEffect(() => {
+    let gone = false;
+    const look = () =>
+      void Linking.getInitialURL()
+        .catch(() => null)
+        .then((url) => {
+          const page = gone ? null : missedPage(url, here.current);
+          if (page) router.push(page as never);
+        });
+    if (AppState.currentState === 'active') {
+      look();
+      return () => {
+        gone = true;
+      };
+    }
     const watch = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       watch.remove();
-      void first.then(async (was) => {
-        if (was != null) return;
-        const page = pageOfLink(await Linking.getInitialURL().catch(() => null));
-        if (page) router.push(fromOutside(page) as never);
-      });
+      look();
     });
-    return () => watch.remove();
+    return () => {
+      gone = true;
+      watch.remove();
+    };
   }, [router]);
 
   return null;

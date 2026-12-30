@@ -1,0 +1,305 @@
+{
+ "version": 1,
+ "draft": 2,
+ "crypto": {
+  "secret_b64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "pair_tag": "630dcd2966c43366",
+  "K_hex": "04bd8c35180865aeaf32c30df894b1fc608738998a4add69a176d2fcb05dc546",
+  "n_client_b64": "oKGio6SlpqeoqaqrrK2ur6ChoqOkpaanqKmqq6ytrq8",
+  "n_server_b64": "UFFSU1RVVldYWVpbXF1eX1BRUlNUVVZXWFlaW1xdXl8",
+  "k_cs_hex": "9e40c6dbd9b12699fad53b05077258101f225e6128abf854fa65ecb279b3abd4",
+  "k_sc_hex": "19b699981288462eca9435287e6509e848449935003a0d534ecc4d4ce1787e12",
+  "frames_cs": [
+   {
+    "counter": 0,
+    "plain": "{\"t\":\"ready\",\"n\":[\"oKGio6SlpqeoqaqrrK2ur6ChoqOkpaanqKmqq6ytrq8\",\"UFFSU1RVVldYWVpbXF1eX1BRUlNUVVZXWFlaW1xdXl8\"]}",
+    "frame_hex": "0000007f2985fcc3fa403561de9f1a3e8f637eae423125648c3b10f5fdf75876608e00131008f89a4af15d861eaeb73af9c2d0b619863174dab8444d4a79a2f95fb3a6bbdd8e2df864bb0902cba579701c30c17b20cd74144cde7cc984ac20319f59523c3d95bd07c144989679b027b1bc70059846eee31aa84854237690b2c87c5e2d"
+   },
+   {
+    "counter": 1,
+    "plain": "{\"t\":\"have\",\"v\":{\"11111111-1111-4111-8111-111111111111\":3}}",
+    "frame_hex": "0000004bb618805f5b11047607c600832c996b5709ded8186a56900e1d85b3503a8cecb19aa5d53fafb2c7cc3838a180d9de8a287e49053f65ab4808d4e3bebb97c7ed43e5d068e3e1eee2f4754549"
+   }
+  ],
+  "frames_sc": [
+   {
+    "counter": 0,
+    "plain": "{\"t\":\"ready\",\"n\":[\"oKGio6SlpqeoqaqrrK2ur6ChoqOkpaanqKmqq6ytrq8\",\"UFFSU1RVVldYWVpbXF1eX1BRUlNUVVZXWFlaW1xdXl8\"]}",
+    "frame_hex": "0000007fb90747ef31ef024325ea293950a214850d654f58f7a53c46b349ff88064487c0e58a5a10995f1f19a37dbcced6b1fa2968987cbd0a3b51a7de0c9b99644c9149157627bc91f57fd689a26f7853920a02585e75fc4db294c77784bf778f34ff3d822657c84450f843f3594b3d86d896a84c9a2135066869096efa4ffc4ebb49"
+   }
+  ],
+  "typed": {
+   "shown": "7K3QXM9P2D",
+   "typed_as": [
+    "7k3qx-m9p2d",
+    "7K3QXM9P2D",
+    "7k3qx m9p2d"
+   ],
+   "secret_ascii": "7K3QXM9P2D",
+   "K_hex": "96f9280a1b693bd16cec452cce9d00736c0da9038ab1f62e351ba2b05700f7cc",
+   "pair_tag": "663877b1db892d09",
+   "read_alike": {
+    "1111I-LLLL1": "1111111111",
+    "OOOOO-00000": "0000000000"
+   }
+  },
+  "qr": "jukebox-pair:1?id=22222222-2222-4222-8222-222222222222&name=Kayra%E2%80%99s%20desktop&a=192.168.0.10:47123,[fe80::1]:47123&s=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+ },
+ "hlc": [
+  {
+   "last": "1000.0",
+   "now": 1005,
+   "local": "1005.0"
+  },
+  {
+   "last": "1005.0",
+   "now": 1005,
+   "local": "1005.1"
+  },
+  {
+   "last": "1005.3",
+   "now": 990,
+   "local": "1005.4"
+  },
+  {
+   "last": "1005.3",
+   "seen": "1010.2",
+   "after": "1010.2"
+  },
+  {
+   "last": "1010.2",
+   "seen": "1003.9",
+   "after": "1010.2"
+  }
+ ],
+ "latest_wins": [
+  {
+   "name": "later edit wins",
+   "ops": [
+    {
+     "d": "aaaaaaaa-0000-4000-8000-000000000001",
+     "s": 1,
+     "c": "1000.0",
+     "k": "song.field",
+     "key": "5a1d0000-0000-4000-8000-000000000001/title",
+     "v": "A"
+    },
+    {
+     "d": "bbbbbbbb-0000-4000-8000-000000000002",
+     "s": 1,
+     "c": "1001.0",
+     "k": "song.field",
+     "key": "5a1d0000-0000-4000-8000-000000000001/title",
+     "v": "B"
+    }
+   ],
+   "state": {
+    "song.field|5a1d0000-0000-4000-8000-000000000001/title": "B",
+    "plays": 0
+   }
+  },
+  {
+   "name": "same clock: larger device id wins",
+   "ops": [
+    {
+     "d": "bbbbbbbb-0000-4000-8000-000000000002",
+     "s": 2,
+     "c": "2000.0",
+     "k": "song.fav",
+     "key": "5a1d0000-0000-4000-8000-000000000001",
+     "v": true
+    },
+    {
+     "d": "aaaaaaaa-0000-4000-8000-000000000001",
+     "s": 2,
+     "c": "2000.0",
+     "k": "song.fav",
+     "key": "5a1d0000-0000-4000-8000-000000000001",
+     "v": null
+    }
+   ],
+   "state": {
+    "song.fav|5a1d0000-0000-4000-8000-000000000001": true,
+    "plays": 0
+   }
+  },
+  {
+   "name": "older arriving late changes nothing",
+   "ops": [
+    {
+     "d": "bbbbbbbb-0000-4000-8000-000000000002",
+     "s": 3,
+     "c": "3000.5",
+     "k": "list.items",
+     "key": "L1",
+     "v": [
+      "5a1d0000-0000-4000-8000-000000000001"
+     ]
+    },
+    {
+     "d": "aaaaaaaa-0000-4000-8000-000000000001",
+     "s": 3,
+     "c": "3000.4",
+     "k": "list.items",
+     "key": "L1",
+     "v": []
+    }
+   ],
+   "state": {
+    "list.items|L1": [
+     "5a1d0000-0000-4000-8000-000000000001"
+    ],
+    "plays": 0
+   }
+  },
+  {
+   "name": "tombstone wins when later",
+   "ops": [
+    {
+     "d": "aaaaaaaa-0000-4000-8000-000000000001",
+     "s": 4,
+     "c": "4000.0",
+     "k": "tape.mark",
+     "key": "M1",
+     "v": {
+      "sid": "5a1d0000-0000-4000-8000-000000000001",
+      "at": 5000,
+      "note": ""
+     }
+    },
+    {
+     "d": "bbbbbbbb-0000-4000-8000-000000000002",
+     "s": 4,
+     "c": "4000.1",
+     "k": "tape.mark",
+     "key": "M1",
+     "v": null
+    }
+   ],
+   "state": {
+    "tape.mark|M1": null,
+    "plays": 0
+   }
+  },
+  {
+   "name": "plays add up, duplicates once",
+   "ops": [
+    {
+     "d": "aaaaaaaa-0000-4000-8000-000000000001",
+     "s": 5,
+     "c": "5000.0",
+     "k": "play",
+     "key": "5a1d0000-0000-4000-8000-000000000001",
+     "v": {
+      "at": 1,
+      "heard": 2,
+      "done": true,
+      "from": "phone"
+     }
+    },
+    {
+     "d": "aaaaaaaa-0000-4000-8000-000000000001",
+     "s": 5,
+     "c": "5000.0",
+     "k": "play",
+     "key": "5a1d0000-0000-4000-8000-000000000001",
+     "v": {
+      "at": 1,
+      "heard": 2,
+      "done": true,
+      "from": "phone"
+     }
+    },
+    {
+     "d": "bbbbbbbb-0000-4000-8000-000000000002",
+     "s": 5,
+     "c": "5000.0",
+     "k": "play",
+     "key": "5a1d0000-0000-4000-8000-000000000001",
+     "v": {
+      "at": 4,
+      "heard": 5,
+      "done": false,
+      "from": "desktop"
+     }
+    }
+   ],
+   "state": {
+    "plays": 2
+   }
+  }
+ ],
+ "fingerprint": {
+  "bytes": "body: byte i = (i*7+3) mod 256, 200000 bytes; the others are body with tags added at its end",
+  "body": {
+   "size": 200000,
+   "dur_s": 187,
+   "tail": "bfe5e8da2802249185d92333aa12ad3ae34f4f263b066bc26c11a343ad30813d"
+  },
+  "with_id3v1": {
+   "appended_hex": "544147476c617373205269766572000000000000000000000000000000000000004e6f626f6479205265616c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "size": 200128,
+   "tail": "bfe5e8da2802249185d92333aa12ad3ae34f4f263b066bc26c11a343ad30813d"
+  },
+  "with_apev2_and_header": {
+   "appended_hex": "4150455441474558d00700003300000001000000000000a0000000000000000005000000000000005469746c65004c616e65734150455441474558d00700003300000001000000000000800000000000000000",
+   "size": 200083,
+   "tail": "bfe5e8da2802249185d92333aa12ad3ae34f4f263b066bc26c11a343ad30813d"
+  },
+  "with_apev2_then_id3v1": {
+   "appended_hex": "4150455441474558d00700003300000001000000000000a0000000000000000005000000000000005469746c65004c616e65734150455441474558d00700003300000001000000000000800000000000000000544147476c617373205269766572000000000000000000000000000000000000004e6f626f6479205265616c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "size": 200211,
+   "tail": "bfe5e8da2802249185d92333aa12ad3ae34f4f263b066bc26c11a343ad30813d"
+  },
+  "shorter_than_64k": {
+   "bytes": "the first 1000 bytes of body",
+   "size": 1000,
+   "tail": "1e9bc38cbf860b9ec31918b065f9b52476c549a782e0e7990bed8ce3868d2371"
+  }
+ },
+ "collisions": [
+  {
+   "have": {
+    "size": 5000,
+    "dur_s": 200
+   },
+   "got": {
+    "size": 5000,
+    "dur_s": 201
+   },
+   "do": "match"
+  },
+  {
+   "have": {
+    "size": 5000,
+    "dur_s": 200
+   },
+   "got": {
+    "size": 5001,
+    "dur_s": 200
+   },
+   "do": "beside",
+   "name": "Song (2).mp3"
+  },
+  {
+   "have": {
+    "size": 5000,
+    "dur_s": 200
+   },
+   "got": {
+    "size": 5000,
+    "dur_s": 202
+   },
+   "do": "beside",
+   "name": "Song (2).mp3"
+  }
+ ],
+ "clock": {
+  "t0": 1000,
+  "t1": 1530,
+  "t2": 1532,
+  "t3": 1010,
+  "offset": 526.0,
+  "rtt": 8
+ }
+}

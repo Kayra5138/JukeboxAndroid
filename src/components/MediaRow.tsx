@@ -15,6 +15,7 @@ import { MoreButton } from './MoreButton';
 import { Pressable } from './Pressable';
 import { useT } from '../lib/i18n/index';
 import { PlayingMark } from './PlayingMark';
+import { withAlpha } from '../lib/theme/colour';
 import { makeStyles, useColours, usePressed } from '../lib/theme/index';
 import { DISABLED, ICON_SMALL, PAGE, SPACE, TOUCH, TYPE, lineFor } from '../lib/theme/measures';
 import { haptic } from '../lib/ui/haptics';
@@ -46,11 +47,13 @@ export const ROW_SIDE = PAGE.side;
 export function mediaRowHeight(size: RowSize, fontScale: number): number {
   const scale = Math.min(Math.max(fontScale, 1), 2);
   if (size === 'tall') return Math.round(28 + 52 * scale);
+  // Close-set as a record's songs under it are, a name and a short line under it with little room round them: 44.
+  if (size === 'line') return Math.round(14 + 30 * scale);
   return size === 'normal' ? Math.round(35 + 33 * scale) : Math.round(25 + 31 * scale);
 }
 
-/** The heights a row comes in: two lines, two close-set, or three (`detail`): a download and how it stands, a song's tags. */
-export type RowSize = 'normal' | 'compact' | 'tall';
+/** The heights a row comes in: two lines, two close-set, or three (`detail`): a download and how it stands, a song's tags; and a record's songs set closest (`line`). */
+export type RowSize = 'normal' | 'compact' | 'tall' | 'line';
 
 /** That height at the size of writing the phone is set to now. */
 export function useMediaRowHeight(size: RowSize = 'normal'): number {
@@ -119,7 +122,9 @@ export type RowAction = { name: string; label: string; run: () => void };
  *
  * - [lead]: what is at its start, a cover (`Artwork`) or a number.
  * - [title] and [subtitle], a line each; [playing] draws the title in the
- *   accent and heavier, the colour not being shown to everybody.
+ *   accent and heavier, the colour not being shown to everybody. [wraps]:
+ *   a title that does not fit goes on to a second line rather than being
+ *   cut short, the row as tall as it then needs.
  * - [meta] at its end, small: a length, how far into a tape; [metaUnder]
  *   a second line of it; [metaOn] in the accent.
  * - [trailing]: anything to press at its end, before the dots.
@@ -158,6 +163,8 @@ export function MediaRow({
   onPress,
   onLongPress,
   menu = true,
+  heads = false,
+  wraps = false,
   holdLabel,
   actions = [],
   accessibilityLabel,
@@ -201,6 +208,15 @@ export function MediaRow({
   /** Handed the touch, for a hold that lifts the row from where the finger is. */
   onLongPress?: (event?: GestureResponderEvent) => void;
   menu?: boolean;
+  /** A row over others that are its own, a record over its songs: its name a heading's size and weight. */
+  heads?: boolean;
+  /**
+   * A name read nowhere else, a video found (21 Dec, Kayra: there was no way
+   * to see a found song's whole name): on two lines where it needs them.
+   * Only where the list does not lay itself out by arithmetic, since such a
+   * row is taller than the rest.
+   */
+  wraps?: boolean;
   holdLabel?: string;
   actions?: RowAction[];
   accessibilityLabel?: string;
@@ -229,11 +245,22 @@ export function MediaRow({
   const named = off ? [] : [...(onLongPress && (menu || holdLabel != null) && !choosing ? [{ name: 'longpress', label: holdLabel ?? t.library.trackMenu, run: () => onLongPress() }] : []), ...actions];
   const dots = onLongPress != null && menu && !choosing && !off;
   const c = useColours();
-  const style = [styles.row, { height }, shared && styles.shared, selected && styles.selected, off && styles.off, extra];
+  const style = [styles.row, wraps ? [styles.grows, { minHeight: height }] : { height }, shared && styles.shared, selected && styles.selected, off && styles.off, extra];
   const inside = (
     <>
       {/* Behind the words rather than beside them, so a long name has the whole width and the share is read under it. */}
       {share != null ? <View pointerEvents="none" style={[styles.share, { width: `${Math.max(2, share * 100)}%` }]} /> : null}
+      {/*
+        Chosen, its ground faintly the accent with a stripe of it down its
+        start; a row of several songs only some of which are chosen fainter,
+        with no stripe (16 Dec, Kayra chose it of three, "B", as on the
+        computer). Beside the box, which says it as well.
+      */}
+      {boxed && check !== false ? (
+        <View pointerEvents="none" style={[styles.chosen, check === 'mixed' && styles.chosenSome]}>
+          {check === true ? <View style={styles.chosenStripe} /> : null}
+        </View>
+      ) : null}
       {boxed ? <Check on={check === true} mixed={check === 'mixed'} /> : null}
       {lead}
       <View style={styles.words}>
@@ -242,12 +269,12 @@ export function MediaRow({
             {/* The one playing says so by its name, its bars moving while it plays (24 Nov, Kayra). */}
             {playing ? <PlayingMark size={PLAYING_MARK} color={c.accent} /> : null}
             {titleMark}
-            <Text style={[styles.title, styles.titleShrink, dim && styles.dim, playing && styles.playing]} numberOfLines={1}>
+            <Text style={[styles.title, heads && styles.heads, styles.titleShrink, dim && styles.dim, playing && styles.playing]} numberOfLines={wraps ? 2 : 1}>
               {title}
             </Text>
           </View>
         ) : (
-          <Text style={[styles.title, dim && styles.dim, playing && styles.playing]} numberOfLines={1}>
+          <Text style={[styles.title, heads && styles.heads, dim && styles.dim, playing && styles.playing]} numberOfLines={wraps ? 2 : 1}>
             {title}
           </Text>
         )}
@@ -321,6 +348,10 @@ export function MediaRow({
   );
 }
 
+/** How much of the accent a chosen row's ground takes, and one of several songs only some chosen. */
+const CHOSEN_FILL = 0.14;
+const CHOSEN_SOME = 0.07;
+
 /** The playing mark beside a name, a little smaller than an icon so that it sits in the line of writing. */
 const PLAYING_MARK = ICON_SMALL - SPACE.xxs;
 
@@ -328,11 +359,26 @@ const useStyles = makeStyles((c) =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m, paddingHorizontal: ROW_SIDE },
     shared: { flex: 1, minWidth: 0 },
+    // Room above and below a name gone on to two lines, so it does not touch the next row's.
+    grows: { paddingVertical: SPACE.xs },
     share: { position: 'absolute', left: 0, top: SPACE.xxs, bottom: SPACE.xxs, backgroundColor: c.accentSoft, borderRadius: c.radius.control },
     selected: { backgroundColor: c.accentSoft },
+    chosen: { position: 'absolute', left: 0, right: 0, top: SPACE.xxs, bottom: SPACE.xxs, backgroundColor: withAlpha(c.accent, CHOSEN_FILL), borderRadius: c.radius.control },
+    chosenSome: { backgroundColor: withAlpha(c.accent, CHOSEN_SOME) },
+    chosenStripe: {
+      position: 'absolute',
+      left: 0,
+      top: 0,
+      bottom: 0,
+      width: SPACE.xxs,
+      backgroundColor: c.accent,
+      borderTopLeftRadius: c.radius.control,
+      borderBottomLeftRadius: c.radius.control,
+    },
     off: { opacity: DISABLED },
     words: { flex: 1, minWidth: 0, gap: SPACE.xxs },
     title: { color: c.text, fontSize: TYPE.body, lineHeight: lineFor(TYPE.body) },
+    heads: { fontSize: TYPE.heading, lineHeight: lineFor(TYPE.heading), fontWeight: '600' },
     titleLine: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
     titleShrink: { flexShrink: 1 },
     // Heavier as well as coloured: not everybody is shown a colour.

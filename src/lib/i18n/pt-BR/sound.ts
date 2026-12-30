@@ -103,7 +103,6 @@ export const sound: Strings['sound'] = {
       note:
         'Duas faixas a meio volume, juntas, não soam como uma a volume cheio. Esta curva mantém o nível durante a sobreposição; a linear afunda no meio.',
     },
-    fewer: 'Menos ajustes',
     more: 'Outras transições',
     reset: 'Restaurar padrões',
     seconds: (written) => `${written}s`,

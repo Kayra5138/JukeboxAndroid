@@ -2,6 +2,7 @@ import { use, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Busy } from './Busy';
+import { FittedText } from './FittedText';
 import { InControlBar } from './ControlBar';
 import { GlassMagnify, paneEdge } from './Frosted';
 import { Pressable } from './Pressable';
@@ -45,6 +46,7 @@ export function Button({
   icon,
   mark,
   magnify = false,
+  fitted = false,
   accessibilityLabel,
   accessibilityHint,
   style,
@@ -65,6 +67,13 @@ export function Button({
   mark?: (color: string) => ReactNode;
   /** glass-magnify, where the theme has it (`GlassMagnify`): what is behind it bent, under its veil and its light. */
   magnify?: boolean;
+  /**
+   * Its label on one line whatever its width, made smaller where it does not
+   * fit (`FittedText`): for a button in a narrow column, where a long word in
+   * another language broke its last letter onto a second line (9 Dec, Kayra:
+   * the DJ screen's "Reverse").
+   */
+  fitted?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
@@ -103,7 +112,13 @@ export function Button({
       {magnified ? <GlassMagnify radius={mark ? ROUND : shape === 'pill' ? c.radius.pill : c.radius.control} /> : null}
       <View style={styles.line}>
         {busy ? <Busy size={16} color={ink} /> : mark ? mark(ink) : icon}
-        {mark ? null : <Text
+        {mark ? null : fitted ? (
+          <FittedText
+            style={[styles.label, size === 'small' && styles.labelSmall, kind !== 'primary' && kind !== 'danger' && styles.labelQuiet, { color: ink }]}
+            numberOfLines={1}>
+            {label}
+          </FittedText>
+        ) : <Text
           style={[styles.label, size === 'small' && styles.labelSmall, kind !== 'primary' && kind !== 'danger' && styles.labelQuiet, { color: ink }]}
           // On a bar, one line, as everything there is; elsewhere a long label may take two.
           numberOfLines={onBar ? 1 : 2}>

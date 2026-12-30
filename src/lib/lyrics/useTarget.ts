@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { currentTarget, TARGETS, targetFrom } from './target.ts';
 import { translator } from './translateNative';
-import { readSetting, SETTINGS, writeSetting } from '../db/index';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index';
 
 /** Reads the stored choice. Called once as the app starts, with the language and the theme. */
 export function loadLyricsTarget(): void {
@@ -12,6 +12,9 @@ export function loadLyricsTarget(): void {
     // English, which is what it was before there was a choice.
   }
 }
+
+// Chosen on the computer (a sync): read again.
+whenChangedElsewhere([SETTINGS.lyricsTarget], loadLyricsTarget);
 
 export function chooseLyricsTarget(tag: string): void {
   const target = targetFrom(tag);

@@ -65,6 +65,7 @@ export const library: Strings['library'] = {
     /** The tapes view's filter: all of it, or one of its parts. */
     filter: { all: 'すべて', series: 'フォロー中', books: '本', tapes: 'カセット' },
     seriesLine: (count, fresh) => `${format.number(count)}エピソード${fresh > 0 ? ` · 新着${format.number(fresh)}` : ''}`,
+    shelfFresh: (fresh) => `新着${format.number(fresh)}`,
     seriesNone: 'まだエピソードはダウンロードされていません',
     /** A folder of several tapes as one row: how many parts, and how many of them not begun. */
     bookLine: (count, fresh) => `${format.number(count)}パート${fresh > 0 ? ` · 未再生 ${format.number(fresh)}` : ''}`,
@@ -105,7 +106,7 @@ export const library: Strings['library'] = {
     sortHint: 'ライブラリの並び順を変更します',
     lookSwitch: 'この表示をもう一方の見た目に切り替えます',
     view: '表示',
-    looks: { list: 'リスト', shelves: '棚', rack: 'ラック', map: 'マップ' },
+    looks: { list: 'リスト', shelves: '棚', rack: 'ラック', map: 'マップ', tree: 'ツリー', bookcase: '本棚' },
     shelf: { added: '最近追加', around: (hour: string) => `${hour}ごろ`, repeat: '今月よく聴いた曲', while: 'しばらく聴いていない曲', never: '未再生', all: 'すべての曲', play: (name: string) => `${name}を再生`, shuffle: (name: string) => `${name}をシャッフル再生`, queue: (name: string) => `${name}をキューに追加` },
     artistMap: { drawing: 'マップを描画中…', shuffle: '曲をシャッフル再生', open: '開く', with: '共演', lasso: 'アーティストを囲んでシャッフル', lassoHint: 'シャッフルしたいアーティストを囲む', lassoChosen: '囲んだアーティスト', putBackAll: '手動で動かしたアーティストを元に戻す', movedByHand: '手動で移動', putBack: '元に戻す' },
     groupSortShort: { name: 'A–Z', tracks: '曲数', played: '再生数', added: '新着' },
@@ -117,6 +118,10 @@ export const library: Strings['library'] = {
     },
 
     selectTracks: '曲を選択',
+
+    foldAll: 'すべてのアルバムを折りたたむ',
+
+    unfoldAll: 'すべてのアルバムを展開',
     stopSelecting: '選択を終了',
     selected: (count) => `${format.number(count)}曲を選択中`,
     addToList: 'リストに追加',
@@ -131,6 +136,7 @@ export const library: Strings['library'] = {
     needsAccess: 'Jukeboxには、この端末の音楽ファイルへのアクセス許可が必要です。',
     nothingIn: (folder) => `${folder}には何もありません。`,
     shuffleAll: 'すべてシャッフル',
+    shuffleSelected: '選択した曲をシャッフル',
     playsEverythingBelow: 'Jukeboxはそのフォルダ以下の曲をサブフォルダも含めてすべて再生します。',
     chooseFolderInSettings: '設定でライブラリフォルダを選択してください。',
 
@@ -141,6 +147,8 @@ export const library: Strings['library'] = {
 
   row: {
     opensTracks: '曲を表示します',
+    foldSongs: '曲を隠す',
+    unfoldSongs: '曲を表示',
     selectsTracks: 'すべての曲を選択します',
     select: '曲を選択',
   },
@@ -262,6 +270,12 @@ export const library: Strings['library'] = {
     takeOutQueue: { label: 'キューから外す', hint: '次に再生する曲から' },
     takeOutList: { label: 'このリストから外す', hint: '曲はライブラリに残ります' },
     tiles: { label: 'ピアノタイルで遊ぶ', hint: 'この曲に合わせてタイルが落ちてきます' },
+    dj: { label: 'DJデッキ', hint: '2つのデッキ、ミキサー、エフェクト' },
+    trim: { label: 'トリミング', hint: '開始位置と終了位置' },
+    computer: { label: 'パソコンで', hint: 'パソコンで再生、またはパソコンのキューに追加' },
+    nextThere: { label: 'パソコンで次に再生', hint: 'パソコンで再生中の曲のすぐ後に' },
+    playThere: { label: 'パソコンで再生', hint: 'パソコンで再生します。このスマートフォンはそのまま再生します' },
+    queueThere: { label: 'パソコンのキューに追加', hint: 'パソコンで再生中の曲の最後に' },
     details: {
       label: '詳細の表示と編集',
       hint: '名前、ジャケット、タグ、歌詞。それぞれ自動取得もできます',

@@ -94,6 +94,7 @@ export function canonicalLabel(value: string): string {
 }
 
 function labelOf(value: string): string {
+  if (PLAIN.test(value)) return value.toLowerCase().trim();
   return value
     .normalize('NFC')
     .replace(/İ/g, 'i')
@@ -119,7 +120,8 @@ const REMEMBERED = 120_000;
 const folds = new Map<string, string>();
 const labels = new Map<string, string>();
 
-function remembered(kept: Map<string, string>, value: string, work: (value: string) => string): string {
+/** What [work] makes of [value], made once and kept in [kept]. For work that comes to the same thing each time. */
+export function remembered<Made>(kept: Map<string, Made>, value: string, work: (value: string) => Made): Made {
   const known = kept.get(value);
   if (known !== undefined) return known;
   const made = work(value);
@@ -133,7 +135,17 @@ const WHOLE_LETTERS: Record<string, string> = {
   ø: 'o', Ø: 'O', æ: 'ae', Æ: 'AE', œ: 'oe', Œ: 'OE', ł: 'l', Ł: 'L', ß: 'ss', đ: 'd', Đ: 'D', ð: 'd', Ð: 'D', þ: 'th', Þ: 'TH',
 };
 
+/**
+ * Nothing but the letters, figures and marks of plain English. Such a string
+ * has no accent to take off and no other script to mind, and is folded with
+ * two quick steps to the same end: the patterns over every script are slow
+ * work, and every name in the library is folded each time the app starts.
+ * The two marks taken out first are accents to those patterns too.
+ */
+const PLAIN = /^[\x00-\x7f]*$/;
+
 function foldOf(value: string): string {
+  if (PLAIN.test(value)) return value.toLowerCase().replace(/[`^]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   return value
     .replace(/[ıİğĞşŞçÇöÖüÜ]/g, (char) => TURKISH_FOLD[char] ?? char)
     // Letters that are not a letter and a mark, which taking the marks off leaves as they are: `Sigur Rós` was found by `ros`, and `Røyksopp` and `Łona` not by `royksopp` and `lona`.

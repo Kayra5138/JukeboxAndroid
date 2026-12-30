@@ -26,6 +26,9 @@ class Reverb(sampleRate: Int) {
 
   private fun length(samples: Int) = (samples * scale).toInt().coerceAtLeast(1)
 
+  /** How much of each echo comes round again: how big the room is. The player's own large room unless told otherwise (the DJ screen's pad). */
+  var room = FEEDBACK
+
   /** Nothing left ringing: a seek, a new song, or the room just turned on. */
   fun reset() {
     combsLeft.forEach { it.reset() }
@@ -39,8 +42,8 @@ class Reverb(sampleRate: Int) {
     val fed = (left + right) * INPUT_GAIN
     var wetLeft = 0f
     var wetRight = 0f
-    for (index in combsLeft.indices) wetLeft += combsLeft[index].step(fed)
-    for (index in combsRight.indices) wetRight += combsRight[index].step(fed)
+    for (index in combsLeft.indices) wetLeft += combsLeft[index].step(fed, room)
+    for (index in combsRight.indices) wetRight += combsRight[index].step(fed, room)
     for (index in passesLeft.indices) wetLeft = passesLeft[index].step(wetLeft)
     for (index in passesRight.indices) wetRight = passesRight[index].step(wetRight)
     out[0] = wetLeft
@@ -57,11 +60,11 @@ class Reverb(sampleRate: Int) {
       kept = 0f
     }
 
-    fun step(input: Float): Float {
+    fun step(input: Float, feedback: Float): Float {
       val output = line[at]
       // Each pass back round a little duller than the last.
       kept = output * (1f - DAMP) + kept * DAMP
-      line[at] = input + kept * FEEDBACK
+      line[at] = input + kept * feedback
       at = if (at + 1 == line.size) 0 else at + 1
       return output
     }
@@ -90,7 +93,7 @@ class Reverb(sampleRate: Int) {
     private const val SPREAD = 23
 
     /** How much of each echo comes round again: a large room, which is what the slowed songs are played in. */
-    private const val FEEDBACK = 0.84f * 0.28f + 0.7f
+    const val FEEDBACK = 0.84f * 0.28f + 0.7f
 
     /** How much of the top each pass round loses. */
     private const val DAMP = 0.35f

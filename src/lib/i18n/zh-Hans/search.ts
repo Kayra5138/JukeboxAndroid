@@ -133,6 +133,13 @@ export const search: Strings['search'] = {
 
   playlist: '播放列表',
   backToResults: '返回结果',
+  about: {
+    video: '视频',
+    length: '时长',
+    views: '观看次数',
+    published: '发布日期',
+    open: '显示全部信息',
+  },
   openPlaylistLabel: (title) => `打开播放列表“${title}”`,
   downloadLabel: (title) => `下载“${title}”`,
   adding: '正在添加…',

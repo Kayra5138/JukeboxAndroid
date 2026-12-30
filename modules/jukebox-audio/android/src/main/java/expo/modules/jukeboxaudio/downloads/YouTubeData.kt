@@ -96,6 +96,27 @@ object YouTubeData {
       .put("channel", json.optString("channel").ifBlank { json.optString("uploader") })
       .put("thumbnail", thumbnail ?: JSONObject.NULL)
       .put("duration", json.optDouble("duration").takeIf { it.isFinite() && it > 0 } ?: JSONObject.NULL)
+      .also { about(json, it) }
+  }
+
+  /**
+   * What else a search tells of a video, for the card a hold on its row
+   * opens (21 Dec, Kayra): how often it was watched, when it came out, where
+   * its channel is and the start of what it says of itself. A search reads
+   * them all only now and then, and each is left out where it said nothing.
+   */
+  private fun about(json: JSONObject, into: JSONObject) {
+    json.optLong("view_count", -1L).takeIf { it >= 0 }?.let { into.put("views", it) }
+    val stamp = json.optLong("timestamp", 0L).takeIf { it > 0 } ?: json.optLong("release_timestamp", 0L).takeIf { it > 0 }
+    val day = Regex("(\\d{4})(\\d{2})(\\d{2})").matchEntire(json.optString("upload_date"))?.destructured
+    when {
+      stamp != null -> into.put("published", stamp * 1000)
+      day != null -> into.put("published", java.time.LocalDate.of(day.component1().toInt(), day.component2().toInt(), day.component3().toInt())
+        .atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli())
+    }
+    listOf("channel_url", "uploader_url").map { json.optString(it) }.firstOrNull { it.startsWith("https://") }
+      ?.let { into.put("channelUrl", it) }
+    json.optString("description").trim().takeUnless { it.isEmpty() || it == "null" }?.let { into.put("description", it.take(600)) }
   }
 
   fun results(json: JSONObject, limit: Int = 20): List<JSONObject> {

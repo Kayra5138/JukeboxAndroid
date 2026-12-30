@@ -66,6 +66,7 @@ export const useRows = makeStyles((c) => StyleSheet.create({
   muted: { color: c.textMuted, fontSize: TYPE.small, lineHeight: LEADING.small },
   // A mark drawn as a letter, at the size the letter has to be to be seen as one.
   chevron: { color: c.textDisabled, fontSize: 20, lineHeight: 22, textAlign: 'center' },
+  chevronLarge: { color: c.textMuted, fontSize: 28, lineHeight: 30 },
 
 }));
 
@@ -117,10 +118,10 @@ export function SectionLabel({ children, after = true }: { children: string; aft
  * a row that folds back up. Drawn the same everywhere, where some thirty
  * rows each drew their own.
  */
-export function Chevron({ turned = null }: { turned?: 'down' | 'up' | null }) {
+export function Chevron({ turned = null, large = false }: { turned?: 'down' | 'up' | null; /** Pressed on its own, at a row's end: a finger's mark. */ large?: boolean }) {
   const rows = useRows();
   return (
-    <Text style={[rows.chevron, turned === 'down' && TURNED_DOWN, turned === 'up' && TURNED_UP]} importantForAccessibility="no">
+    <Text style={[rows.chevron, large && rows.chevronLarge, turned === 'down' && TURNED_DOWN, turned === 'up' && TURNED_UP]} importantForAccessibility="no">
       ›
     </Text>
   );
@@ -214,6 +215,24 @@ export function LinkRow({
   const c = useColours();
   const pressed = usePressed();
   const shown = value ?? elsewhere;
+  // Nowhere to go and nothing to do: the same row, said and not pressed, with no › (a credit with no page, 12 Dec).
+  if (!href && !onPress) {
+    return (
+      <View style={rows.row}>
+        <View style={rows.line}>
+          <Text style={rows.title}>{title}</Text>
+          {shown ? (
+            <View style={rows.choices}>
+              <Text style={rows.value} numberOfLines={1}>
+                {shown}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        {hint ? <Text style={rows.muted}>{hint}</Text> : null}
+      </View>
+    );
+  }
   const row = (
     <Pressable
       android_ripple={pressed}

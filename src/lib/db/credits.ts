@@ -52,7 +52,7 @@ function verdicts(): Verdict {
  * for a whole list of credits at a time, and a query per credit would be a
  * query per row of somebody's listening history.
  */
-export function creditReader(): (listen: { artist: string; title?: string | null }) => string[] {
+export function creditReader(): (listen: { artist: string; title?: string | null }) => readonly string[] {
   const verdict = verdicts();
   return (listen) => [...splitCredit(listen.artist, verdict), ...guestsNamedIn(listen.title)];
 }

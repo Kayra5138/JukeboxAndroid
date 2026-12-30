@@ -23,7 +23,7 @@ import { readSystemPalette } from './systemPalette.ts';
 import JukeboxAudio from '../../../modules/jukebox-audio/index.ts';
 import type { Colours, Need, Palette, Theme, ThemeGroup } from './tokens.ts';
 import { ROUNDNESS, scaleOf, type Roundness } from './measures.ts';
-import { readSetting, SETTINGS, writeSetting } from '../db/index';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index';
 import { createStore } from '../ui/store.ts';
 
 export { withAlpha } from './colour.ts';
@@ -52,8 +52,13 @@ export type { Palette, Theme, ThemeGroup } from './tokens.ts';
  * from here, since they are a setting and not something found out.
  */
 
-/** Reads the stored choice. Called once, before anything is drawn; see `loadLanguage` for why. */
-export function loadTheme(): void {
+/**
+ * Reads the stored choice. Called once, before anything is drawn; see
+ * `loadLanguage` for why. With [draw] false, as when the theme was chosen on
+ * the computer and arrives by a sync, the choice is taken as it is and no
+ * theme is drawn for the shuffle: that is done once, as the app opens.
+ */
+export function loadTheme(draw = true): void {
   try {
     // Before the choice, since following the phone is drawn with these.
     systemThemes.set(systemThemesFrom(readSetting(SETTINGS.themeLight), readSetting(SETTINGS.themeDark)));
@@ -68,7 +73,7 @@ export function loadTheme(): void {
       choice, so that for the rest of this run it is a chosen theme like any
       other and nothing else has to know how it was come by.
     */
-    const on = readSetting(SETTINGS.themeShuffle) === 'true';
+    const on = draw && readSetting(SETTINGS.themeShuffle) === 'true';
     if (on && stored === 'system') {
       /*
         Following the phone: a draw for each side from that side's own list,
@@ -97,6 +102,7 @@ export function loadTheme(): void {
   try {
     const stored = readSetting(SETTINGS.customTheme);
     if (stored) themeSurroundings.set({ ...themeSurroundings.get(), custom: seedsFrom(stored) });
+    else if (!draw) themeSurroundings.set({ ...themeSurroundings.get(), custom: null });
   } catch {
     // The default colours, which are a theme too.
   }
@@ -247,6 +253,40 @@ function shuffleNow(): { on: boolean; pools: Pools } {
   }
   return held;
 }
+
+/*
+  The theme chosen on the computer (a sync): everything of it read again, and
+  everything drawn in it drawn again at once.
+*/
+whenChangedElsewhere(
+  [
+    SETTINGS.theme,
+    SETTINGS.themeLight,
+    SETTINGS.themeDark,
+    SETTINGS.customTheme,
+    SETTINGS.roundness,
+    SETTINGS.coverRoundness,
+    SETTINGS.plainGlass,
+    SETTINGS.themeShuffle,
+    SETTINGS.themeShufflePool,
+    SETTINGS.themeShufflePoolLight,
+    SETTINGS.themeShufflePoolDark,
+  ],
+  () => {
+    loadTheme(false);
+    shuffle.set(null);
+    glassAgain.set(glassAgain.get() + 1);
+  }
+);
+
+/*
+  Counted up when the theme comes from elsewhere (a sync) to whatever is on
+  the screen: the glass of the bars is made again (`Frost`). It takes in
+  what is behind it only when it or the list under it moves, and a page
+  whose picture changed under it kept the last theme's dark glass until the
+  tab was changed (10 Dec, Kayra: Night glass to DORFic from the computer).
+*/
+export const glassAgain = createStore(0);
 
 /** The draw's settings, watched. Read from the database the first time anything asks. */
 export function useThemeShuffle(): { on: boolean; pools: Pools } {

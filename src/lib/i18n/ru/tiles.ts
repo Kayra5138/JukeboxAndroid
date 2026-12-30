@@ -30,6 +30,8 @@ export const tiles: Strings['tiles'] = {
 
   hud: {
     score: (points) => `Счёт: ${points}`,
+    combo: 'комбо',
+    comboSpoken: (count) => `комбо: ${count}`,
   },
 
   pause: {

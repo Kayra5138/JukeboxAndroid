@@ -1,5 +1,6 @@
 import { contrast, parseColour, toHex, withAlpha } from './colour.ts';
 import { softened } from './softShadow.ts';
+import { warmed, warmthGains } from './warmth.ts';
 import type { Palette } from './tokens.ts';
 
 /**
@@ -142,6 +143,24 @@ export type Effects = {
    */
   fadesOver?: boolean;
   /**
+   * Rain on a window pane in front of the page's picture (Rainy glass, 5
+   * Dec, Kayra): drops landing, gathering and running down, drawn by the
+   * phone over the picture and apart from it (`RainPane`, `RainView.kt`), so
+   * that the glass of the bars blurs the still picture and is never blurred
+   * again for a drop moving. Android 13 and later, where it is a shader.
+   */
+  rain?: true;
+  /**
+   * The whole window drawn as if lit at this colour temperature, in kelvin,
+   * blue taken out of everything on it, covers and pictures as well as the
+   * theme's own colours (Sepia, 8 Dec, Kayra: "a theme without blue light",
+   * A of three, 3000K). One colour filter over the window (`useWarmWindow`,
+   * `JukeboxWindowModule.kt`), not each thing tinted where it is
+   * drawn, so that nothing can be missed; what the tests read is the
+   * palette under it (`flattened`, `warmthGains`).
+   */
+  warmth?: number;
+  /**
    * The page's sky is the cover of what is playing (`coverSkyOf`), by day or
    * by night, and not [backdrop], which is the sky before any record: Cover
    * glass (29 Nov, Kayra). The page alone follows the cover (`useCoverSky`),
@@ -258,6 +277,13 @@ export type Magnify = {
   shadow: string;
   /** The colour of its edge. */
   edge: string;
+  /**
+   * Light caught in places along its edge: gradients laid under the edge of a
+   * pane that floats, seen only through the edge, which is drawn over them
+   * part clear (`paneRim`). Obsidian's sheen on its rim (7 Dec, Kayra: the
+   * glints inside the bar and not on its outline).
+   */
+  rim?: string;
   /** The glow of the page's colour round writing on it: how much of the page's colour, and how wide. */
   halo: { strength: number; radius: number };
 };
@@ -307,7 +333,7 @@ export type SkyRibbon = {
 export type SkyPattern = { beams: readonly SkyBeam[]; ribbons: readonly SkyRibbon[] };
 
 /** The photographs a page can be: see `Effects.picture`. */
-export type BackdropPicture = 'aero' | 'sundown' | 'dorfic' | 'frost' | 'night';
+export type BackdropPicture = 'aero' | 'sundown' | 'dorfic' | 'frost' | 'night' | 'rain' | 'abyss' | 'grove' | 'amber' | 'obsidian' | 'sakura' | 'seaglass' | 'citrus';
 
 const EFFECTS = new WeakMap<Palette, Effects>();
 
@@ -660,9 +686,10 @@ export function groundsOf(c: Palette): string[] {
  */
 export function flattened(c: Palette): Palette[] {
   if (!effectsOf(c)) return [c];
+  const gains = warmthOf(c);
   return groundsOf(c).map((ground) => {
     const surface = laid(c.surface, ground);
-    return {
+    const flat: Palette = {
       ...c,
       bg: ground,
       bar: laid(c.bar, ground),
@@ -674,7 +701,16 @@ export function flattened(c: Palette): Palette[] {
       dangerSoft: laid(c.dangerSoft, surface),
       successSoft: laid(c.successSoft, surface),
     };
+    // Under the window's warmth, where it has one, as everything is.
+    if (!gains) return flat;
+    return Object.fromEntries(Object.entries(flat).map(([token, colour]) => [token, warmed(colour, gains)])) as Palette;
   });
+}
+
+/** The gains the whole window is drawn under for this palette's theme (`Effects.warmth`), or null where it is drawn as it is. */
+export function warmthOf(c: Palette): [number, number, number] | null {
+  const kelvin = effectsOf(c)?.warmth;
+  return kelvin == null ? null : warmthGains(kelvin);
 }
 
 const FUNCTION = /^(linear|radial)-gradient\((.*)\)$/s;

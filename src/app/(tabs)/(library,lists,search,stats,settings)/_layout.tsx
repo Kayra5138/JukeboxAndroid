@@ -78,6 +78,8 @@ export default function TabPages({ segment }: { segment: string }) {
       <Stack.Screen name={ROOTS[segment] ?? 'index'} options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
       {/* The pages the Settings tab is a menu of, in its order. */}
       <Stack.Screen name="settings-language" options={{ title: t.settings.language.title, ...placed }} />
+      <Stack.Screen name="settings-sync" options={{ title: t.sync.title, ...placed }} />
+      <Stack.Screen name="settings-sync-songs" options={{ title: t.sync.onComputer, ...placed }} />
       <Stack.Screen name="settings-look" options={{ title: t.settings.theme.title, ...placed }} />
       <Stack.Screen name="settings-layout" options={{ title: t.settings.sections.layout, ...placed }} />
       <Stack.Screen name="settings-rows" options={{ title: t.settings.sections.rows, ...placed }} />

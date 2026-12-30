@@ -98,9 +98,10 @@ export default function MainTabs() {
       <Tabs.Screen name="(settings)" options={{
         title: t.nav.settings, headerShown: false,
         tabBarAccessibilityLabel: update ? t.support.update.tab(t.nav.settings) : undefined,
-        tabBarIcon: ({ focused }) => (
+        // In the colour the bar hands it, as every tab's: chosen, that is the ink of the chosen one's fill.
+        tabBarIcon: ({ color }) => (
           <View>
-            <SettingsIcon size={22} color={focused ? c.text : c.textMuted} />
+            <SettingsIcon size={22} color={typeof color === 'string' ? color : c.text} />
             {update ? <View style={styles.dot} /> : null}
           </View>
         ),

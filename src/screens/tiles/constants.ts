@@ -2,6 +2,9 @@ import { Easing } from 'react-native-reanimated';
 
 import { LANES } from '../../lib/tiles/game';
 
+/** What is left of the combo's bar with a fire behind it. */
+const TRACK = 'rgba(8,6,12,0.72)';
+
 /*
   The board is drawn by a fixed set of views that notes are lent as they come
   into sight and give back when they are done with. A chart of five thousand
@@ -27,6 +30,7 @@ import { LANES } from '../../lib/tiles/game';
 export const PER_LANE = 4;
 export const POOL = LANES * PER_LANE;
 export const POOL_SLOTS = Array.from({ length: POOL }, (_, index) => index);
+export const LANE_SLOTS = Array.from({ length: LANES }, (_, index) => index);
 
 /*
   Each tile is told eight numbers a frame, laid end to end in one array. Not
@@ -73,8 +77,8 @@ export const KEPT_MS = 520;
  *
  * Far enough that it is a stretch of real playing rather than a few lucky
  * taps, and near enough to be worth reaching for once a life has gone. A life
- * is only ever given back when one is missing -- it buys nothing at full
- * strength, so there is no hoarding and the count simply starts again.
+ * is only ever given back when one is missing, and the count begins when one
+ * goes: at full strength nothing is counted, so there is no hoarding.
  */
 export const CLEAN_FOR_A_LIFE = 50;
 
@@ -176,6 +180,99 @@ export const RESYNC_MS = 400;
  */
 export const CATCH_MS = 500;
 export const MAX_DRIFT = 0.05;
+
+/** A life, and one being won: the heart's own colour, whatever the record's. */
+export const HEART = '#ff4d6d';
+/** How large a life is drawn along the top, and the room between two: small, so that how far through the record is has the width (29 Dec, Kayra). */
+export const LIFE = 17;
+export const LIFE_GAP = 3;
+
+/** The heart that fills towards a life, under the lives. */
+export const METER = 34;
+export const METER_LEFT = 18;
+export const METER_DOWN = 64;
+
+/** The combo's bar, how tall its line is and the room before what is at its end; and how far under the top it hangs, with room over it for the tallest fire to stay clear of the points. */
+export const COMBO_WIDE = 200;
+export const COMBO_TALL = 20;
+export const COMBO_GAP = 8;
+export const COMBO_DOWN = 118;
+
+/** What a key struck throws off in its lane at a step of the combo; nothing of what is nought. */
+export type StrikeLook = {
+  /** The light up the lane, as red, green and blue, and how bright. */
+  light: string;
+  bright: number;
+  inks: readonly [string, string];
+  /** How many of [STRIKE_SPARKS] fly, how many rings are thrown, and how tall the fire leaps. */
+  sparks: number;
+  rings: number;
+  fire: number;
+};
+
+/**
+ * How the combo is drawn before fifty, and from each of `COMBO_STEPS`: from
+ * plain white through a light fire, a full one, crimson, blue, and black and
+ * red, to pink and purple (29 Dec, Kayra), each more than the last. The
+ * fire itself is `FireView.kt`, told the step. The bar's colours end as they
+ * begin, since they run round it.
+ */
+export const COMBO_LOOKS: readonly {
+  ink: string;
+  size: number;
+  bar: readonly [string, string, ...string[]];
+  /** What is not yet filled: dark where the fire is behind it. */
+  track: string;
+  glow: string;
+  /** The light round the figure. */
+  halo: string;
+  sparks: readonly string[];
+  /** How many of [SPARKS] fly. */
+  sparking: number;
+  /** The colour that passes over the whole board as the step is reached, at the last two. */
+  wash?: string;
+  strike: StrikeLook;
+}[] = [
+  { ink: '#f4f6fb', size: 30, bar: ['#f4f6fb', '#f4f6fb'], track: 'rgba(255,255,255,0.18)', glow: 'rgba(0,0,0,0)', halo: 'rgba(0,0,0,0.9)', sparks: ['#f4f6fb'], sparking: 0, strike: { light: '255,255,255', bright: 0, inks: ['#ffffff', '#ffffff'], sparks: 0, rings: 0, fire: 0 } },
+  { ink: '#ffd98a', size: 34, bar: ['#ffb703', '#ff8c1a', '#ffb703'], track: 'rgba(255,255,255,0.18)', glow: 'rgba(255,160,30,0.14)', halo: 'rgba(255,160,30,0.9)', sparks: ['#ffd166'], sparking: 4, strike: { light: '255,160,30', bright: 0, inks: ['#ffd166', '#ffb347'], sparks: 3, rings: 0, fire: 0 } },
+  { ink: '#ffb35c', size: 38, bar: ['#ff5a00', '#ffc93d', '#ff5a00'], track: TRACK, glow: 'rgba(255,110,10,0.2)', halo: 'rgba(255,110,10,0.95)', sparks: ['#ffd640', '#ff860a'], sparking: 8, strike: { light: '255,134,10', bright: 0.5, inks: ['#ffd640', '#ff860a'], sparks: 5, rings: 0, fire: 0 } },
+  { ink: '#ff6b57', size: 42, bar: ['#a80010', '#ff2a1a', '#a80010'], track: TRACK, glow: 'rgba(255,20,10,0.24)', halo: 'rgba(255,20,10,0.95)', sparks: ['#ff3b2a', '#ff7a4a', '#c4000f'], sparking: 12, strike: { light: '255,30,20', bright: 0.7, inks: ['#ff3b2a', '#ff8a5a'], sparks: 7, rings: 1, fire: 0 } },
+  { ink: '#8fdcff', size: 46, bar: ['#0a34d6', '#38c6ff', '#ffffff', '#38c6ff', '#0a34d6'], track: TRACK, glow: 'rgba(40,140,255,0.26)', halo: 'rgba(40,140,255,0.95)', sparks: ['#38c6ff', '#ffffff', '#5a8bff'], sparking: 15, strike: { light: '40,150,255', bright: 0.8, inks: ['#38c6ff', '#ffffff'], sparks: 8, rings: 1, fire: 0.7 } },
+  { ink: '#ff4a55', size: 50, bar: ['#0a0203', '#e00a1e', '#1a0306', '#ff2036', '#0a0203'], track: TRACK, glow: 'rgba(230,0,24,0.28)', halo: 'rgba(230,0,24,0.95)', sparks: ['#ff2036', '#8c0010', '#ff6a70'], sparking: 18, wash: 'rgb(225,0,24)', strike: { light: '225,0,24', bright: 0.8, inks: ['#ff2036', '#8c0010'], sparks: 9, rings: 2, fire: 1 } },
+  { ink: '#ff9df0', size: 54, bar: ['#ff3fd0', '#8b3dff', '#ffffff', '#ff8ae8', '#8b3dff', '#ff3fd0'], track: TRACK, glow: 'rgba(200,60,255,0.32)', halo: 'rgba(200,60,255,0.95)', sparks: ['#ff7ae0', '#a78bfa', '#ffffff', '#ff3fd0'], sparking: 20, wash: 'rgb(205,70,255)', strike: { light: '205,70,255', bright: 1, inks: ['#ff7ae0', '#c4b5fd'], sparks: 9, rings: 2, fire: 1.35 } },
+];
+
+/** The sparks off the bar: where along it each begins, how far it flies, and when in the beat, spread by the golden ratio so that no two go together. */
+export const SPARKS = Array.from({ length: 20 }, (_, index) => ({
+  x: (index * 0.618) % 1,
+  after: (index * 0.382) % 1,
+  rise: 22 + ((index * 7) % 5) * 7,
+  drift: (((index * 3) % 7) - 3) * 5,
+  size: 3 + (index % 3),
+}));
+
+/** The fire along the bar, as `FireField.kt` works it out: its picture, how far down it the bar's own top is, and the fire's foot, with room under for what goes round the count. */
+export const FIRE_WIDE = 280;
+export const FIRE_TALL = 220;
+export const FIRE_OVER = 125;
+export const FIRE_FOOT = 138;
+/** The picture of the one that leaps from under a finger. */
+export const TONGUE_WIDE = 90;
+export const TONGUE_TALL = 150;
+export const TONGUE_FOOT = 140;
+
+/** From which of `COMBO_STEPS` a key struck throws anything off (fifty). */
+export const STRIKE_FROM = 1;
+/** How long one lasts, and how tall the light over the finger is. */
+export const STRIKE_MS = 480;
+export const STRIKE_TALL = 200;
+/** The sparks of one key struck: which way each flies, how far and how large. */
+export const STRIKE_SPARKS = Array.from({ length: 9 }, (_, index) => {
+  // Every other way first, so that three of them are spread as nine are.
+  const angle = -Math.PI * (0.06 + (0.88 * ((index * 4) % 9)) / 8);
+  const far = 60 + ((index * 5) % 4) * 16;
+  return { x: Math.cos(angle) * far, y: Math.sin(angle) * far, size: 5 + (index % 3) * 2 };
+});
 
 export const BACK = '#0b0d12';
 export const DIM = 'rgba(255,255,255,0.08)';

@@ -1,6 +1,5 @@
 package expo.modules.jukeboxaudio.transitions
 
-import androidx.media3.common.audio.DefaultGainProvider
 import androidx.media3.common.audio.GainProcessor
 
 /**
@@ -27,26 +26,14 @@ class FadeGainProvider(
 ) : GainProcessor.GainProvider {
   enum class Shape { UNITY, IN, OUT }
 
-  /**
-   * [leadInMs] is a very short ramp before an outgoing fade.
-   *
-   * It exists for the crossfade's one rough edge. The outgoing track is handed
-   * to a second player which seeks to where the first one had got to, and a
-   * seek is only as exact as the format allows; starting that player at full
-   * volume would put any discrepancy on show as a click. A few milliseconds of
-   * ramp covers it, and is far too short to hear as a fade.
-   */
   private data class Plan(
     val generation: Long,
     val shape: Shape,
     val durationMs: Long,
-    val leadInMs: Long,
-    val equalPower: Boolean,
-    /** How long an outgoing fade stays at full level before it starts down. */
-    val holdMs: Long = 0
+    val equalPower: Boolean
   )
 
-  @Volatile private var plan = Plan(0, Shape.UNITY, 0, 0, true)
+  @Volatile private var plan = Plan(0, Shape.UNITY, 0, true)
 
   /*
     Touched only from the audio thread, which is the only thread that calls
@@ -56,38 +43,33 @@ class FadeGainProvider(
   private var appliedGeneration = -1L
   private var anchor = 0L
 
+  /** The furthest position asked about, which only a flush takes the next one back from. */
+  private var last = 0L
+
+  /** The seeks there had been when the plan was taken up, or last started over. */
+  private var seeksThen = 0L
+
   private var nextGeneration = 1L
+
+  /** How many seeks there have been, by [PlayingStream.resets]: set where the chain is put together. */
+  internal var seeks: () -> Long = { 0L }
 
   /** Ramp up from silence over [durationMs], then stay there. */
   @Synchronized
   fun fadeIn(durationMs: Long, equalPower: Boolean) {
-    plan = Plan(nextGeneration++, Shape.IN, durationMs.coerceAtLeast(1), 0, equalPower)
+    plan = Plan(nextGeneration++, Shape.IN, durationMs.coerceAtLeast(1), equalPower)
   }
 
-  /**
-   * Ramp down to silence over [durationMs], and stay silent afterwards.
-   *
-   * [holdMs] puts the ramp off by that much of the stream, at full level
-   * meanwhile. It is how a fade is booked for a place in the track rather than
-   * for a moment on the clock: the gain is applied to samples a good part of a
-   * second before they are heard, so a fade asked for "now" is heard late by
-   * however much the sink was holding, and nobody upstream knows how much
-   * that was. A player started a known distance before the place has no such
-   * trouble. It counts that distance in its own samples and starts down on
-   * the sample it was told to.
-   */
+  /** Ramp down to silence over [durationMs], and stay silent afterwards. */
   @Synchronized
-  fun fadeOut(durationMs: Long, equalPower: Boolean, leadInMs: Long = 0, holdMs: Long = 0) {
-    plan = Plan(
-      nextGeneration++, Shape.OUT, durationMs.coerceAtLeast(1), leadInMs, equalPower,
-      holdMs.coerceAtLeast(0)
-    )
+  fun fadeOut(durationMs: Long, equalPower: Boolean) {
+    plan = Plan(nextGeneration++, Shape.OUT, durationMs.coerceAtLeast(1), equalPower)
   }
 
   /** Stop interfering. */
   @Synchronized
   fun clear() {
-    plan = Plan(nextGeneration++, Shape.UNITY, 0, 0, true)
+    plan = Plan(nextGeneration++, Shape.UNITY, 0, true)
   }
 
   /**
@@ -98,18 +80,18 @@ class FadeGainProvider(
    * against a clock it does not control. Anchoring on arrival means "from
    * here", which is what every caller actually wants.
    *
-   * A position that goes backwards re-anchors too, and that is not a nicety.
-   * Within an unbroken stream these positions only ever climb, so a fall can
-   * only mean the sink has rebased the clock underneath us — which it does on
-   * every flush, and a flush is not only a seek or a new item. Changing the
-   * speed or the pitch reconfigures the processing chain, and the sink flushes
-   * that chain with a stream position of zero. Left anchored where it was, a
-   * fade-in armed part-way through a track (a fade on resume, a fade after a
-   * seek) would then be asked for its gain at a position long before its own
-   * origin and answer zero — silence, for as long as it takes the track to
-   * play back up to where the anchor used to be. Re-anchoring restarts the
-   * fade from the new origin instead, which is the same thing the caller asked
-   * for, only counted from a position that still exists.
+   * A position that goes backwards means the sink has flushed the chain and
+   * counts from nought again: within an unbroken stream these positions only
+   * climb. What that means for a fade depends on why it was flushed. At a
+   * seek the music starts over somewhere else, and a fade still under way
+   * starts over with it. At a gapless join, or a change of speed, the music
+   * runs straight on and so does the fade, from as far as it had got.
+   *
+   * A fade that has run its course stays run, whichever it was. Nothing
+   * clears a plan once it is finished, and starting it over at every flush
+   * made the last fade in again at every join from then on: the new song,
+   * just carried over from the crossfade, dropped to silence and came up a
+   * second time (22 Dec, Kayra).
    */
   override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
     val planned = plannedGain(samplePosition, sampleRate)
@@ -119,37 +101,36 @@ class FadeGainProvider(
 
   private fun plannedGain(samplePosition: Long, sampleRate: Int): Float {
     val current = plan
-    if (current.generation != appliedGeneration || samplePosition < anchor) {
+    val index = indexIn(current, samplePosition, sampleRate)
+    val length = samples(current.durationMs, sampleRate)
+    return when (current.shape) {
+      Shape.UNITY -> 1f
+      Shape.IN -> if (index >= length) 1f else FadeCurve.gain(true, current.equalPower, index, length)
+      Shape.OUT -> if (index >= length) 0f else FadeCurve.gain(false, current.equalPower, index, length)
+    }
+  }
+
+  /**
+   * How many samples into [current] a position is; see
+   * [getGainFactorAtSamplePosition] for where it counts from. Asked by both
+   * methods the processor calls: it asks first how long nothing needs doing,
+   * and an answer reckoned from the plan before this one had a new fade in
+   * taken for finished, never made, and left to be made at the next join.
+   */
+  private fun indexIn(current: Plan, samplePosition: Long, sampleRate: Int): Long {
+    if (current.generation != appliedGeneration) {
       appliedGeneration = current.generation
       anchor = samplePosition
+      seeksThen = seeks()
+    } else if (samplePosition < last) {
+      val done = last - anchor
+      val sought = seeks() != seeksThen
+      seeksThen = seeks()
+      val startsOver = sought && done < samples(current.durationMs, sampleRate)
+      anchor = if (startsOver) samplePosition else samplePosition - done
     }
-    if (current.shape == Shape.UNITY) return 1f
-
-    // Never negative: anything earlier than the anchor has just moved it.
-    val index = samplePosition - anchor
-
-    if (current.shape == Shape.IN) {
-      val length = samples(current.durationMs, sampleRate)
-      if (index >= length) return 1f
-      return fade(true, current.equalPower).getGainFactorAt(index, length)
-    }
-
-    // Not yet. Counted in samples only when there is something to count, for
-    // the same reason as the lead-in below.
-    val hold = if (current.holdMs > 0) samples(current.holdMs, sampleRate) else 0
-    if (index < hold) return 1f
-    val started = index - hold
-
-    // Asked for explicitly or not at all: rounding a lead-in of none up to a
-    // single sample, as the duration below has to be, would open every
-    // unadorned fade-out with one sample of silence.
-    val lead = if (current.leadInMs > 0) samples(current.leadInMs, sampleRate) else 0
-    if (started < lead) return fade(true, current.equalPower).getGainFactorAt(started, lead)
-
-    val length = samples(current.durationMs, sampleRate)
-    val offset = started - lead
-    if (offset >= length) return 0f
-    return fade(false, current.equalPower).getGainFactorAt(offset, length)
+    last = samplePosition
+    return samplePosition - anchor
   }
 
   /**
@@ -182,7 +163,7 @@ class FadeGainProvider(
     val current = plan
     val settled = windDown?.begun() != true && when (current.shape) {
       Shape.UNITY -> true
-      Shape.IN -> samplePosition - anchor >= samples(current.durationMs, sampleRate)
+      Shape.IN -> indexIn(current, samplePosition, sampleRate) >= samples(current.durationMs, sampleRate)
       Shape.OUT -> false
     }
     return if (settled) samplePosition + sampleRate / 50 else samplePosition + 1
@@ -190,12 +171,4 @@ class FadeGainProvider(
 
   private fun samples(milliseconds: Long, sampleRate: Int): Long =
     (milliseconds * sampleRate / 1000).coerceAtLeast(1)
-
-  private fun fade(rising: Boolean, equalPower: Boolean): DefaultGainProvider.FadeProvider =
-    when {
-      rising && equalPower -> DefaultGainProvider.FADE_IN_EQUAL_POWER
-      rising -> DefaultGainProvider.FADE_IN_LINEAR
-      equalPower -> DefaultGainProvider.FADE_OUT_EQUAL_POWER
-      else -> DefaultGainProvider.FADE_OUT_LINEAR
-    }
 }

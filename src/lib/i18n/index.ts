@@ -8,7 +8,7 @@ import {
   type Language,
   type Strings,
 } from './languages.ts';
-import { readSetting, SETTINGS, writeSetting } from '../db/index';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index';
 
 export {
   DEFAULT_LANGUAGE,
@@ -45,6 +45,9 @@ export function loadLanguage(): void {
   }
   tellNativeLanguage(currentLanguage.get());
 }
+
+// Chosen on the computer (a sync): spoken at once, here and by the native side.
+whenChangedElsewhere([SETTINGS.language], loadLanguage);
 
 /** Changes the language, for good, and redraws everything that is showing words. */
 export function chooseLanguage(language: Language): void {

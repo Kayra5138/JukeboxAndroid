@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -11,12 +12,25 @@ import type { Theme } from '../tokens.ts';
  * The mock-up's muted blue-grey is kept, as the quietest level meant to be
  * read; the level above it is a new shade between that and the secondary.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). A night sky: navy going darker down the page under a blue light from above, a card lifted with a blue edge. Stars were tried, and stacked as the tests stack every light under writing, they were too bright to read over. */
+const DEPTH: Depth = {
+  glows: [
+    'radial-gradient(circle at 50% 0%, #2a4a8a26 0%, #2a4a8a00 55%)',
+  ],
+  foot: '#080d18',
+  lift: 'raised',
+  shade: '#00000066',
+  light: '12',
+  edge: '#6fb3ff1a',
+  mark: ['#6fb3ff33', '#6fb3ff00'],
+};
+
 export const midnight: Theme = {
   id: 'midnight',
   nameKey: 'midnight',
   group: 'flatDark',
   base: 'dark',
-  colours: {
+  colours: withDepth({
     bg: '#0e1524',
     bar: '#121b2e',
     surface: '#172238',
@@ -54,5 +68,5 @@ export const midnight: Theme = {
     onSelected: '#e6ecf7',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

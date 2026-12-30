@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -12,12 +13,22 @@ import type { Theme } from '../tokens.ts';
  * The accent and the quietest text are each a step darker than the mock-up,
  * which is what it takes for them to read on the page and on a chip.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). Cold and sharp: frost light in a corner, a card lifted on a cold blue shade. */
+const DEPTH: Depth = {
+  glows: ['radial-gradient(circle at 10% 0%, #ffffffb3 0%, #ffffff00 45%)'],
+  foot: '#e5eaf1',
+  lift: 'raised',
+  shade: '#41639233',
+  edge: '#41639226',
+  mark: ['#41639226', '#41639200'],
+};
+
 export const ice: Theme = {
   id: 'ice',
   nameKey: 'ice',
   group: 'flatLight',
   base: 'light',
-  colours: {
+  colours: withDepth({
     bg: '#eceff4',
     bar: '#f5f7fa',
     surface: '#ffffff',
@@ -55,5 +66,5 @@ export const ice: Theme = {
     onSelected: '#2e3440',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

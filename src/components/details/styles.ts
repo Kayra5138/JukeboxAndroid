@@ -26,4 +26,6 @@ export const useShared = makeStyles((c) => StyleSheet.create({
   noteBad: { color: c.warning, fontSize: TYPE.small, lineHeight: LEADING.small },
   complaint: { color: c.warning, fontSize: TYPE.small },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // One of two buttons side by side, each as wide as the other (`LookUpBar`).
+  half: { flex: 1 },
 }));

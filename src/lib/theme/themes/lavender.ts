@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -11,12 +12,22 @@ import type { Theme } from '../tokens.ts';
  * Bad news is a plain red and not a rose. A rose beside this accent is a
  * warmer purple, and a warning ought not to look like a link.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). Dreamy: lavender going to white down the page, cards with a lilac edge. */
+const DEPTH: Depth = {
+  glows: ['radial-gradient(circle at 50% 0%, #d8ccf566 0%, #d8ccf500 60%)'],
+  foot: '#fbfaff',
+  lift: 'raised',
+  shade: '#6b4fb31f',
+  edge: '#6b4fb333',
+  mark: ['#6b4fb326', '#6b4fb300'],
+};
+
 export const lavender: Theme = {
   id: 'lavender',
   nameKey: 'lavender',
   group: 'flatLight',
   base: 'light',
-  colours: {
+  colours: withDepth({
     bg: '#f4f1fa',
     bar: '#faf8fd',
     surface: '#ffffff',
@@ -54,5 +65,5 @@ export const lavender: Theme = {
     onSelected: '#3a3350',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

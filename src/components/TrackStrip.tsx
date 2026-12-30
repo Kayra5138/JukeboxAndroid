@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { Faded } from './Faded';
+import { SPACE } from '../lib/theme/measures';
 import type { Track } from '../lib/types';
 import { haptic } from '../lib/ui/haptics';
 import { unlessStill } from '../lib/ui/motion';
@@ -324,7 +325,13 @@ export function TrackStrip({
         the app.
       */
       collapsable={false}
-      style={[{ width }, bleed > 0 && (reversed ? { paddingRight: bleed } : { paddingLeft: bleed })]}
+      /*
+        And a little room at its far end, so that nothing of it reaches its
+        edge: the card before sits just outside the frame, and the end of a
+        long name on it, rounded to the pixel, was a sliver of white at the
+        foot bar's very edge (11 Dec, Kayra).
+      */
+      style={[{ width }, reversed ? { paddingLeft: SPACE.xs } : { paddingRight: SPACE.xs }, bleed > 0 && (reversed ? { paddingRight: bleed } : { paddingLeft: bleed })]}
       importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}>
       {index >= 0 && queue[index] ? renderTrack(queue[index]) : null}
     </View>

@@ -92,8 +92,8 @@ export function materialColours(
     warning: plain.warning,
     scrim: plain.scrim,
     pressed: plain.pressed,
-    // No edge round a card, as in the theme this is a wallpaper's version of.
-    outline: plain.outline,
+    // No edge round a card: the plain theme's is drawn with its depth (`withDepth`), which this is without.
+    outline: '#00000000',
   };
 
   /*

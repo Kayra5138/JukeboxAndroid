@@ -4,6 +4,8 @@ import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import expo.modules.jukeboxaudio.loudness.Joins
+import expo.modules.jukeboxaudio.loudness.PlayingStream
 import java.nio.ByteBuffer
 import kotlin.math.abs
 import kotlin.math.pow
@@ -168,7 +170,7 @@ internal class Chain(curve: Parametric.Curve, rate: Int, private val channels: I
  * switched on or off -- off is only a curve with no filters in it.
  */
 @UnstableApi
-class EqualizerProcessor : BaseAudioProcessor() {
+class EqualizerProcessor(stream: PlayingStream) : BaseAudioProcessor() {
   /**
    * Always in the pipeline, switched on or not.
    *
@@ -195,6 +197,13 @@ class EqualizerProcessor : BaseAudioProcessor() {
     return inputAudioFormat
   }
 
+  private val joins = Joins(stream)
+
+  /** The format the filters in [chain] were made for. */
+  private var builtFor: AudioProcessor.AudioFormat? = null
+
+  override fun onQueueEndOfStream() = joins.ended()
+
   /** The curve the filters in [chain] were made from, or are being walked to. */
   private var applied: Parametric.Curve? = null
   private var chain: Chain? = null
@@ -216,6 +225,9 @@ class EqualizerProcessor : BaseAudioProcessor() {
    * the other side of a flush to click against.
    */
   override fun onFlush() {
+    // Not at a gapless join, though, where the next song follows the last sample of the one before.
+    if (joins.carriesOn() && inputAudioFormat == builtFor) return
+    builtFor = inputAudioFormat
     applied = null
     chain = null
     incoming = null

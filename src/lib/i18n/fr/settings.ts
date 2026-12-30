@@ -38,10 +38,12 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Fait par d’autres et présent dans l’app, avec sa source. Une ligne ouvre sa page.',
-    uses: { aero: 'Fond d’Aero', sundown: 'Fond de Sundown', dorfic: 'Fond de DORFic', frost: 'Fond de Verre dépoli', night: 'Fond de Verre de nuit', recapType: 'Police du bilan' },
+    uses: { aero: 'Fond d’Aero', sundown: 'Fond de Sundown', dorfic: 'Fond de DORFic', frost: 'Fond de Dépoli', night: 'Fond de Nuit', rain: 'Fond de Verre de pluie', abyss: 'Fond d’Abysse', grove: 'Fond de Forêt', amber: 'Fond d’Ambre', obsidian: 'Fond d’Obsidienne', sakura: 'Fond de Sakura', seaglass: 'Fond d’Aqua', citrus: 'Fond de Agrumes', recapType: 'Police du bilan' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
     licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'Avec autorisation' },
     edited: 'retouché ici',
+    /** Where a photograph a friend gave the app is from, its maker not named. */
+    friend: 'La photo d’un ami',
   },
   categories: {
     waiting: (count) => `${format.number(count)} à trancher`,
@@ -228,12 +230,10 @@ export const settings: Strings['settings'] = {
       aurora: 'Des nuages aux couleurs de la pochette derrière tout le lecteur, chacun grandissant avec une partie du son.',
     },
   },
+  liveTabs: { title: 'Afficher les onglets en glissant', note: 'Ouvre l’onglet ou le choix atteint par le doigt, après une courte pause ou tout de suite. Sollicite beaucoup plus le téléphone.', ways: { off: 'Désactivé', pause: 'Après une pause', live: 'Tout de suite' } },
   still: {
     title: 'Figer la décoration',
-    note:
-      'Pour les téléphones qui saccadent. Les pages et les fenêtres s’ouvrent sans animation, les pochettes n’apparaissent plus en fondu, le disque et les visualisations restent immobiles, et le verre est dessiné sans flou.',
-    /** Under the switch: what it does to a theme of glass (`Frost`). */
-    glassNote: 'Dans un thème de verre, les barres et les plaques n’ont pas de flou : leur verre est posé plus épais pour que leur texte reste lisible.',
+    note: 'Moins d’animations, ni flou ni effets de verre, pour les téléphones qui saccadent.',
   },
   scriptNames: { title: 'Noms dans d’autres écritures', latin: 'Lettres latines', original: 'Original', note: 'Quand une recherche a trouvé le nom d’un titre en lettres latines et dans sa propre écriture (japonais, chinois, coréen), lequel la bibliothèque affiche. Les titres cherchés avant se complètent à la prochaine recherche.' },
   haptics: {

@@ -21,7 +21,7 @@ Already GPL-3.0, so there is nothing to reconcile.
 | Project | Version | Licence |
 | --- | --- | --- |
 | youtubedl-android (deniscerri fork), library artifact | 0.19.0 | [GPL-3.0](https://github.com/deniscerri/youtubedl-android/blob/master/LICENSE) |
-| yt-dlp, official executable | 2026.10.26 | [Unlicense, with bundled components](https://github.com/yt-dlp/yt-dlp#license) |
+| yt-dlp, official executable | 2026.12.12 | [Unlicense, with bundled components](https://github.com/yt-dlp/yt-dlp#license) |
 | [FFmpeg](https://ffmpeg.org/), built here with only what the downloads use | 9.0.2, commit `946fcce0` | [LGPL-2.1-or-later as configured](https://ffmpeg.org/legal.html) |
 | [LAME](https://lame.sourceforge.io/), the MP3 encoder FFmpeg is built with | 3.100 | [LGPL-2.0-or-later](https://sourceforge.net/p/lame/svn/HEAD/tree/trunk/lame/COPYING) |
 | CPython and its standard library, prebuilt in the `library` artifact | as packaged in 0.19.0 | [PSF-2.0](https://docs.python.org/3/license.html) |
@@ -34,7 +34,7 @@ Source and build instructions:
 - https://github.com/FFmpeg/FFmpeg/tree/946fcce07b6dcd0331c8cc609192aeff5e1924f8
 - https://sourceforge.net/projects/lame/files/lame/3.100/
 - https://github.com/deniscerri/youtubedl-android/blob/master/BUILD_PYTHON.md
-- https://github.com/yt-dlp/yt-dlp/tree/2026.10.26
+- https://github.com/yt-dlp/yt-dlp/tree/2026.12.12
 
 Notes:
 
@@ -81,6 +81,8 @@ Notes:
 | [Expo](https://github.com/expo/expo) | SDK 57 | MIT |
 | [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) | 1.8.1 | Apache-2.0 |
 | [minimp3](https://github.com/lieff/minimp3), the MP3 decoder used by the game's chart maker | commit `ea99364f` | [CC0-1.0](https://github.com/lieff/minimp3/blob/master/LICENSE) |
+| [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded), the camera's reader of the pairing QR in Settings › Sync | 4.3.0 | [Apache-2.0](https://github.com/journeyapps/zxing-android-embedded/blob/master/COPYING) |
+| [ZXing](https://github.com/zxing/zxing) core, which it reads the code with | 3.4.1 | [Apache-2.0](https://github.com/zxing/zxing/blob/master/LICENSE) |
 
 Notes:
 
@@ -210,13 +212,24 @@ Notes:
 | ["DORFic 4K"](https://perfecthue.com/wallpapers/dorfic-4k) by Jason Benjamin, PerfectHue | Behind the DORFic theme, in `assets/backdrops/dorfic.jpg` | Used with the maker's permission, given to the author of Jukebox; not under a free licence (see "Nothing proprietary") |
 | ["Cobalt Tech Waves"](https://perfecthue.com/wallpapers/cobalt-tech-waves) by Jason Benjamin, PerfectHue | Behind the Frosted glass theme, in `assets/backdrops/frost.jpg` | Used with the maker's permission, given to the author of Jukebox; not under a free licence (see "Nothing proprietary") |
 | ["Deep Blue Mist"](https://perfecthue.com/wallpapers/deep-blue-mist) by Jason Benjamin, PerfectHue | Behind the Night glass theme, in `assets/backdrops/night.jpg` | Used with the maker's permission, given to the author of Jukebox; not under a free licence (see "Nothing proprietary") |
+| Shinjuku in the rain, a photograph by a friend of the author, who asked not to be named | Behind the Rainy glass theme, cut to the screen, darkened and the faces in it blurred, in `assets/backdrops/rain.jpg` and with drops drawn on it in `assets/drawn/rain_still.jpg` | Used with its maker's permission, given to the author; not for reuse |
+| ["Neon jellyfish under a black light"](https://wordpress.org/photos/photo/12161f866d/) by [mdburnette](https://wordpress.org/photos/author/mdburnette/), [WordPress Photo Directory](https://wordpress.org/photos/) | Behind the Deep sea theme, its colours turned to the theme's, in `assets/backdrops/abyss.jpg` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| ["Panoramic view of the rainforest in Sarapiquí"](https://wordpress.org/photos/photo/8266a5c34d/) by [Juan Pablo Vega Murillo](https://wordpress.org/photos/author/juanpa1703/), [WordPress Photo Directory](https://wordpress.org/photos/) | Behind the Forest night theme, turned from day to night, in `assets/backdrops/grove.jpg` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| ["Wave Ripples - Amber"](https://perfecthue.com/wallpapers/wave-ripples-amber) by Jason Benjamin, PerfectHue | Behind the Amber theme, in `assets/backdrops/amber.jpg` | Used with the maker's permission, given to the author of Jukebox; not under a free licence (see "Nothing proprietary") |
+| ["Obsidienne 20"](https://commons.wikimedia.org/wiki/File:Obsidienne_20.jpg) by Renhour48, [Wikimedia Commons](https://commons.wikimedia.org/) | Behind the Obsidian theme, its colours turned to the theme's, in `assets/backdrops/obsidian.jpg` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| ["Cherry blossoms in bloom"](https://wordpress.org/photos/photo/26241e5bcb/) by [annezazu](https://wordpress.org/photos/author/annezazu/), [WordPress Photo Directory](https://wordpress.org/photos/) | Behind the Sakura theme, its colours turned to the theme's, in `assets/backdrops/sakura.jpg` | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| ["Sea Waves - Alt"](https://perfecthue.com/wallpapers/sea-waves-alt) by Jason Benjamin, PerfectHue | Behind the Sea glass theme, cut to the phone and its colours turned to the theme's, in `assets/backdrops/seaglass.jpg` | Used with the maker's permission, given to the author of Jukebox; not under a free licence (see "Nothing proprietary") |
+| ["Data Waves"](https://perfecthue.com/wallpapers/data-waves) by Jason Benjamin, PerfectHue | Behind the Citrus theme, its colours turned to the theme's, in `assets/backdrops/citrus.jpg` | Used with the maker's permission, given to the author of Jukebox; not under a free licence (see "Nothing proprietary") |
 
 Notes:
 
-- The genre vocabulary and the Aero, Sundown, DORFic, Frosted glass and
-  Night glass pictures are the only ones of these that ship inside the APK.
-  The vocabulary and Sundown's photograph are CC0; Aero's, DORFic's, Frosted
-  glass's and Night glass's pictures are used by permission. The photographs are
+- The genre vocabulary and the Aero, Sundown, DORFic, Frosted glass, Night
+  glass, Rainy glass, Deep sea, Forest night, Amber, Obsidian, Sakura, Sea
+  glass and Citrus pictures are the only ones of these that ship inside the
+  APK. The vocabulary and Sundown's, Rainy glass's, Deep sea's, Forest
+  night's, Obsidian's and Sakura's photographs are CC0; Aero's, DORFic's,
+  Frosted glass's, Night glass's, Amber's, Sea glass's and Citrus's pictures
+  are used by permission. The photographs are
   credited in the app as well, under Settings › Credits
   (`src/lib/about/credits.ts`).
 - Everything else is requested over the network and cached on the device.

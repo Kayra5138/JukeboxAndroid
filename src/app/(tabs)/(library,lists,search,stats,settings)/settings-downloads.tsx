@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { DownloadsSettings } from '../../../components/downloads/SettingsRows';
+import { ForeignLinksRow } from '../../../components/share/ForeignLinks';
 import { LinkRow, SettingsPage, useRows } from '../../../components/settings/rows';
 import { useT } from '../../../lib/i18n/index';
 
@@ -23,6 +24,10 @@ export default function DownloadsSettingsScreen() {
       </View>
       <View style={[styles.card, styles.sectionAfter]}>
         <LinkRow title={t.settings.downloads.listen.title} elsewhere={t.settings.sections.storage} href="/settings-storage" />
+      </View>
+      {/* Songs of YouTube Music's and Spotify's, tapped, opened here: see `share/ForeignLinks.tsx`. */}
+      <View style={[styles.card, styles.sectionAfter]}>
+        <ForeignLinksRow />
       </View>
     </SettingsPage>
   );

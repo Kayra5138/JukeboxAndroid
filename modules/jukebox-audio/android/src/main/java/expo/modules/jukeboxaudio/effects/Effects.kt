@@ -118,10 +118,17 @@ object Effects {
     runCatching { current = read(JSONObject(file.readText())) }
   }
 
-  /** What the audio thread treats with: nothing at all while the record is played plain (`PlainPlay`). */
-  fun settings(): Settings = if (expo.modules.jukeboxaudio.PlainPlay.on) PLAIN else current
+  /** What the audio thread treats with: nothing at all while the record is played plain (`PlainPlay`) or a tape is on (`Tapes.playing`). */
+  fun settings(): Settings =
+    if (expo.modules.jukeboxaudio.PlainPlay.on || expo.modules.jukeboxaudio.Tapes.playing) PLAIN else current
 
   private val PLAIN = Settings()
+
+  /** For the tests, which have no context to [apply] with. */
+  @androidx.annotation.VisibleForTesting
+  internal fun given(settings: Settings) {
+    current = settings
+  }
 
   @Synchronized
   fun apply(context: Context, settings: Settings) {

@@ -1,5 +1,6 @@
 import { db } from './index.ts';
 import { nextPosition } from './tagPositions.ts';
+import { ALL_TAGS, tagsByTrack } from './tagRows.ts';
 import { canonicalLabel } from '../metadata/text.ts';
 
 /**
@@ -48,16 +49,7 @@ export function tagsFor(trackId: string): Tag[] {
 
 /** Every track's tags at once, for building a library view without N queries. */
 export function allTags(): Map<string, Tag[]> {
-  const rows = db().getAllSync<Tag & { track_id: string }>(
-    'SELECT track_id, tag, position, source FROM track_tags ORDER BY track_id, position'
-  );
-  const byTrack = new Map<string, Tag[]>();
-  for (const row of rows) {
-    const list = byTrack.get(row.track_id) ?? [];
-    list.push({ tag: row.tag, position: row.position, source: row.source });
-    byTrack.set(row.track_id, list);
-  }
-  return byTrack;
+  return tagsByTrack(db().getFirstSync<{ packed: string }>(ALL_TAGS)?.packed ?? '[]');
 }
 
 /**

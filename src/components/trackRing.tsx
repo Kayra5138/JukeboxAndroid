@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import {
+import { ComputerIcon, DjIcon, TrimIcon,
   AsideIcon,
   BroughtBackIcon,
   DiscIcon,
@@ -61,6 +61,8 @@ const ICONS: Record<Exclude<Slice, 'favorite'>, (props: { size: number; color: s
   addToPlaylist: ListAddIcon,
   album: DiscIcon,
   tiles: SparkleIcon,
+  dj: DjIcon,
+  trim: TrimIcon,
   details: PencilIcon,
   share: ShareIcon,
   delete: ShareIcon,
@@ -70,6 +72,7 @@ const ICONS: Record<Exclude<Slice, 'favorite'>, (props: { size: number; color: s
   tapeDetails: InfoIcon,
   markTape: TickIcon,
   // Not in the ring, which has no room for them; the sheet has them.
+  computer: ComputerIcon,
   setAside: AsideIcon,
   bringBack: BroughtBackIcon,
   asideWith: AsideIcon,

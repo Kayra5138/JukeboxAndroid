@@ -79,10 +79,34 @@ class FadingPlayer(
       super.isCommandAvailable(command)
 
 
+  /*
+    On both devices (docs/sync-protocol.md §7.4): a start, a skip or a seek is
+    held where it lands and let go at a moment set with the computer, so that
+    both begin it together ([Together.holds]). Whatever is asked is done on the
+    player under this one, without a fade: the fade is the start's, when it is
+    let go.
+  */
+  private fun heldForBoth(): Boolean = Together.holds(wrappedPlayer)
+
+  // A skip or a seek while paused stays paused, and is only said: there is no start to hold.
+  private fun heldForBoth(action: () -> Unit): Boolean {
+    if (!wrappedPlayer.playWhenReady || !Together.holds(wrappedPlayer)) return false
+    crossfader.abort()
+    action()
+    return true
+  }
+
+  override fun setMediaItems(mediaItems: MutableList<androidx.media3.common.MediaItem>, startIndex: Int, startPositionMs: Long) {
+    // A new queue does not begin to sound before it is held; held, if it is to play at all, as it is asked to.
+    if (Together.linked) wrappedPlayer.playWhenReady = false
+    super.setMediaItems(mediaItems, startIndex, startPositionMs)
+  }
+
   override fun play() {
     woken()
     // A press of play, from wherever: during a call it is taken to mean it.
     quiet.pressed()
+    if (heldForBoth()) return
     if (crossfader.play()) return
     super.play()
   }
@@ -113,6 +137,7 @@ class FadingPlayer(
     if (playWhenReady) {
       woken()
       quiet.pressed()
+      if (heldForBoth()) return
       if (crossfader.play()) return
     } else if (crossfader.pause()) {
       return
@@ -122,11 +147,13 @@ class FadingPlayer(
 
   override fun seekToNext() {
     if (tapeJump(true)) return
+    if (heldForBoth { wrappedPlayer.seekToNext() }) return
     if (crossfader.skip(toNext = true)) return
     super.seekToNext()
   }
 
   override fun seekToNextMediaItem() {
+    if (heldForBoth { wrappedPlayer.seekToNextMediaItem() }) return
     if (crossfader.skip(toNext = true)) return
     super.seekToNextMediaItem()
   }
@@ -140,6 +167,7 @@ class FadingPlayer(
    */
   override fun seekToPrevious() {
     if (tapeJump(false)) return
+    if (heldForBoth { wrappedPlayer.seekToPrevious() }) return
     if (atStartOfTrack() && crossfader.skip(toNext = false)) return
     super.seekToPrevious()
     // Whichever of the two it did, it has landed somewhere new and wants the
@@ -148,16 +176,19 @@ class FadingPlayer(
   }
 
   override fun seekToPreviousMediaItem() {
+    if (heldForBoth { wrappedPlayer.seekToPreviousMediaItem() }) return
     if (crossfader.skip(toNext = false)) return
     super.seekToPreviousMediaItem()
   }
 
   override fun seekTo(positionMs: Long) {
+    if (heldForBoth { wrappedPlayer.seekTo(positionMs) }) return
     super.seekTo(positionMs)
     crossfader.afterSeek()
   }
 
   override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+    if (heldForBoth { wrappedPlayer.seekTo(mediaItemIndex, positionMs) }) return
     // Choosing a track out of the queue, which is a jump rather than a
     // transition: the crossfader is told so it can drop anything it had
     // planned, and the new track begins the ordinary way.

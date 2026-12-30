@@ -44,4 +44,40 @@ class CoverHuesTest {
   fun theWheelJoinsUp() {
     assertEquals(20.0, CoverHues.apart(350.0, 10.0), 1e-9)
   }
+
+  // ---- The colour a cover shows most of ([CoverHues.dominant]; 11 Dec, Kayra's "B").
+
+  private fun hueOf(rgb: Int) = CoverHues.chromaHue(rgb).second
+
+  @Test
+  fun aCoverAllButColourlessShowsNoColour() {
+    val pixels = many(0x000000, 500) + many(0xFFFFFF, 480) + many(0xD02020, 20)
+    assertEquals(null, CoverHues.dominant(pixels))
+  }
+
+  @Test
+  fun aFieldOfBlackAndWhiteDoesNotMakeTheColourOnItGrey() {
+    // Mostly black and white: today's swatches led with a grey here (Kayra, 11 Dec).
+    val pixels = many(0x000000, 500) + many(0xF0F0F0, 300) + many(0xD02020, 200)
+    val found = CoverHues.dominant(pixels)!!
+    val (chroma, hue) = CoverHues.chromaHue(found)
+    assertTrue("a red, was $hue", hue in 15.0..40.0)
+    assertTrue(chroma > 0.12)
+  }
+
+  @Test
+  fun theColourSeenMostWinsOverAStrongerOneSeenLess() {
+    // Counted by how much of the cover each is, not by how colourful: the wide muted blue, not the small bright red.
+    val pixels = many(0x3A5A8A, 600) + many(0xFF1010, 250)
+    val hue = hueOf(CoverHues.dominant(pixels)!!)
+    assertTrue("a blue, was $hue", hue in 230.0..275.0)
+  }
+
+  @Test
+  fun neighbouringShadesAreOneColour() {
+    // An orange in two shades outweighs a single green larger than either shade alone.
+    val pixels = many(0xE07020, 300) + many(0xE08A20, 300) + many(0x20A040, 400)
+    val hue = hueOf(CoverHues.dominant(pixels)!!)
+    assertTrue("an orange, was $hue", hue in 40.0..80.0)
+  }
 }

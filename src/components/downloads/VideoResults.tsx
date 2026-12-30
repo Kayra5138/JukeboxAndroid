@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Busy } from '../Busy';
@@ -6,6 +6,7 @@ import { TextButton } from '../Button';
 import { TickIcon } from '../Icons';
 import { MediaRow, RowControl } from '../MediaRow';
 import { Image } from '../Picture';
+import { VideoAbout } from './VideoAbout';
 import { useT } from '../../lib/i18n/index';
 import { makeStyles, useColours } from '../../lib/theme/index';
 import { ICON, LEADING, ROW_COVER, SPACE, TYPE } from '../../lib/theme/measures';
@@ -48,7 +49,9 @@ export function jobState(job: DownloadJob | undefined): Pick<VideoAction, 'state
  * anywhere on its row, opening it only showing what is in it, so there is
  * nothing a stray tap can set off; a video's row is not, since what it does
  * is start a download, and has its [actions] at its end instead. [shared]
- * where it is one of two across.
+ * where it is one of two across. A name too long for a line goes on to a
+ * second, and a hold on either opens a card of all that is known of it
+ * (`VideoAbout`; 21 Dec, Kayra).
  */
 export function VideoRow({
   video,
@@ -69,6 +72,10 @@ export function VideoRow({
   const styles = useStyles();
   const said = t.search;
   const playlist = video.kind === 'playlist';
+  // Drawn only once it has been asked for, and kept then so that it can go away as cards do.
+  const [about, setAbout] = useState<boolean | null>(null);
+  const card = about == null ? null : <VideoAbout video={video} visible={about} onClose={() => setAbout(false)} />;
+  const hold = { wraps: true, menu: false, onLongPress: () => setAbout(true), holdLabel: said.about.open };
   // No colour of the theme's on the picture itself; see `Artwork`.
   const lead = video.thumbnail ? (
     <Image source={{ uri: video.thumbnail }} style={styles.thumbnail} contentFit="cover" />
@@ -78,7 +85,9 @@ export function VideoRow({
   const subtitle = [video.channel, playlist ? said.playlist : durationLabel(video.duration)].filter(Boolean).join(' · ');
   if (playlist && onOpen) {
     return (
+      <>
       <MediaRow
+        {...hold}
         lead={lead}
         title={video.title}
         subtitle={subtitle}
@@ -90,10 +99,14 @@ export function VideoRow({
           <Chevron />
         }
       />
+      {card}
+      </>
     );
   }
   return (
+    <>
     <MediaRow
+      {...hold}
       lead={lead}
       title={video.title}
       subtitle={subtitle}
@@ -127,6 +140,8 @@ export function VideoRow({
         </View>
       }
     />
+    {card}
+    </>
   );
 }
 

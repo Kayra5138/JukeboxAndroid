@@ -1,3 +1,4 @@
+import { usePlayedFor } from '../lib/library/trims';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { TextButton } from './Button';
@@ -78,7 +79,7 @@ export function ListHeading({
 }) {
   const t = useT();
   const styles = useStyles();
-  const total = tracks.reduce((sum, track) => sum + (track.durationSec ?? 0), 0);
+  const total = usePlayedFor()(tracks);
 
   /*
     The head every page of a thing has (`MediaHead`). Standing alone, with

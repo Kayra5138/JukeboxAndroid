@@ -14,7 +14,6 @@ import {
   laneAt,
   LANES,
   runOf,
-  pointsOf,
   gridLength,
   rowAnchor,
   rowFor,
@@ -24,6 +23,11 @@ import {
   tileAt,
   toGrid,
   touching,
+  comboAfterSlip,
+  comboPart,
+  comboStep,
+  comboTimes,
+  pointsFor,
 } from '../game.ts';
 
 /*
@@ -582,19 +586,12 @@ describe('two at once', () => {
 });
 
 describe('the score', () => {
-  it('counts a kept hold on top of the key it belongs to', () => {
-    // Striking a held key is the point; keeping it down is the extra. A hold
-    // let go of early is therefore worth exactly what a tap is, and never less.
-    assert.equal(pointsOf({ hit: 4, bonus: 0, missed: 0, combo: 0, best: 4, total: 10 }), 4);
-    assert.equal(pointsOf({ hit: 4, bonus: 2, missed: 0, combo: 0, best: 4, total: 10 }), 6);
-  });
-
   it('is nothing out of nothing before anything is played', () => {
-    assert.equal(accuracyOf({ hit: 0, bonus: 0, missed: 0, combo: 0, best: 0, total: 0 }), 0);
+    assert.equal(accuracyOf({ hit: 0, bonus: 0, missed: 0, combo: 0, best: 0, points: 0, total: 0 }), 0);
   });
 
   it('counts only what was judged', () => {
-    assert.equal(accuracyOf({ hit: 3, bonus: 0, missed: 1, combo: 0, best: 3, total: 50 }), 0.75);
+    assert.equal(accuracyOf({ hit: 3, bonus: 0, missed: 1, combo: 0, best: 3, points: 0, total: 50 }), 0.75);
   });
 });
 
@@ -893,5 +890,26 @@ describe('a song played the way it was learned', () => {
     const pairs = tiles.filter((tile, index) => index > 0 && tiles[index - 1]!.atMs === tile.atMs).map((tile) => tile.atMs / 250);
     assert.ok(pairs.length > 5);
     for (const row of pairs) assert.equal(row % 7, 0, `a pair on row ${row}`);
+  });
+});
+
+describe('a combo dressed up as it goes', () => {
+  it('goes a step further at fifty, a hundred, two hundred and fifty and five hundred', () => {
+    assert.deepEqual([0, 49, 50, 99, 100, 199, 200, 299, 300, 499, 500, 749, 750, 2000].map(comboStep), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
+  });
+  it('fills from one step to the next, and stays full past the last', () => {
+    assert.deepEqual([0, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 625, 750, 900].map(comboPart), [0, 0.5, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0.5, 1, 1]);
+  });
+  it('goes back a step at a slip, to where the step before begins', () => {
+    assert.deepEqual([0, 30, 50, 99, 100, 199, 200, 299, 300, 499, 500, 749, 750, 2000].map(comboAfterSlip), [0, 0, 0, 0, 50, 50, 100, 100, 200, 200, 300, 300, 500, 500]);
+    let count = 600;
+    const steps = [];
+    while (count > 0) steps.push(comboStep((count = comboAfterSlip(count))));
+    assert.deepEqual(steps, [4, 3, 2, 1, 0]);
+  });
+  it('pays more times over at each step', () => {
+    assert.deepEqual([0, 49, 50, 100, 200, 300, 500, 750].map(comboTimes), [1, 1, 2, 3, 4, 5, 6, 7]);
+    assert.equal(pointsFor(1, 1), 10);
+    assert.equal(pointsFor(3, 120), 90);
   });
 });

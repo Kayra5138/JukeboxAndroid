@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -18,12 +19,22 @@ import type { Theme } from '../tokens.ts';
  * the accent as well, so that it reads as another colour and not as more of
  * this one.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). Warm and soft: peach-coloured shades and a warm light in the corner. */
+const DEPTH: Depth = {
+  glows: ['radial-gradient(circle at 85% 5%, #ffd2b866 0%, #ffd2b800 45%)'],
+  foot: '#ffeadc',
+  lift: 'raised',
+  shade: '#f0a07a4d',
+  edge: '#b0442614',
+  mark: ['#b0442626', '#b0442600'],
+};
+
 export const peach: Theme = {
   id: 'peach',
   nameKey: 'peach',
   group: 'flatLight',
   base: 'light',
-  colours: {
+  colours: withDepth({
     bg: '#fff4ec',
     bar: '#fffaf5',
     surface: '#ffffff',
@@ -61,5 +72,5 @@ export const peach: Theme = {
     onSelected: '#4a3229',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

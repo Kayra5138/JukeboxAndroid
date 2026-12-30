@@ -71,7 +71,8 @@ export function recordSkip(play: Play): void {
     track.artist,
     Math.round(startedAt),
     secondsPlayed,
-    track.durationSec
+    // What there was to hear of it: whether it was left early is judged by this.
+    play.playedSec ?? track.durationSec
   );
 }
 

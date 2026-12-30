@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { readSetting, SETTINGS, writeSetting } from '../db/index.ts';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index.ts';
 import { createStore } from './store.ts';
 
 /**
@@ -50,6 +50,12 @@ function lookStore<Look extends string>(key: string, looks: readonly Look[]) {
     }
     return store.get();
   };
+  // Chosen on the computer (a sync): read again.
+  whenChangedElsewhere([key], () => {
+    read = false;
+    store.set(looks[0]!);
+    get();
+  });
   return {
     get,
     use: (): Look => useSyncExternalStore(store.subscribe, get),

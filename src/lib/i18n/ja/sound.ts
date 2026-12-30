@@ -102,7 +102,6 @@ export const sound: Strings['sound'] = {
       note:
         '半分の音量の2曲を重ねても、合わせた大きさは半分にはなりません。このカーブは重なりの間も音量を一定に保ちます。直線のカーブでは途中で音量が落ち込みます。',
     },
-    fewer: '設定を減らす',
     more: 'その他のトランジション',
     reset: 'デフォルトに戻す',
     seconds: (written) => `${written}秒`,

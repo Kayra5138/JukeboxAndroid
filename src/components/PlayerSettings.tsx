@@ -346,6 +346,8 @@ export function SoundSettings({ paced = false }: { paced?: boolean } = {}) {
         once, which is why `Off` is a chip of its own rather than the first of
         each list -- it is the only one that speaks for both halves.
       */}
+      {/* Not for a tape, nor the equalizer: a voice is heard as it was recorded, the music's choices kept for the music (4 Dec, Kayra). */}
+      {tape ? null : (
       <View>
         <SectionLabel after={false}>{t.player.settings.effects}</SectionLabel>
         <View style={styles.chips}>
@@ -360,7 +362,6 @@ export function SoundSettings({ paced = false }: { paced?: boolean } = {}) {
             so that what is playing is never under a button.
           */}
           {(more ? EFFECT_CHIPS : EFFECT_CHIPS.filter((chip) => chip.first)).map((chip) => {
-            if (chip.kind === 'play' && tape) return null;
             if (chip.kind === 'shape') {
               const preset = PRESETS.find((one) => one.id === chip.id)!;
               return (
@@ -441,8 +442,9 @@ export function SoundSettings({ paced = false }: { paced?: boolean } = {}) {
           />
         </View>
       </View>
+      )}
 
-      <EqualizerCard open={() => leaveFor('/equalizer')} />
+      {tape ? null : <EqualizerCard open={() => leaveFor('/equalizer')} />}
       {/* Nor this: a tape is never faded into the next thing. */}
       {tape ? null : <CrossfadeCard open={() => leaveFor('/transitions')} />}
 

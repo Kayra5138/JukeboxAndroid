@@ -1,5 +1,5 @@
 import JukeboxAudio from '../../../modules/jukebox-audio/index.ts';
-import { readSetting, SETTINGS, writeSetting } from '../db/index.ts';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index.ts';
 import { wholeIn, type Range } from '../ui/range.ts';
 import { createStore } from '../ui/store.ts';
 import { jumpsFor, ownJumpsFrom, withOwnJump, type OwnJumps } from './ownJumps.ts';
@@ -79,6 +79,12 @@ export function syncTapeJumps(): void {
     // An older player: its presses do as they always did.
   }
 }
+
+// Set on the computer (a sync): the music's step and the tapes' read afresh by what shows them, and the player told the tapes'.
+whenChangedElsewhere([SETTINGS.jumpSeconds, SETTINGS.tapeBack, SETTINGS.tapeForward, SETTINGS.tapeOwnJumps], () => {
+  syncTapeJumps();
+  jumpStepChanged();
+});
 
 /**
  * Whether a tape played again after a while starts a little before where it

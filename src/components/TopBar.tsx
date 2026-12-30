@@ -4,7 +4,7 @@ import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ControlBar, OnPane } from './ControlBar';
-import { BarGlass, LensScope, PANE_ROOM, PaneLight, paneEdge, paneRadius, useOwnScene } from './Frosted';
+import { BarGlass, LensScope, PANE_ROOM, PaneLight, paneRadius, paneRim, useOwnScene } from './Frosted';
 import { usePageSides } from './NowPlayingBar';
 import { TopFade, topGlass, useLaidOver } from './UnderBars';
 import { CONTROL, PAGE, SPACE } from '../lib/theme/measures';
@@ -256,14 +256,15 @@ const NO_SIDES = { left: 0, right: 0 };
  */
 function Pane({ bar, after, children, style }: { bar: ReturnType<typeof useTopBar>; after?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const styles = useStyles();
+  const corner = paneRadius(useColours());
   // Sideways its rows side by side (`ControlBar` `across`).
   const across = useLandscape();
   return (
     <View style={[styles.pane, after != null && styles.withAfter, style]}>
       {/* Its back, every bar's, bending what is under it where the theme's glass does: see `BarGlass`. */}
-      <BarGlass target={bar.scene.target} lens={styles.pane.borderRadius} />
+      <BarGlass target={bar.scene.target} lens={corner} />
       {/* The light of the theme's glass, over the blur: see `PaneLight`. */}
-      <PaneLight radius={styles.pane.borderRadius} />
+      <PaneLight radius={corner} />
       {/* The pane's lens, for the glow its writing takes over it (`useControlHalo`). */}
       <LensScope target={bar.scene.target}>
         <OnPane value>
@@ -310,8 +311,7 @@ const useStyles = makeStyles((c) =>
     pane: {
       borderRadius: paneRadius(c),
       borderWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
-      borderColor: paneEdge(c),
-      borderTopColor: paneEdge(c),
+      ...paneRim(c),
       padding: PANE_ROOM,
       overflow: 'hidden',
     },

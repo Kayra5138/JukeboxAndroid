@@ -56,6 +56,7 @@ export const details: Strings['details'] = {
     lookUpHint:
       'Başlığı ve sanatçıyı aşağıda yazdığı şekliyle arar ve bulduklarını doldurur: adlar, albüm, yıl, albümdeki sıra ve kapak.',
     nothingFound: 'Bu başlık ve sanatçı için hiçbir şey bulunamadı.',
+    stillAsking: 'Apple\'da bulundu. Gerisi için MusicBrainz\'e hâlâ soruluyor…',
     found: (sources, withCover) =>
       `${sources.join(' ve ')} üzerinde bulundu${withCover ? ', kapak dahil' : ''}. Kontrol et, kalması için kaydet.`,
 

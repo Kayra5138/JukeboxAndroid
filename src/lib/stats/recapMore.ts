@@ -27,7 +27,7 @@ export type HeardPlay = {
 export type CreditFirst = { artist: string; title: string | null; first: number };
 
 /** Who a listen names: the credit's names and the guests in the title (`creditReader`). */
-export type NamesOn = (listen: { artist: string; title?: string | null }) => string[];
+export type NamesOn = (listen: { artist: string; title?: string | null }) => readonly string[];
 
 /** A song as a card names it. */
 export type Song = { id: string; title: string; artist: string | null };

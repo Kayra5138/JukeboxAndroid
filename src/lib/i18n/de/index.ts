@@ -22,6 +22,9 @@ import { stats } from './stats.ts';
 import { support } from './support.ts';
 import { themes } from './themes.ts';
 import { tiles } from './tiles.ts';
+import { dj } from './dj.ts';
+import { sync } from './sync.ts';
+import { trim } from './trim.ts';
 import { welcome } from './welcome.ts';
 
 /*
@@ -118,6 +121,9 @@ export const de: Strings = {
   discover,
   backup,
   tiles,
+  dj,
+  sync,
+  trim,
   listenbrainz,
   welcome,
   support,

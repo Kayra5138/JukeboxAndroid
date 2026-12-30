@@ -21,11 +21,15 @@ export type TapeGroup<T extends TapePart> = {
   by: string | null;
   image: string | null;
   parts: T[];
+  /** A show's feed, which it is known by; null for the rest. */
+  feed: string | null;
+  /** The folder of a book's or a folder's parts as it is written, which its page is opened by; null for the rest. */
+  folder: string | null;
 };
 
 /**
- * The tapes, grouped as the library's Tapes view shows them (2 Dec, for the
- * recap's cards of them): a track of a followed show under that show, a
+ * The tapes, grouped as the library's Tapes view shows them, and by which it
+ * shows them (2 Dec, for the recap's cards of them; the library's since 4 Dec): a track of a followed show under that show, a
  * folder of two or more under its folder's name, a folder whose files are
  * numbered parts a book, and anything else a tape of its own. Not the Tapes
  * folder itself: what is put loose in it is nothing's parts. [showOf] says
@@ -53,6 +57,8 @@ export function tapeGroupsOf<T extends TapePart>(tapes: readonly T[], showOf: (t
     by: show.author,
     image: show.image,
     parts: inSeriesOrder(parts),
+    feed: show.feedUrl,
+    folder: null,
   }));
   const placed = new Set<string>();
   for (const track of loose) {
@@ -61,14 +67,14 @@ export function tapeGroupsOf<T extends TapePart>(tapes: readonly T[], showOf: (t
     const together = folders.get(key) ?? [];
     const name = folder.split('/').pop() ?? '';
     if (together.length < 2 || !name || (TAPE_FOLDERS as readonly string[]).includes(name.toLowerCase())) {
-      groups.push({ key: track.id, kind: 'single', name: track.title, by: track.artist, image: null, parts: [track] });
+      groups.push({ key: track.id, kind: 'single', name: track.title, by: track.artist, image: null, parts: [track], feed: null, folder: null });
       continue;
     }
     if (placed.has(key)) continue;
     placed.add(key);
     const parts = inSeriesOrder(together);
     const numbered = parts.some((part) => /^\d{1,4} - /.test(part.filename ?? ''));
-    groups.push({ key: `book:${key}`, kind: numbered ? 'book' : 'folder', name, by: parts[0]?.artist ?? null, image: null, parts });
+    groups.push({ key: `book:${key}`, kind: numbered ? 'book' : 'folder', name, by: parts[0]?.artist ?? null, image: null, parts, feed: null, folder });
   }
   return groups;
 }

@@ -66,6 +66,7 @@ export const library: Strings['library'] = {
     /** The tapes view's filter: all of it, or one of its parts. */
     filter: { all: 'Todo', series: 'Siguiendo', books: 'Libros', tapes: 'Casetes' },
     seriesLine: (count, fresh) => `${format.number(count)} ${oneOrMany(count, 'episodio', 'episodios')}${fresh > 0 ? ` · ${format.number(fresh)} ${oneOrMany(fresh, 'nuevo', 'nuevos')}` : ''}`,
+    shelfFresh: (fresh) => `${format.number(fresh)} ${oneOrMany(fresh, 'nuevo', 'nuevos')}`,
     seriesNone: 'Aún no se ha descargado ningún episodio',
     /** A folder of several tapes as one row: how many parts, and how many of them not begun. */
     bookLine: (count, fresh) => `${format.number(count)} partes${fresh > 0 ? ` · ${format.number(fresh)} sin empezar` : ''}`,
@@ -107,7 +108,7 @@ export const library: Strings['library'] = {
     sortHint: 'Cambia el orden de la biblioteca',
     lookSwitch: 'Cambia esta vista a su otro aspecto',
     view: 'Vista',
-    looks: { list: 'Lista', shelves: 'Estantes', rack: 'Estante', map: 'Mapa' },
+    looks: { list: 'Lista', shelves: 'Estantes', rack: 'Estante', map: 'Mapa', tree: 'Árbol', bookcase: 'Librería' },
     shelf: { added: 'Añadidas recientemente', around: (hour: string) => `Hacia las ${hour}`, repeat: 'En bucle este mes', while: 'Sin escuchar hace tiempo', never: 'Nunca reproducidas', all: 'Todas las canciones', play: (name: string) => `Reproducir ${name}`, shuffle: (name: string) => `Reproducir ${name} en aleatorio`, queue: (name: string) => `Añadir ${name} a la cola` },
     artistMap: { drawing: 'Dibujando el mapa…', shuffle: 'Reproducir sus canciones al azar', open: 'Abrir', with: 'Con', lasso: 'Rodear artistas para mezclarlos', lassoHint: 'Rodea a los artistas que quieres mezclar', lassoChosen: 'Rodeados', putBackAll: 'Devolver a su sitio los artistas movidos a mano', movedByHand: 'Movidos a mano', putBack: 'Devolver' },
     groupSortShort: { name: 'A–Z', tracks: 'Pistas', played: 'Escuchas', added: 'Nuevo' },
@@ -119,6 +120,10 @@ export const library: Strings['library'] = {
     },
 
     selectTracks: 'Seleccionar pistas',
+
+    foldAll: 'Plegar todos los álbumes',
+
+    unfoldAll: 'Desplegar todos los álbumes',
     stopSelecting: 'Dejar de seleccionar',
     selected: (count) =>
       `${format.number(count)} ${oneOrMany(count, 'pista seleccionada', 'pistas seleccionadas')}`,
@@ -135,6 +140,7 @@ export const library: Strings['library'] = {
     needsAccess: 'Jukebox necesita acceso al audio de este dispositivo.',
     nothingIn: (folder) => `No hay nada en ${folder}.`,
     shuffleAll: 'Mezclar todo',
+    shuffleSelected: 'Aleatorio de la selección',
     playsEverythingBelow: 'Jukebox reproduce todo lo que hay en esa carpeta, subcarpetas incluidas.',
     chooseFolderInSettings: 'Elige la carpeta de tu biblioteca en Ajustes.',
 
@@ -145,6 +151,8 @@ export const library: Strings['library'] = {
 
   row: {
     opensTracks: 'Abre sus pistas',
+    foldSongs: 'Ocultar sus canciones',
+    unfoldSongs: 'Mostrar sus canciones',
     selectsTracks: 'Selecciona todas sus pistas',
     select: 'Seleccionar sus pistas',
   },
@@ -271,6 +279,12 @@ export const library: Strings['library'] = {
     takeOutQueue: { label: 'Quitar de la cola', hint: 'De lo que suena después' },
     takeOutList: { label: 'Quitar de esta lista', hint: 'La canción sigue en tu biblioteca' },
     tiles: { label: 'Jugar a piano tiles', hint: 'Teclas que caen al ritmo de esta grabación' },
+    dj: { label: 'Plato de DJ', hint: 'Dos platos, un mezclador y efectos' },
+    trim: { label: 'Recortar', hint: 'Dónde empieza y dónde termina' },
+    computer: { label: 'En el ordenador', hint: 'Reprodúcelo allí o añádelo a la cola de allí' },
+    nextThere: { label: 'Reproducir a continuación en el ordenador', hint: 'Justo después de lo que suena allí' },
+    playThere: { label: 'Reproducir en el ordenador', hint: 'Empieza allí; este teléfono sigue sonando' },
+    queueThere: { label: 'Añadir a la cola del ordenador', hint: 'Al final de lo que suena allí' },
     details: {
       label: 'Ver y editar detalles',
       hint: 'Nombres, portada, etiquetas y letra, con búsqueda para cada uno',

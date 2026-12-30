@@ -3,15 +3,18 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withSequence,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 
-import { styles } from './styles';
+import { HeartIcon } from '../../components/Icons';
+import { HEART_FLIES_MS } from './LifeMeter';
+import { HEART, LIFE } from './constants';
 
 /**
- * One life, lit or spent.
+ * One life, a heart, lit or spent.
  *
  * Reads the count off the board rather than off the score above, so it goes
  * out at the moment the key is lost rather than at the next time the figures
@@ -22,16 +25,18 @@ import { styles } from './styles';
 export const Life = memo(function Life({
   slot,
   left,
+  combo,
   still,
 }: {
   slot: number;
   left: SharedValue<number>;
+  combo: SharedValue<number>;
   still: SharedValue<number>;
 }) {
   /*
     Timed rather than switched, and on the size as well as the brightness.
 
-    A dot that simply dims is a dot that has to be compared with its neighbours
+    A heart that simply dims is one that has to be compared with its neighbours
     to be read at all. One that shrinks as it goes out, and swells as it comes
     back, says which way it moved -- and a life coming back is rare enough that
     it should be allowed to look like something.
@@ -40,8 +45,8 @@ export const Life = memo(function Life({
     should not bounce.
   */
   /*
-    Moved when this dot itself goes out or comes back, and not when another
-    does: worked out in the style, every dot still lit swelled again each
+    Moved when this heart itself goes out or comes back, and not when another
+    does: worked out in the style, every one still lit swelled again each
     time one was lost.
   */
   const scale = useSharedValue(1);
@@ -55,12 +60,18 @@ export const Life = memo(function Life({
         scale.value = on || still.value === 1 ? 1 : 0.62;
         return;
       }
-      opacity.value = withTiming(on ? 1 : 0.22, { duration: 260 });
+      // One won by a combo flies to its place (`WonHeart`), and is lit as it lands; one lost goes out at once.
+      const wait = on && combo.value > 0 ? HEART_FLIES_MS - 60 : 0;
+      opacity.value = withDelay(wait, withTiming(on ? 1 : 0.22, { duration: on ? 140 : 260 }));
       scale.value = on
-        ? withSequence(withTiming(1.45, { duration: 140 }), withTiming(1, { duration: 220 }))
+        ? withDelay(wait, withSequence(withTiming(1.45, { duration: 140 }), withTiming(1, { duration: 220 })))
         : withTiming(0.62, { duration: 260 });
     }
   );
   const lit = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ scale: scale.value }] }));
-  return <Animated.View style={[styles.life, lit]} />;
+  return (
+    <Animated.View style={lit}>
+      <HeartIcon size={LIFE} color={HEART} full />
+    </Animated.View>
+  );
 });

@@ -49,6 +49,18 @@ function OnALine({ onLayout, style, children, ...props }: TextProps) {
   const cut = useRef(false);
   /** How much of their own size they are drawn at. */
   const [scale, setScale] = useState(1);
+  /*
+    The width of what they are in, from a line laid across it unseen, and
+    what it was when they were last made smaller. Words only as wide as
+    themselves are given no more room than they take, so once made smaller
+    for a moment -- the phone turned, the room narrow on the way round --
+    they never saw room enough to grow again, and stayed small (3 Dec,
+    Kayra: "Original audio"). What they are in says how much there is; it
+    is tried once for each width it comes to, so that words beside others
+    in a row, which it overstates, are not grown and cut over and over.
+  */
+  const around = useRef(0);
+  const shrunkAt = useRef(-1);
   const flat: TextStyle = StyleSheet.flatten(style) ?? {};
   const size = flat.fontSize ?? 14;
   const sides =
@@ -62,9 +74,18 @@ function OnALine({ onLayout, style, children, ...props }: TextProps) {
     setScale((now) => {
       const fitted = Math.min(1, (width * SPARE) / wanted);
       // Cut, smaller, and by a step at the least, should the two layouts not quite agree on the width.
-      if (cut.current) return Math.min(fitted, now * SPARE);
+      if (cut.current) {
+        shrunkAt.current = around.current;
+        return Math.min(fitted, now * SPARE);
+      }
       // Grown well past them, larger again: a room only as wide as the words says nothing of any beyond them.
       if (now < 1 && width > wanted * now * ROOMIER) return Math.max(now, fitted);
+      // What they are in grown since they were made smaller: as large as it allows, once.
+      const across = around.current;
+      if (now < 1 && across > 0 && across !== shrunkAt.current && across > wanted * now * ROOMIER) {
+        shrunkAt.current = across;
+        return Math.min(1, (across * SPARE) / wanted);
+      }
       return now;
     });
   };
@@ -93,8 +114,13 @@ function OnALine({ onLayout, style, children, ...props }: TextProps) {
     scale < 1
       ? { fontSize: size * scale, ...(flat.letterSpacing != null ? { letterSpacing: flat.letterSpacing * scale } : null) }
       : null;
+  const spanned = (event: LayoutChangeEvent) => {
+    around.current = event.nativeEvent.layout.width - sides;
+    fit();
+  };
   return (
     <>
+      <View pointerEvents="none" style={styles.across} onLayout={spanned} />
       <Text {...props} style={[style, shrunk]} numberOfLines={1} onLayout={laid} onTextLayout={drawnOut}>
         {children}
       </Text>
@@ -135,6 +161,8 @@ function OnLines({ onLayout, ...props }: TextProps) {
 }
 
 const styles = StyleSheet.create({
+  // Across whatever the words are in, and nothing to see or touch.
+  across: { position: 'absolute', left: 0, right: 0, top: 0, height: 0 },
   unseen: { position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'hidden', opacity: 0 },
   measure: {
     position: 'absolute',

@@ -66,6 +66,7 @@ export const library: Strings['library'] = {
     /** The tapes view's filter: all of it, or one of its parts. */
     filter: { all: 'Tutto', series: 'Seguiti', books: 'Libri', tapes: 'Cassette' },
     seriesLine: (count, fresh) => `${format.number(count)} ${oneOrMany(count, 'episodio', 'episodi')}${fresh > 0 ? ` · ${format.number(fresh)} ${oneOrMany(fresh, 'nuovo', 'nuovi')}` : ''}`,
+    shelfFresh: (fresh) => `${format.number(fresh)} ${oneOrMany(fresh, 'nuovo', 'nuovi')}`,
     seriesNone: 'Nessun episodio scaricato finora',
     /** A folder of several tapes as one row: how many parts, and how many of them not begun. */
     bookLine: (count, fresh) => `${format.number(count)} parti${fresh > 0 ? ` · ${format.number(fresh)} non iniziate` : ''}`,
@@ -107,7 +108,7 @@ export const library: Strings['library'] = {
     sortHint: 'Cambia l’ordine della libreria',
     lookSwitch: 'Passa all’altra visualizzazione di questa vista',
     view: 'Vista',
-    looks: { list: 'Elenco', shelves: 'Scaffali', rack: 'Scaffale', map: 'Mappa' },
+    looks: { list: 'Elenco', shelves: 'Scaffali', rack: 'Scaffale', map: 'Mappa', tree: 'Albero', bookcase: 'Libreria' },
     shelf: { added: 'Aggiunti di recente', around: (hour: string) => `Verso le ${hour}`, repeat: 'In loop questo mese', while: 'Non ascoltati da un po’', never: 'Mai ascoltati', all: 'Tutti i brani', play: (name: string) => `Riproduci ${name}`, shuffle: (name: string) => `Riproduci ${name} in ordine casuale`, queue: (name: string) => `Aggiungi ${name} alla coda` },
     artistMap: { drawing: 'Disegno la mappa…', shuffle: 'Riproduci i brani in ordine casuale', open: 'Apri', with: 'Con', lasso: 'Cerchia gli artisti per mescolarli', lassoHint: 'Cerchia gli artisti da mescolare', lassoChosen: 'Cerchiati', putBackAll: 'Rimetti a posto gli artisti spostati a mano', movedByHand: 'Spostati a mano', putBack: 'Rimetti' },
     groupSortShort: { name: 'A–Z', tracks: 'Brani', played: 'Ascolti', added: 'Nuovi' },
@@ -119,6 +120,10 @@ export const library: Strings['library'] = {
     },
 
     selectTracks: 'Seleziona brani',
+
+    foldAll: 'Comprimi tutti gli album',
+
+    unfoldAll: 'Espandi tutti gli album',
     stopSelecting: 'Termina selezione',
     selected: (count) =>
       oneOrMany(count, '1 brano selezionato', `${format.number(count)} brani selezionati`),
@@ -135,6 +140,7 @@ export const library: Strings['library'] = {
     needsAccess: 'Jukebox ha bisogno di accedere all’audio su questo dispositivo.',
     nothingIn: (folder) => `Niente in ${folder}.`,
     shuffleAll: 'Mescola tutto',
+    shuffleSelected: 'Riproduzione casuale della selezione',
     playsEverythingBelow: 'Jukebox riproduce tutto ciò che si trova in quella cartella, sottocartelle comprese.',
     chooseFolderInSettings: 'Scegli la cartella della libreria nelle Impostazioni.',
 
@@ -145,6 +151,8 @@ export const library: Strings['library'] = {
 
   row: {
     opensTracks: 'Apre i suoi brani',
+    foldSongs: 'Nascondi i brani',
+    unfoldSongs: 'Mostra i brani',
     selectsTracks: 'Seleziona tutti i suoi brani',
     select: 'Seleziona i suoi brani',
   },
@@ -270,6 +278,12 @@ export const library: Strings['library'] = {
     takeOutQueue: { label: 'Togli dalla coda', hint: 'Da ciò che suona dopo' },
     takeOutList: { label: 'Togli da questa playlist', hint: 'Il brano resta nella tua libreria' },
     tiles: { label: 'Gioca a Piano Tiles', hint: 'Tasti che cadono a tempo con questo brano' },
+    dj: { label: 'Piatto DJ', hint: 'Due piatti, un mixer ed effetti' },
+    trim: { label: 'Taglia', hint: 'Dove inizia e dove finisce' },
+    computer: { label: 'Sul computer', hint: 'Riproducilo lì o aggiungilo alla coda lì' },
+    nextThere: { label: 'Riproduci dopo sul computer', hint: 'Subito dopo ciò che suona lì' },
+    playThere: { label: 'Riproduci sul computer', hint: 'Parte lì; questo telefono continua' },
+    queueThere: { label: 'Aggiungi alla coda del computer', hint: 'Alla fine di ciò che suona lì' },
     details: {
       label: 'Vedi e modifica dettagli',
       hint: 'Nomi, copertina, tag e testo, ognuno con la sua ricerca',

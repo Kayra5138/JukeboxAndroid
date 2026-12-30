@@ -74,7 +74,7 @@ type Running = {
  */
 export function tallyArtists(
   rows: CreditListens[],
-  namesOn: (listen: { artist: string; title?: string | null }) => string[],
+  namesOn: (listen: { artist: string; title?: string | null }) => readonly string[],
   limit: number,
   by: RankBy = 'plays'
 ): ArtistTally[] {
@@ -129,7 +129,7 @@ export function tallyArtists(
 /** How many different artists a set of listens names between them. */
 export function countArtists(
   listens: { artist: string; title?: string | null }[],
-  namesOn: (listen: { artist: string; title?: string | null }) => string[]
+  namesOn: (listen: { artist: string; title?: string | null }) => readonly string[]
 ): number {
   const names = new Set<string>();
   for (const listen of listens) {

@@ -32,8 +32,8 @@ private fun shorts(buffer: ByteBuffer): ShortArray =
 private fun peak(samples: ShortArray): Int = samples.maxOf { abs(it.toInt()) }
 
 /** One player's processor, as the sink would set it up. */
-private class Line(encoding: Int = C.ENCODING_PCM_16BIT, otherwise: String? = null) {
-  val stream = PlayingStream(otherwise)
+private class Line(encoding: Int = C.ENCODING_PCM_16BIT) {
+  val stream = PlayingStream()
   val processor = LoudnessProcessor(stream).apply {
     configure(AudioProcessor.AudioFormat(RATE, 2, encoding))
     flush()
@@ -152,13 +152,12 @@ class LoudnessProcessorTest {
   }
 
   @Test
-  fun `two players are each at their own track's level at the same moment`() {
-    // The overlap of a crossfade: the main player is on the incoming track
-    // and the second one is playing out the track before it.
+  fun `two streams are each at their own track's level at the same moment`() {
     levels("incoming", "incoming" to Loudness.Applied(0.5f), "outgoing" to Loudness.Applied(0.25f))
     val main = Line()
     main.stream.id = "incoming"
-    val tail = Line(otherwise = "outgoing")
+    val tail = Line()
+    tail.stream.id = "outgoing"
 
     val passage = tone(4_800, amplitude = 0.8)
     assertEquals(peak(passage) / 2.0, peak(main.play(passage)).toDouble(), 2.0)

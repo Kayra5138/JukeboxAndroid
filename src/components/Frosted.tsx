@@ -1,12 +1,12 @@
 import { requireNativeViewManager } from 'expo-modules-core';
 import { FloatLayer } from './Floating';
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
-import { findNodeHandle, Image, Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { findNodeHandle, Image, PixelRatio, Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { luminance } from '../lib/theme/colour';
 import { barWashOf, finishOf, frostedWashOf, grainOf, magnifyOf, paneFinishOf } from '../lib/theme/effects';
 import { withAlpha } from '../lib/theme/colour';
-import { outlineWidth, useColours } from '../lib/theme/index';
+import { glassAgain, outlineWidth, useColours } from '../lib/theme/index';
 import type { Colours, Palette } from '../lib/theme/tokens';
 import { SPACE } from '../lib/theme/measures';
 import { createStore } from '../lib/ui/store';
@@ -146,6 +146,8 @@ const NativeFrost = requireNativeViewManager<{
   radius: number;
   overlay: number;
   lens?: number[];
+  /** A pane of its own, taking no part in the picture the bars near it share: a card (see `FrostView.kt`). */
+  alone?: boolean;
   style?: StyleProp<ViewStyle>;
 }>(
   'JukeboxAudio',
@@ -243,7 +245,7 @@ export function useLensed(target: Target | null): boolean {
  * the bar's blur as ever. The light over it is {@link PaneLight}'s, drawn
  * where the bar wants it; {@link GlassMagnify} is the two together.
  */
-export function Frost({ target, edge, lens }: { target: Target | null; edge?: 'top' | 'bottom'; lens?: number }) {
+export function Frost({ target, edge, lens, alone }: { target: Target | null; edge?: 'top' | 'bottom'; lens?: number; alone?: boolean }) {
   const c = useColours();
   // The list, by the number the phone knows its view by, once it is there to be found.
   const [targetId, setTargetId] = useState<number | undefined>(undefined);
@@ -253,8 +255,10 @@ export function Frost({ target, edge, lens }: { target: Target | null; edge?: 't
   const behindId = useBehindId();
   const line = Math.max(StyleSheet.hairlineWidth, outlineWidth(c));
   const still = useMotionReduced();
-  if (lens != null && CAN_LENS && magnifyOf(c) && !still) return <Bent targetId={targetId} behindId={behindId} corner={lens} />;
-  const reach = edge === 'top' ? { top: -line } : edge === 'bottom' ? { bottom: -line } : null;
+  // Made again where the theme came from elsewhere: see `glassAgain`.
+  const again = useSyncExternalStore(glassAgain.subscribe, glassAgain.get);
+  if (lens != null && CAN_LENS && magnifyOf(c) && !still) return <Bent key={again} targetId={targetId} behindId={behindId} corner={lens} alone={alone} />;
+  const reach = edge === 'top' ? { top: -line, bottom: -SEAM } : edge === 'bottom' ? { bottom: -line } : null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, reach]}>
       {/*
@@ -264,7 +268,7 @@ export function Frost({ target, edge, lens }: { target: Target | null; edge?: 't
         hard to read (30 Nov, Kayra).
       */}
       {still ? null : (
-        <NativeFrost targetId={targetId} behindId={behindId} radius={RADIUS} overlay={tintOf(c) === 'dark' ? TINT_DARK : TINT_LIGHT} style={StyleSheet.absoluteFill} />
+        <NativeFrost key={again} targetId={targetId} behindId={behindId} radius={RADIUS} alone={alone} overlay={tintOf(c) === 'dark' ? TINT_DARK : TINT_LIGHT} style={StyleSheet.absoluteFill} />
       )}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: still ? barWashOf(c) : frostedWashOf(c) }]} />
       <Grain />
@@ -304,29 +308,48 @@ export function BarGlass({
   edge,
   lens,
   plain = 'frame',
+  alone,
 }: {
   over?: boolean;
   plain?: 'frame' | 'page';
   target?: Target | null;
   edge?: 'top' | 'bottom';
   lens?: number;
+  /**
+   * A bar that comes and goes (the strip of what the computer plays, a
+   * preview's): its blur its own and not the picture the bars near it share,
+   * which, made over as it went and came back, left it and the bar of what is
+   * playing beside it clear glass over a sharp page (11 Dec, Kayra). See
+   * `FrostView.kt` (`alone`).
+   */
+  alone?: boolean;
 }) {
   const c = useColours();
   const inside = use(InsideContext);
   const glass = over && barsLaidOver(c);
   // Inside the very list it would blur, which it cannot draw into itself.
-  if (glass && CAN_FROST && !(target != null && inside.includes(target))) return <Frost target={target} edge={edge} lens={lens} />;
+  if (glass && CAN_FROST && !(target != null && inside.includes(target))) return <Frost target={target} edge={edge} lens={lens} alone={alone} />;
   // With no blur the line along [edge] is the bar's own border, which this lies inside.
   if (!glass && plain === 'page') return null;
-  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: glass ? barWashOf(c) : c.bar }]} />;
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, edge === 'top' ? { bottom: -SEAM } : null, { backgroundColor: glass ? barWashOf(c) : c.bar }]} />;
 }
+
+/*
+  A bar along the foot (its line along its top) reaches one pixel under its
+  own foot, into the bar below it, which is drawn over that. Bars stacked
+  over the tabs, the computer's strip over the bar of what is playing, came
+  to a height in part pixels, and the row between that bar and the tabs
+  belonged to neither: the page showed through it sharp, under the line of
+  how far the song had got (11 Dec, Kayra).
+*/
+const SEAM = 1 / PixelRatio.get();
 
 /**
  * What is under a pane of glass-magnify, bent and under its veil: the list
  * [targetId] with the page behind it, or with no list the page behind alone.
  * Drawn only where the theme has glass-magnify and the phone can bend.
  */
-function Bent({ targetId, behindId, corner }: { targetId: number | undefined; behindId: number | undefined; corner: number }) {
+function Bent({ targetId, behindId, corner, alone }: { targetId: number | undefined; behindId: number | undefined; corner: number; alone?: boolean }) {
   const c = useColours();
   const look = magnifyOf(c)!;
   // The pane's corner inside its edge, whose width is taken off it: the lens bends inside the rim.
@@ -338,6 +361,7 @@ function Bent({ targetId, behindId, corner }: { targetId: number | undefined; be
         targetId={targetId}
         behindId={behindId}
         radius={lens.blur}
+        alone={alone}
         overlay={0}
         lens={[inside, LENS_RIM, lens.strength, lens.zoom, lens.across, lens.fish]}
         style={StyleSheet.absoluteFill}
@@ -466,6 +490,19 @@ export function paneRadius(c: Colours): number {
 /** The edge of glass that floats: glass-magnify's where the theme has it, the rim of its glass where it has one, a line where it has not. */
 export function paneEdge(c: Palette): string {
   return magnifyOf(c)?.edge ?? (finishOf(c, 0) ? c.outline : c.border);
+}
+
+/**
+ * The edge of a pane that floats, as a style: its colour, the top said apart
+ * (a side said alone is kept over the colour said for all of them: see
+ * `NowPlayingBar`'s floating), and under it whatever light the theme's glass
+ * catches along its rim (`Magnify.rim`), seen through the edge alone, since
+ * what is in the pane covers the rest of it.
+ */
+export function paneRim(c: Palette): ViewStyle {
+  const edge = paneEdge(c);
+  const rim = magnifyOf(c)?.rim;
+  return rim ? { borderColor: edge, borderTopColor: edge, experimental_backgroundImage: rim } : { borderColor: edge, borderTopColor: edge };
 }
 
 /** A tint that leans the way the page does, so the little of it there is does not grey a dark page or darken a light one. */

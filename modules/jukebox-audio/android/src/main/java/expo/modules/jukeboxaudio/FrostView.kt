@@ -45,7 +45,12 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
    * covers and the writing were picked out a pixel in eight, a different one
    * as the list moved by, and what was behind the bar shimmered as it went.
    */
-  private val shrink = 8f
+  private val shrink = SHRINK
+
+  companion object {
+    /** See [shrink]. */
+    const val SHRINK = 8f
+  }
 
   /** How far out of focus, in pixels on the screen: the library's radius as it worked it out. */
   private var radius = 20f
@@ -89,6 +94,22 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
     a green field (26 Nov, Kayra).
   */
   private var behindId: Int? = null
+
+  /*
+    A pane of its own, which draws what is behind it for itself and takes no
+    part in the picture the bars near it share ([FrostTargetView.share]): a
+    card over the page, opened now and then, the size of half the screen.
+    Sharing with the bars along the top, the card was clear glass over a
+    sharp page from its second opening on (11 Dec, Kayra), and one card has
+    nothing to share for.
+  */
+  private var alone = false
+
+  fun setAlone(on: Boolean) {
+    if (on == alone) return
+    alone = on
+    invalidate()
+  }
   private var behind: View? = null
   private val far = IntArray(2)
   private val node = if (Build.VERSION.SDK_INT >= 29) RenderNode("frost") else null
@@ -295,16 +316,28 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
       val fromX = drawnAtX - reach.toInt()
       val fromY = drawnAtY - reach.toInt()
       wanted.set(fromX, fromY, fromX + width + 2 * reach.toInt(), fromY + height + 2 * reach.toInt())
+      // From the picture shared by the panes near it: see [FrostTargetView.share].
+      val shared = if (list != null && !alone) list.share(this, wanted, behind, scale) { into, area -> drawBehind(into, area, ref, recorded) } else null
+      // And that blurred once for all of them, where the pane only blurs: it needs no strip of its own then.
+      val soft = if (shared != null && !lens && Build.VERSION.SDK_INT >= 31) shared.soft(radius, smooth) else null
+      if (shared != null && soft != null) {
+        canvas.save()
+        canvas.clipRect(0, 0, width, height)
+        canvas.translate((shared.area.left - drawnAtX).toFloat(), (shared.area.top - drawnAtY).toFloat())
+        canvas.scale(shrink, shrink)
+        canvas.drawRenderNode(soft)
+        canvas.restore()
+        if (overlay != 0) canvas.drawColor(overlay)
+        return
+      }
       val record = strip.beginRecording()
-      if (list != null) {
-        // From the picture shared by the panes near it: see [FrostTargetView.share].
-        val shared = list.share(this, wanted, behind, scale) { canvas, area -> drawBehind(canvas, area, ref, recorded) }
+      if (shared != null) {
         record.translate((shared.area.left - wanted.left) / scale, (shared.area.top - wanted.top) / scale)
         record.drawRenderNode(shared.node)
       } else {
         record.scale(1 / scale, 1 / scale)
         record.translate(-wanted.left.toFloat(), -wanted.top.toFloat())
-        drawBehind(record, wanted, ref, null)
+        drawBehind(record, wanted, ref, recorded)
       }
       strip.endRecording()
       canvas.save()
@@ -363,7 +396,7 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
         softener!!.draw(canvas, strip, wideAt, highAt, radius / scale, null)
       } else {
         strip.setUseCompositingLayer(true, smooth)
-        val small = halve(eighth!!, halve(quarter!!, strip, wideAt, highAt), ceil(wideAt / 2f).toInt(), ceil(highAt / 2f).toInt())
+        val small = halve(eighth!!, halve(quarter!!, strip, wideAt, highAt, smooth), ceil(wideAt / 2f).toInt(), ceil(highAt / 2f).toInt(), smooth)
         if (blurred != radius) {
           blurred = radius
           small.setRenderEffect(RenderEffect.createBlurEffect(radius / shrink, radius / shrink, Shader.TileMode.CLAMP))
@@ -407,18 +440,6 @@ class FrostView(context: Context, appContext: AppContext) : ExpoView(context, ap
       record.restore()
     }
     if (recorded != null) record.drawRenderNode(recorded)
-  }
-
-  /** [from], [wide] by [high], drawn into [to] at half that, as a picture of its own. */
-  private fun halve(to: RenderNode, from: RenderNode, wide: Int, high: Int): RenderNode {
-    to.setPosition(0, 0, ceil(wide / 2f).toInt(), ceil(high / 2f).toInt())
-    to.beginRecording().also {
-      it.scale(0.5f, 0.5f)
-      it.drawRenderNode(from)
-    }
-    to.endRecording()
-    to.setUseCompositingLayer(true, smooth)
-    return to
   }
 
   /*

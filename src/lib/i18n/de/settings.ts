@@ -38,10 +38,12 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Von anderen gemacht und in der App enthalten, jeweils mit Quelle. Eine Zeile öffnet ihre Seite.',
-    uses: { aero: 'Hintergrund von Aero', sundown: 'Hintergrund von Sundown', dorfic: 'Hintergrund von DORFic', frost: 'Hintergrund von Milchglas', night: 'Hintergrund von Nachtglas', recapType: 'Schrift des Rückblicks' },
+    uses: { aero: 'Hintergrund von Aero', sundown: 'Hintergrund von Sundown', dorfic: 'Hintergrund von DORFic', frost: 'Hintergrund von Milchig', night: 'Hintergrund von Nacht', rain: 'Hintergrund von Regenglas', abyss: 'Hintergrund von Tiefe', grove: 'Hintergrund von Wald', amber: 'Hintergrund von Bernstein', obsidian: 'Hintergrund von Obsidian', sakura: 'Hintergrund von Sakura', seaglass: 'Hintergrund von Aqua', citrus: 'Hintergrund von Zitrus', recapType: 'Schrift des Rückblicks' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
     licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'Mit Erlaubnis' },
     edited: 'hier bearbeitet',
+    /** Where a photograph a friend gave the app is from, its maker not named. */
+    friend: 'Das Foto eines Freundes',
   },
   categories: {
     waiting: (count) => `${format.number(count)} offen`,
@@ -228,12 +230,10 @@ export const settings: Strings['settings'] = {
       aurora: 'Wolken in den Farben des Covers hinter dem ganzen Player, jede wächst mit einem Teil des Klangs.',
     },
   },
+  liveTabs: { title: 'Tabs beim Wischen zeigen', note: 'Öffnet den Tab oder die Option unter dem Finger, nach kurzem Halt oder sofort. Fordert das Telefon viel mehr.', ways: { off: 'Aus', pause: 'Nach kurzem Halt', live: 'Sofort' } },
   still: {
     title: 'Weniger Bewegung',
-    note:
-      'Für Geräte, bei denen es ruckelt. Seiten und Fenster öffnen sich ohne Animation, Cover werden nicht eingeblendet, Schallplatte und Visualisierungen stehen still, und Glas wird ohne Unschärfe gezeichnet.',
-    /** Under the switch: what it does to a theme of glass (`Frost`). */
-    glassNote: 'In einem Glas-Design haben Leisten und Flächen keine Unschärfe; ihr Glas wird dichter gelegt, damit ihre Schrift gut lesbar bleibt.',
+    note: 'Weniger Animationen, keine Unschärfe und keine Glaseffekte, für Telefone, die ruckeln.',
   },
   scriptNames: { title: 'Namen in anderen Schriften', latin: 'Lateinisch', original: 'Original', note: 'Wenn eine Suche den Namen eines Titels in lateinischer Schrift und in seiner eigenen (Japanisch, Chinesisch, Koreanisch) gefunden hat, welchen die Bibliothek zeigt. Früher gesuchte Titel füllen sich bei der nächsten Suche.' },
   haptics: {

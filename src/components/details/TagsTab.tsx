@@ -1,7 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Note } from '../Note';
-import { Button } from '../Button';
-import { Text, View } from 'react-native';
 import { Pressable } from '../Pressable';
 
 import { FormScroll } from '../FormScroll';
@@ -14,6 +11,7 @@ import { noteError } from '../../lib/support/errorLogStore';
 import { lookUpTags, withLookupTags } from '../../lib/metadata/single';
 import type { Track } from '../../lib/types';
 import { useShared } from './styles';
+import { LookUpBar } from './LookUpBar';
 import { useAnnounce } from '../../lib/ui/announce';
 import { haptic } from '../../lib/ui/haptics';
 import { useUnsavedBack } from './unsaved';
@@ -121,8 +119,13 @@ export function TagsTab({
 
   return (
     <FormScroll contentContainerStyle={shared.content}>
-      <Button label={t.details.lookUp} busy={looking} onPress={() => void lookUp()} />
-      <Text style={shared.hint}>{t.details.tags.lookUpHint}</Text>
+      <LookUpBar
+        looking={looking}
+        onLookUp={() => void lookUp()}
+        onSave={save}
+        note={note}
+        hints={[t.details.tags.lookUpHint, t.details.tags.saveHint]}
+      />
 
       <TagEditor
         tags={tags}
@@ -132,12 +135,6 @@ export function TagsTab({
         onChange={setTags}
       />
 
-      {note ? <Note tone={note.bad ? 'bad' : 'good'}>{note.text}</Note> : null}
-
-      <View style={shared.actions}>
-        <Button label={t.common.save} wide onPress={save} />
-      </View>
-      <Text style={shared.hint}>{t.details.tags.saveHint}</Text>
     </FormScroll>
   );
 }

@@ -1,27 +1,7 @@
 import { StyleSheet } from 'react-native';
+import { linkedNow } from '../lib/sync/live';
 import { MenuCard, MenuEntry, MenuHeader, MenuQuick, type MenuIcon } from './MenuSheet';
-import {
-  AsideIcon,
-  BroughtBackIcon,
-  CrossIcon,
-  DiscIcon,
-  HeartIcon,
-  InfoIcon,
-  KeysIcon,
-  LibraryIcon,
-  ListAddIcon,
-  ListsIcon,
-  MinusIcon,
-  PencilIcon,
-  PlayNextIcon,
-  PlayOutlineIcon,
-  PlusIcon,
-  QueueIcon,
-  ShareIcon,
-  SparkleIcon,
-  TickIcon,
-  TrashIcon,
-} from './Icons';
+import { AsideIcon, BroughtBackIcon, ComputerIcon, CrossIcon, DiscIcon, DjIcon, HeartIcon, InfoIcon, KeysIcon, LibraryIcon, ListAddIcon, ListsIcon, MinusIcon, PencilIcon, PlayNextIcon, PlayOutlineIcon, PlusIcon, QueueIcon, ShareIcon, SparkleIcon, TickIcon, TrashIcon, TrimIcon } from './Icons';
 import { Pressable } from './Pressable';
 
 import { isDiscoverTrack, NOT_FOR_DISCOVER } from './discover/show';
@@ -40,6 +20,8 @@ import { waysToShare } from './share/ShareMenu';
 import { haptic } from '../lib/ui/haptics';
 import { ArtistLinks, LeaveFirst } from './NameLinks';
 import { SPACE } from '../lib/theme/measures';
+import { djNative } from '../lib/dj/native';
+import { trimNative } from '../lib/library/trimNative';
 
 /** Taking a song out of the queue or a list it was held in, from its menu. */
 export type TakeOut = { from: 'queue' | 'list'; run: () => void };
@@ -53,6 +35,11 @@ export type TrackAction =
   | 'favorite'
   | 'album'
   | 'tiles'
+  // The DJ screen: two decks and a mixer (8 Dec).
+  | 'dj'
+  | 'trim'
+  // What can be done with it on the computer this phone is linked to, in a card of its own (sync, 11 Dec).
+  | 'computer'
   | 'details'
   | 'share'
   | 'delete'
@@ -86,9 +73,13 @@ const SONG_MENU: Layout = {
     // Once, whatever a tap on the row plays (`player/tap.ts`).
     'playSimilar',
     'playOnly',
+    // On the computer, while it is linked: everything of the computer's in one place (Kayra, 11 Dec).
+    'computer',
     'album',
     'details',
     'tiles',
+    'dj',
+    'trim',
     // One of the three, by how it is set aside.
     'setAside',
     'bringBack',
@@ -106,7 +97,7 @@ const SONG_MENU: Layout = {
  */
 const TAPE_MENU: Layout = {
   quick: ['playFromStart', 'playNext', 'addToQueue', 'share'],
-  rows: ['markTape', 'series', 'tapeFolder', 'tapeDetails', 'delete'],
+  rows: ['markTape', 'computer', 'series', 'tapeFolder', 'tapeDetails', 'delete'],
 };
 
 /** The shorter name an entry goes by across the top, where there is a quarter of the width for it. */
@@ -123,6 +114,9 @@ const ICONS: Partial<Record<Entry, MenuIcon>> = {
   album: DiscIcon,
   details: PencilIcon,
   tiles: KeysIcon,
+  dj: DjIcon,
+  trim: TrimIcon,
+  computer: ComputerIcon,
   share: ShareIcon,
   delete: TrashIcon,
   setAside: AsideIcon,
@@ -154,6 +148,12 @@ export function offered(action: TrackAction, track: Track, hidden?: readonly Tra
     !(isDiscoverTrack(track.id) && (NOT_FOR_DISCOVER as readonly string[]).includes(action)) &&
     // Only where there is a record to go to. A track whose album nobody knows would lead to an empty screen.
     (action !== 'album' || Boolean(track.album?.trim())) &&
+    // The DJ screen only in a build that has its decks.
+    (action !== 'dj' || djNative != null) &&
+    // A song's alone, in a build whose player can: a tape's places are kept in the whole recording.
+    (action !== 'trim' || (!tape && trimNative != null)) &&
+    // The computer's only while it is linked; a song listened to and not kept is no song of the computer's to play.
+    (action !== 'computer' || (linkedNow.get() && !listened && !isDiscoverTrack(track.id))) &&
     // Whichever says how it is set aside, if it is; a tape is in no Tracks view and no shuffle of everything.
     (!ASIDE.includes(action) || (!tape && ASIDE_BY[asideOf(track.id) ?? 'none'] === action))
   );
@@ -165,7 +165,7 @@ export function offered(action: TrackAction, track: Track, hidden?: readonly Tra
  * to, no details to edit and no file of the library's to delete. Put in a
  * list or hearted, it is kept, and becomes one.
  */
-const NOT_FOR_LISTENED = ['album', 'tiles', 'details', 'delete', 'setAside', 'bringBack', 'asideWith'] as const;
+const NOT_FOR_LISTENED = ['album', 'tiles', 'dj', 'trim', 'details', 'delete', 'setAside', 'bringBack', 'asideWith'] as const;
 
 /** The three that say how a song is set aside, one at a time: to set it aside, to bring it back, or that it went with others. */
 const ASIDE: readonly TrackAction[] = ['setAside', 'bringBack', 'asideWith'];

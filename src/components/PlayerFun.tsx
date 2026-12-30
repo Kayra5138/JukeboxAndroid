@@ -58,19 +58,17 @@ export function WaveTitle({ text, wave, style }: { text: string; wave: Animated.
 }
 
 /**
- * Words in the air, over the whole player: rising from [origin], the middle
- * of the lyrics button on the screen, or falling from the top as lines of
+ * Words in the air, over the whole player: rising from the middle
+ * of the lyrics button (`from`), or falling from the top as lines of
  * the song. Each goes once and is let go of when it has landed.
  */
 export function FlyingWords({
   items,
-  origin,
   ink,
   accent,
   onLanded,
 }: {
   items: readonly Flying[];
-  origin: { x: number; y: number };
   ink: string;
   accent: string;
   onLanded: (key: string) => void;
@@ -79,15 +77,17 @@ export function FlyingWords({
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} importantForAccessibility="no-hide-descendants">
       {items.map((item) => (
-        <Word key={item.key} item={item} origin={origin} width={width} height={height} ink={ink} accent={accent} onLanded={onLanded} />
+        <Word key={item.key} item={item} width={width} height={height} ink={ink} accent={accent} onLanded={onLanded} />
       ))}
     </View>
   );
 }
 
+/** A falling line sets off from no button. */
+const NOWHERE = { x: 0, y: 0 };
+
 function Word({
   item,
-  origin,
   width,
   height,
   ink,
@@ -95,7 +95,6 @@ function Word({
   onLanded,
 }: {
   item: Flying;
-  origin: { x: number; y: number };
   width: number;
   height: number;
   ink: string;
@@ -122,8 +121,8 @@ function Word({
   const style =
     item.kind === 'rise'
       ? {
-          left: (item.from ?? origin).x,
-          top: (item.from ?? origin).y,
+          left: (item.from ?? NOWHERE).x,
+          top: (item.from ?? NOWHERE).y,
           opacity: along.interpolate({ inputRange: [0, 0.1, 0.7, 1], outputRange: [0, 1, 1, 0] }),
           transform: [
             { translateX: along.interpolate({ inputRange: [0, 1], outputRange: [0, item.x * 130] }) },

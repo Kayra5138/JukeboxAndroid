@@ -46,11 +46,13 @@ data class TransitionSettings(
       of the seek fade in the first tenth of its slider and leaves the rest of
       the travel setting values nobody would ever want.
 
-      Five seconds of overlap is longer than all but the most deliberate mixes;
-      Spotify and Apple stop at twelve because twelve is where a DJ-style blend
-      lives, and that is not what this is for.
+      Eight seconds at most (4 Dec, Kayra, with the softer S of [FadeCurve]):
+      long enough for one song to be let go of slowly, short of the twelve
+      Spotify and Apple stop at, which is where a DJ-style blend lives, and
+      that is not what this is for. The opening decoded ahead of the next
+      song is longer than this (`Prefix.kt`).
     */
-    const val MAX_AUTO_MS = 5_000L
+    const val MAX_AUTO_MS = 8_000L
 
     /** A pressed button has to answer. Past a second or so it reads as lag. */
     const val MAX_MANUAL_MS = 2_000L
@@ -69,24 +71,6 @@ data class TransitionSettings(
      * halfway through its own ending.
      */
     const val MIN_BODY_MS = 5_000L
-
-    /**
-     * How long before the overlap the outgoing player is made ready.
-     *
-     * It has to be opened, prepared and seeked before it can produce a sample,
-     * and doing that at the moment of the crossfade would leave a hole exactly
-     * where the crossfade was supposed to be. It is then run in silence beside
-     * the main player and put in step with it: a start, a wait until its
-     * position can be believed, a correction, and the same wait again to see
-     * that the correction took, and a nudge or two to close what is left.
-     *
-     * Three seconds was not room for it on a Samsung, where the tail took a
-     * second to make its first sound: it was still being nudged with a tenth
-     * of a second to go, and handed over 22 ms out, which is the old track
-     * heard to skip at the very moment the next one begins to come in. Six
-     * leaves room for the start, a correction and the nudges after it.
-     */
-    const val PREPARE_MS = 6_000L
   }
 }
 
@@ -107,7 +91,9 @@ fun crossfadeStartMs(
   albumOfCurrent: String?,
   albumOfNext: String?,
   repeatOne: Boolean = false,
-  stopsHere: Boolean = false
+  stopsHere: Boolean = false,
+  /** How long the next song plays for, trimmed; nought where that is not known. */
+  nextDurationMs: Long = 0L
 ): Long? {
   if (!settings.enabled || settings.autoMs <= 0) return null
   if (!hasNext) return null
@@ -135,6 +121,8 @@ fun crossfadeStartMs(
 
   val fade = settings.autoMs.coerceAtMost(TransitionSettings.MAX_AUTO_MS)
   if (durationMs < fade + TransitionSettings.MIN_BODY_MS) return null
+  // The next as well: one shorter than the overlap runs out in the middle of it.
+  if (nextDurationMs in 1 until fade + TransitionSettings.MIN_BODY_MS) return null
 
   return durationMs - fade
 }
@@ -142,11 +130,11 @@ fun crossfadeStartMs(
 /**
  * How long a stretch of track takes to be heard at a given speed.
  *
- * Two clocks run through a crossfade and they only agree at a speed of one.
- * Where the overlap starts is a position in the track, and so is the length of
- * a fade, which is counted in the track's own samples before the speed is
- * applied to them. How long to wait before letting the second player go is
- * time on the wall. This and [trackMs] are the way from one to the other.
+ * Two clocks run through a fade and they only agree at a speed of one. The
+ * length of a fade is counted in the track's own samples before the speed is
+ * applied to them; how long to wait for it to finish, as a pause does before
+ * it stops the player, is time on the wall. This and [trackMs] are the way
+ * from one to the other.
  *
  * A speed that is not a speed -- nought, negative, not a number -- is taken as
  * one rather than divided by.

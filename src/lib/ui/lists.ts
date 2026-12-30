@@ -9,8 +9,9 @@
  * app closed twice like that on 19 October, both times on the next track
  * after the player had sat paused with the library under it
  * ("addViewAt: failed to insert view … at index 1", `IndexOutOfBoundsException`
- * in `ReactClippingViewManager`). The lists only ever draw the rows near the
- * screen anyway, so leaving the rest in place costs next to nothing.
+ * in `ReactClippingViewManager`). The lists only ever keep the rows near the
+ * screen anyway, and those of them out of sight are passed over as the list
+ * is drawn under glass (`Culling.kt`).
  */
 export const CLIP_SUBVIEWS = false;
 

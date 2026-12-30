@@ -1,6 +1,6 @@
 {
   "name": "jukebox",
-  "version": "0.42.0",
+  "version": "0.43.0",
   "author": "Kayra5138",
   "engines": {
     "node": ">=22.6"
@@ -33,7 +33,7 @@
     "franc": "^6.2.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "react-native": "0.86.2",
+    "react-native": "0.86.3",
     "react-native-gesture-handler": "~2.32.0",
     "react-native-reanimated": "4.5.1",
     "react-native-safe-area-context": "~5.7.0",
@@ -55,7 +55,8 @@
   },
   "reanimated": {
     "staticFeatureFlags": {
-      "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true
+      "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true,
+      "FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS": false
     }
   }
 }

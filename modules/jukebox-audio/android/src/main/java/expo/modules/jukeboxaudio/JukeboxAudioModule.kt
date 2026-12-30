@@ -103,6 +103,7 @@ class JukeboxAudioModule : Module() {
       Prop("overlay") { view: FrostView, colour: Int -> view.setOverlay(colour) }
       Prop("lens") { view: FrostView, lens: List<Float>? -> view.setLens(lens) }
       Prop("behindId") { view: FrostView, id: Int? -> view.setBehindId(id) }
+      Prop("alone") { view: FrostView, alone: Boolean -> view.setAlone(alone) }
     }
     // The arm over a record in the player: see [TonearmView].
     View(TonearmView::class) {
@@ -144,6 +145,14 @@ class JukeboxAudioModule : Module() {
     View(SkyPatternView::class) {
       Name("SkyPatternView")
       Prop("pattern") { view: SkyPatternView, json: String? -> view.setPattern(json) }
+    }
+    // Rain on the window in front of Rainy glass's picture: see [RainView].
+    View(RainView::class) {
+      Name("RainView")
+      Prop("picture") { view: RainView, uri: String? -> view.setPicture(uri) }
+      Prop("across") { view: RainView, share: Float -> view.setAcross(share) }
+      Prop("down") { view: RainView, share: Float -> view.setDown(share) }
+      Prop("active") { view: RainView, on: Boolean -> view.setActive(on) }
     }
     // A pattern under a recap card's writing: see [GroundView].
     View(GroundView::class) {
@@ -195,6 +204,9 @@ class JukeboxAudioModule : Module() {
       Prop("clear") { view: LassoView, at: Int -> view.setClear(at) }
     }
 
+    // A part of a long page, left out of the drawing while it is well off the screen: see [FarView].
+    View(FarView::class) { Name("FarView") }
+
     // What is in it left standing and laid out, and, shut, not drawn: see [CurtainView].
     View(CurtainView::class) {
       Name("CurtainView")
@@ -203,7 +215,7 @@ class JukeboxAudioModule : Module() {
     }
 
     Events("onTrackChange", "onPlaybackStateChange", "onQueueEnded", "onPlaybackError", "onQueueReplaced",
-      "onSleepTimerChange", "onRepeatModeChange", "onOpenPlayer", "onPlaybackParamsChange", "onOpenAudio")
+      "onSleepTimerChange", "onRepeatModeChange", "onOpenPlayer", "onPlaybackParamsChange", "onOpenAudio", "onSharedText")
 
     /*
       The widget's cover, pressed while the app was already running. The app
@@ -219,6 +231,8 @@ class JukeboxAudioModule : Module() {
       // A sound file opened with the app, or shared to it, while it was running: see [OpenedAudio].
       val opened = OpenedAudio.take(intent)
       if (opened.isNotEmpty()) sendEvent("onOpenAudio", mapOf("uris" to opened))
+      // Words shared to it while it was running, a song's link among them: see [SharedText].
+      SharedText.take(intent)?.let { sendEvent("onSharedText", mapOf("text" to it)) }
     }
 
     /*
@@ -251,6 +265,23 @@ class JukeboxAudioModule : Module() {
     /** The sound files the app was started to open or was shared, once: see [OpenedAudio]. */
     Function("takeOpenedAudio") {
       OpenedAudio.take(appContext.currentActivity?.intent)
+    }
+
+    /** Words shared to the app that started it, a song's link among them: see [SharedText]. */
+    Function("takeSharedText") {
+      SharedText.take(appContext.currentActivity?.intent)
+    }
+
+    /** Whether YouTube Music's and Spotify's song links come to the app when tapped, by address; null before Android 12: see [ForeignLinks]. */
+    Function("foreignLinksOpen") {
+      val context = appContext.reactContext ?: return@Function null
+      ForeignLinks.state(context)
+    }
+
+    /** The app's "Open by default" screen, where those addresses are added: see [ForeignLinks]. */
+    Function("openLinkSettings") {
+      val context = appContext.currentActivity ?: appContext.reactContext ?: return@Function false
+      ForeignLinks.openSettings(context)
     }
 
     /** A sound file opened with the app made ready to play: see [OpenedAudio.read]. */
@@ -479,6 +510,8 @@ class JukeboxAudioModule : Module() {
         mapOf(
           "stops" to reading.stops,
           "main" to reading.main,
+          // The colour it shows most of, for the player's motions: see [CoverHues.dominant].
+          "dominant" to reading.dominant,
           // Each family of colour as [hue in degrees, chroma, share]: see [CoverHues].
           "hues" to reading.hues.map { listOf(it.hue, it.chroma, it.weight) }
         )
@@ -805,6 +838,11 @@ class JukeboxAudioModule : Module() {
 
     AsyncFunction("setQueueAsync") { tracks: List<Map<String, Any?>>, startIndex: Int, autoPlay: Boolean ->
       player?.setQueue(tracks, startIndex, autoPlay)
+    }
+
+    // The same, [startMs] into the song it starts at: a song taken over from another device, from where it was (sync).
+    AsyncFunction("setQueueAtAsync") { tracks: List<Map<String, Any?>>, startIndex: Int, autoPlay: Boolean, startMs: Double ->
+      player?.setQueue(tracks, startIndex, autoPlay, startMs.toLong())
     }
 
     AsyncFunction("playAsync") {

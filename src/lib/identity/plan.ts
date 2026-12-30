@@ -1,6 +1,6 @@
 import type { BackupTrack } from '../backup/format.ts';
 import { matchTracks, type LocalTrack } from '../backup/match.ts';
-import { looseSongKey } from '../discover/variants.ts';
+import { leadKey, looseSongKey } from '../discover/variants.ts';
 import { LISTEN_PREFIX } from '../listen/rules.ts';
 
 /**
@@ -460,10 +460,12 @@ export const heardBefore = (id: string): boolean => id.startsWith('discover:') |
 export function orphansAlike(orphans: Orphan[], library: Scanned[], noted: Noted[]): { moves: Pair[]; asks: Pair[] } {
   const found = { moves: [] as Pair[], asks: [] as Pair[] };
   if (orphans.length === 0) return found;
-  const keyOf = songKey;
+  // Only the songs of somebody a lost history is by have their titles read: no other can have the key of one.
+  const sought = new Set(orphans.map((orphan) => leadKey(orphan.artist)));
   const songs = new Map<string, string[]>();
   for (const track of library) {
-    const key = keyOf(track.title, track.artist);
+    if (!sought.has(leadKey(track.artist))) continue;
+    const key = songKey(track.title, track.artist);
     if (!key) continue;
     const ids = songs.get(key);
     if (ids) ids.push(track.id);
@@ -471,7 +473,7 @@ export function orphansAlike(orphans: Orphan[], library: Scanned[], noted: Noted
   }
   const states = new Map(noted.map((pair) => [pairKey(pair.from, pair.to), pair.state]));
   for (const orphan of orphans) {
-    const key = keyOf(orphan.title, orphan.artist);
+    const key = songKey(orphan.title, orphan.artist);
     const ids = key ? songs.get(key) : undefined;
     if (!ids || ids.length !== 1 || ids[0] === orphan.id) continue;
     const pair = { from: orphan.id, to: ids[0]! };

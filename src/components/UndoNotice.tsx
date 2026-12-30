@@ -6,7 +6,7 @@ import { FLOAT_MARGIN, useSpot } from './DownloadsButton';
 import { useFrontTabTarget, usePlayerTarget } from './Frosted';
 import { BesideDownloads, Snack } from './Snack';
 import { useT } from '../lib/i18n/index';
-import { usePlayerUp } from '../lib/player/NowPlayingSheet';
+import { usePlayerUp } from '../lib/player/playerUp';
 import { haptic } from '../lib/ui/haptics';
 import { takeUndo, useUndoOffer, type UndoOffer } from '../lib/ui/undo';
 

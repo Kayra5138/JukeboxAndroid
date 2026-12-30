@@ -5,25 +5,28 @@ A music player for Android that plays the files already on your phone.
 No account needed, no server, no ads, no tracking. Your library, your listening
 history and your stats stay on the device. It is free software
 (GPL-3.0-or-later), and it comes with a rhythm game built out of your own songs,
-because why not.
+because why not. [Jukebox for the computer](https://github.com/Kayra5138/JukeboxDesktop)
+is its other half: the two can be kept in step over your home network.
 
 <p>
-  <img src="docs/screenshots/player.jpg" width="16%" alt="The player, with what is up next under it">
-  <img src="docs/screenshots/library.jpg" width="16%" alt="The library's tracks, in a theme of glass">
-  <img src="docs/screenshots/tapes.jpg" width="16%" alt="Tapes: shows followed, books and other recordings, each carried on from where it was left">
-  <img src="docs/screenshots/lists.jpg" width="16%" alt="Lists: Favorites, your own lists and the ones made from your listening">
-  <img src="docs/screenshots/stats.jpg" width="16%" alt="Stats for the last seven days, with the time before beside each figure">
-  <img src="docs/screenshots/themes.jpg" width="16%" alt="Some of the themes: light, dark, and glass">
+  <img src="docs/screenshots/player.jpg" width="16%" alt="The player, a record with the cover for its label, with what is up next under it">
+  <img src="docs/screenshots/library.jpg" width="16%" alt="The library's tracks under shelves of covers, in a theme of glass">
+  <img src="docs/screenshots/artists.jpg" width="16%" alt="The artists as a map, those alike standing near each other">
+  <img src="docs/screenshots/tapes.jpg" width="16%" alt="Tapes on a bookcase: a book part way through, a show with new episodes">
+  <img src="docs/screenshots/lists.jpg" width="16%" alt="The lists made from your listening">
+  <img src="docs/screenshots/stats.jpg" width="16%" alt="Stats for the year, with the year before beside each figure">
 </p>
 <p>
-  <img src="docs/screenshots/lyrics.jpg" width="19%" alt="The lyrics following the song in the player">
-  <img src="docs/screenshots/artist.jpg" width="19%" alt="An artist's page, with their albums">
-  <img src="docs/screenshots/recap.jpg" width="19%" alt="A recap card of the last seven days, to save or share">
-  <img src="docs/screenshots/discover.jpg" width="19%" alt="Discover: songs you do not have, each with the reason it is there">
-  <img src="docs/screenshots/tiles.gif" width="19%" alt="Piano tiles, played to one of your own songs">
+  <img src="docs/screenshots/lyrics.jpg" width="16%" alt="The lyrics following the song in the player">
+  <img src="docs/screenshots/trim.jpg" width="16%" alt="Trimming a song: its start moved in, on the whole song and close up">
+  <img src="docs/screenshots/recap.jpg" width="16%" alt="A card of the year's recap: the top artists on a podium">
+  <img src="docs/screenshots/discover.jpg" width="16%" alt="Discover: songs you do not have, each with the reason it is there">
+  <img src="docs/screenshots/themes.jpg" width="16%" alt="Some of the themes: glass, flat and special">
+  <img src="docs/screenshots/tiles.gif" width="16%" alt="Piano tiles, played to one of your own songs">
 </p>
 <p>
-  <img src="docs/screenshots/rack.jpg" width="66%" alt="Albums as a rack of records, with the phone on its side">
+  <img src="docs/screenshots/rack.jpg" width="49%" alt="Albums as a rack of records, with the phone on its side">
+  <img src="docs/screenshots/dj.jpg" width="49%" alt="The DJ deck: two records, their waveforms one over the other, and the mixer between them">
 </p>
 
 ## Install
@@ -82,18 +85,24 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
 - Leave folders out (voice notes, call recordings, ringtones) and hide files
   shorter than 10, 30 or 60 seconds. Nothing is deleted, and a folder switched
   back on comes back with its history.
-- **Set aside** what you do not want in the general mix: a song, an album,
-  an artist, a list, a folder or a tag. It is kept out of Tracks, out of shuffling
+- **Set aside** what you do not want in the general mix: a song, an album, an
+  artist, a list, a folder or a tag. It is kept out of Tracks, out of shuffling
   everything (on the phone, the widget and in the car) and out of the songs
-  picked to keep the music going, and stays on its album, under its artist
-  and folder, in your lists and in search, playing when you play any of
-  those. Nothing is deleted; Settings › Library lists what is set aside and
-  brings it back.
+  picked to keep the music going, and stays on its album, under its artist and
+  folder, in your lists and in search, playing when you play any of those.
+  Nothing is deleted; Settings → Library lists what is set aside and brings it
+  back.
 - Browse by track or by album. Sort by name, date added or most played, and
   search as you type.
+- **The albums with their songs under them**, one record after another. A
+  record's arrow folds it, and holding the arrow, or the line at the head of
+  the list, folds or opens them all. On its side, the phone shows each open
+  record's cover large with the songs beside it.
 - Or by artist, where a song by two artists is under both, or by the folders
-  the files are kept in. Settings chooses which of the four views are offered,
-  and each keeps its own sort order.
+  the files are kept in. Settings chooses which of the five views are offered
+  (the fifth is [Tapes](#tapes)), and each keeps its own sort order.
+- **The folders as a tree**, from the view button: every folder on one page,
+  each opened where it stands.
 - **The artists as a map**, from the view button beside the library's tabs: a circle for
   each, as big as their songs are many and with their picture, a line to
   everyone they share a song with, and the genres gathered each in a colour of
@@ -122,8 +131,9 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
   it, with the whole list under them.
 - Swipe a track right to play it next, left to add it to the end of the queue.
 - Long-press a track for the full menu: play next, add to queue, go to album,
-  add to a list, piano tiles, view & edit details, delete from the phone. The
-  same menu opens on an album, artist, folder or list page and in the queue.
+  add to a list, share, trim, piano tiles, the DJ deck, view & edit details,
+  delete from the phone. The same menu opens on an album, artist, folder or list page
+  and in the queue.
 - Select several tracks at once to queue them, add them to a list, tag them,
   write their details into the files or delete them. In the album, artist and
   folder views a tick takes the whole group, and shows a dash when only part
@@ -142,14 +152,14 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
   suggested (most listens first), moves each copy's history to it, and
   deletes the rest with one confirmation from Android. Search results and
   playlist imports know a song is in the library by the same rule.
-- **Free up space**, in Settings → Library, lists songs that could go, in
-  groups with the room each would free: copies of the same song, songs
-  skipped early on far more than heard (a skip in the first seconds, or once
-  most of the song was heard, is not counted against it), songs never played
-  in six months on the phone, songs not played for six months, and the
-  largest files. Each says why it is there and which lists it is in. Tick
-  some and delete them with one confirmation from Android; a copy's history
-  moves to the copy kept first. Tapes are never listed.
+- **Free up space**, in Settings → Storage, lists songs that could go, in
+  groups with the room each would free: copies of the same song, songs skipped
+  early on far more than heard (a skip in the first seconds, or once most of
+  the song was heard, is not counted against it), songs never played in six
+  months on the phone, songs not played for six months, and the largest files.
+  Each says why it is there and which lists it is in. Tick some and delete them
+  with one confirmation from Android; a copy's history moves to the copy kept
+  first. Tapes are never listed.
 - **Delete unplayed downloads**, on the same screen and off unless turned on,
   deletes songs the app downloaded itself once nobody has listened to them
   for the months you choose, looking once a day. Never the song playing, a
@@ -161,25 +171,24 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
   the Search tab and searches for them there.
 - Albums, lists, artists and folders open with **Play**, **Shuffle** and
   **Add to queue** side by side.
-- **The shuffle button over the tracks plays what you choose**: everything
-  (as it always did), Favorites, any list or smart list, or one of the lists
-  made from your listening, under Settings › Library. Hold it and a list of
-  them opens under your finger: slide to one and let go to shuffle it just
-  once, or let go without moving to tap one, with *Change what the button
-  plays…* at the foot. It says the name of what it plays, words of your own,
-  or nothing beside its icon. The widget and the car shuffle the same.
+- **The shuffle button over the tracks plays what you choose**: everything (as
+  it always did), Favorites, any list or smart list, or one of the lists made
+  from your listening, under Settings → Library. Hold it and a list of them
+  opens under your finger: slide to one and let go to shuffle it just once, or
+  let go without moving to tap one, with *Change what the button plays…* at the
+  foot. It says the name of what it plays, words of your own, or nothing beside
+  its icon. The widget and the car shuffle the same.
 - In the player, the artist's name and the album under the title open that
   artist and that record, as they do on a record's page, in menus and on the
   rack; a song's own row is for the song, and its names there are words only.
   A name leading from one artist or record page to another opens it in place
   of the one you were on, and Back goes back through them in turn; the name
   of the page you are on does nothing.
-- **What stands where the cover is** in the player, under Settings → Look &
-  feel → Player look, or from the settings button in the player itself: the
-  cover, or a record with the cover for its label, turning while it plays,
-  with a tonearm over it if you like, its needle going in as the song goes on;
-  for tapes, a cassette whose tape winds from one reel to the other as the
-  part goes on.
+- **What stands where the cover is** in the player, under Settings → Player →
+  Player look, or from the settings button in the player itself: the cover, or
+  a record with the cover for its label, turning while it plays, with a tonearm
+  over it if you like, its needle going in as the song goes on; for tapes, a
+  cassette whose tape winds from one reel to the other as the part goes on.
 - **Something moving with the music** round it, if you like, in time with
   what you hear, through headphones as well: a spectrum, bars of how loud each
   pitch is rising from the foot of the cover or standing out round the label
@@ -191,7 +200,13 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
   the whole player. No
   recording permission: the app reads the music it is playing. It draws only
   while the music plays and the player is open.
-- A queue you can reorder, trim and jump around in.
+- A queue you can reorder, shorten and jump around in.
+- **Trim a song**: take off a long intro or a silent end, from the song's menu.
+  You choose by ear: hold an end and move it, and you hear the song where it
+  stands; or play it and press where it should start or end. **Find the
+  silence** takes off what is silent at either end. The file is never changed,
+  only where it is played from and to, and **Reset** gives the whole song back.
+  Crossfade meets it where it now starts and ends, and lyrics stay in time.
 - **What a tap plays** is yours to choose: the rest of the list (as it always
   was), the rest of it shuffled, similar songs, or only that song. On Tracks
   and in search results, and on albums and lists too if you say so. Similar
@@ -206,6 +221,11 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
   added a few songs early, so crossfade and the lock screen work as for any
   queue, under a heading of their own that one tap clears; what you add goes
   above them.
+- **The mini player is yours to arrange**, under Settings → Mini player: how
+  far the song is as a line or a fill, what stands under the name, a square,
+  round or turning cover, up to four buttons, what a swipe does (another song,
+  a place in the song, the volume) and what holding it opens. It can wear the
+  cover's colour, and be laid out for the left hand.
 - A button on the player puts the playing song into a list in two taps.
 - Repeat off, one or all.
 - Jump back and forward by 5, 10, 15, 30 or 60 seconds (your pick).
@@ -237,20 +257,47 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
   they add up to, a preamp that makes room for the boosts, and presets you can
   keep. Imports AutoEQ's headphone corrections (`ParametricEQ.txt`), pasted or
   from a file. Plus the phone's bass boost, surround and loudness.
-- Real crossfade. A second player carries the tail of the outgoing track,
-  started early and in silence so that the overlap begins without a gap.
-  Separate lengths for a track ending, a skip, a pause and a seek.
+- Real crossfade, up to eight seconds. The next song is mixed into the end of
+  the one playing sample by sample, on the same output, so there is no gap, no
+  jump and no change of speed where they meet. A skip, a pause and a seek have
+  fades of their own, each with its own length.
 - Stereo effects: width, balance, channel swap, headphone crossfeed, slow
-  rotation ("8D") and a preamp.
-- One-tap presets: Mono, Wide, Headphones, 8D, Karaoke-ish.
+  rotation ("8D"), reverb and a preamp.
+- One-tap presets: Mono, Wide, Headphones, 8D, Karaoke-ish, Nightcore, Slowed +
+  reverb.
 - Voice effects: Robot, Vintage, Swirl, Chipmunk, More chipmunk.
-- Presets and voices are one tap away in the player's own settings sheet. The
+- Presets and voices are one tap away in the player's own settings card. The
   fine-tuning sliders live on their own screen.
 - Even loudness (ReplayGain): a switch in Settings brings every track to
   -18 LUFS. A file's own ReplayGain or R128 tags are used where it has them;
   anything else, downloads included, is measured on the phone once (EBU R 128)
   and remembered. An album played in order keeps one gain. Nothing is turned up
   past a decibel under clipping.
+
+### DJ deck
+
+Long-press a song and choose **DJ deck**: two decks side by side, on a screen
+held sideways and in the app's own theme.
+
+- **Two records to put your hands on.** Each turns under your finger, with the
+  sound following it, and can be pushed on or held back. Both waveforms run one
+  over the other, so the beats can be lined up by eye.
+- **Tempo and key are found on the phone**, for a song as it is loaded and for
+  the rest of the library while the decks are open. A tempo read wrong is put right by halving,
+  doubling, typing or tapping along; the beat grid can be moved by hand.
+- **Sync** brings one deck to the other's beat. Key lock keeps a song in its
+  key as its tempo changes, the tempo faders reach 8, 16 or 50 per cent, and
+  *Tempo blend* takes the tempo across with the crossfader.
+- **Hot cues and loops**, kept on the beat by Quantize. Hold and draw on the
+  song's strip for a loop of your own.
+- **A mixer**: a crossfader, and volume, bass, mid and filter for each deck.
+- **Effects to play with a finger**: echo, flanger, ping pong, phaser, reverb,
+  slicer, brake and reverse.
+- **Choosing what comes next**: songs sorted by tempo, those that go with a
+  deck, those in a matching key, suggestions, a crate to put songs by in, and
+  what this set has played already.
+- **Record the mix** keeps everything heard from that moment as a sound file in
+  `Music/DJ mixes`.
 
 ### Lyrics
 
@@ -304,11 +351,11 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
   MusicBrainz knows the artist but not the name, the song can still be
   matched by its length, if only one recording of that artist is that long.
   A live, remix or instrumental version is never taken for the original.
-- **Names in other writings.** Where a lookup finds a song's name both in
-  Latin letters and in its own writing, Settings → Look & feel chooses which the
-  library shows: Latin letters (the default) or the original. Songs looked up
-  before this fill in when they are looked up again (select them, then
-  More… → Look up details).
+- **Names in other writings.** Where a lookup finds a song's name both in Latin
+  letters and in its own writing, Settings → Language chooses which the library
+  shows: Latin letters (the default) or the original. Songs looked up before
+  this fill in when they are looked up again (select them, then More… → Look up
+  details).
 - Emoji that Android's scanner turned into question marks in a title, artist
   or album are put back from the file's own name.
 - Everything is editable, and a later lookup never overwrites what you typed.
@@ -362,13 +409,15 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
 ### Lists and albums
 
 - **Favorites**, a list that is always there, newest first. The heart on the
-  player puts the song playing in it and takes it out again, and so does
-  the heart beside the song's name in its menu; songs chosen together go in
-  from *Add to list*, where it comes first. It can be renamed and emptied but
-  not deleted. One switch in Settings → Player hides the list, the heart and
-  the heart in the menu together; what is in it waits.
+  player puts the song playing in it and takes it out again, and so does the
+  heart beside the song's name in its menu; songs chosen together go in from
+  *Add to list*, where it comes first. It can be renamed and emptied but not
+  deleted. One switch in Settings → Lists hides the list, the heart and the
+  heart in the menu together; what is in it waits.
 - Lists ordered by hand, with a cover of your choice: a grid of four, one
-  track's cover, or a picture from your phone.
+  track's cover, or a picture from your phone. Pin the ones you use most, copy
+  one, merge several, or make one out of the queue; the lists themselves sort
+  by when they were played or made, by name, size or length, or by hand.
 - Make a list from a tag in two ways. A *following* list always mirrors the
   tag. A *copy* is yours to rearrange.
 - **Smart lists** are made of rules: tag, artist, album artist, album, genre,
@@ -401,8 +450,11 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
   kinds, folders and podcasts are left out.
 - Suggestions for what else belongs in a list, based on its tags. Rare tags
   weigh more than common ones.
-- Four automatic lists built from your history: Most played, New this month,
-  Forgotten and Skipped most.
+- Nineteen lists that make themselves out of your library and your listening:
+  Most played, Recently played, New this month, Never played, Forgotten,
+  Skipped most, Around this hour, Mornings, Evenings, Nights, Weekends,
+  Recently added, Downloaded, A year ago, This year, Not lately, Never skipped,
+  Heard once, and Loved, rarely played.
 - A list keeps a song whose file is not in the library just now (the folder
   narrowed, a card out) and says how many are away. Only erasing the file
   takes it off.
@@ -468,8 +520,8 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
 ### ListenBrainz (experimental)
 
 - Optional, and off until you set it up. It is the one thing in the app that
-  needs an account: paste your ListenBrainz user token at the foot of
-  Settings, under Experimental. With no token nothing is ever sent.
+  needs an account: paste your ListenBrainz user token under Settings → Your
+  data, in Experimental. With no token nothing is ever sent.
 - ListenBrainz only takes listens for an account with a verified e-mail
   address. If it refuses them, the card says what it said, and the token is
   kept.
@@ -543,6 +595,8 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
   its menu and it is copied into the library, its history with it; otherwise it
   is deleted a week after it was fetched (Settings → Downloads & Discover sets
   how long), unless it is still in the queue.
+- **Everything known about a video** (its whole name, channel, length and the
+  rest) is shown when a result is held.
 - Save as MP3 or keep the original audio.
 - A playlist becomes a local list with the same name, in the same order and
   without duplicates.
@@ -564,9 +618,9 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
 - **A download that fails is tried once more by itself**, after a short
   wait, when trying again could help: the network, a time-out, the app being
   closed in the middle. The queue says so on the row.
-- **A floating button** appears while something is being fetched and says
-  what, and how much is left; it can be switched off under Settings →
-  Downloads.
+- **A floating button** appears while something is being fetched and says what,
+  and how much is left; it can be switched off under Settings → Downloads &
+  Discover.
 - **yt-dlp can be brought up to date from inside the app.** When YouTube
   changes, an old yt-dlp begins to fail. Downloads names the version in use,
   says when there is a newer one, and fetches it when you ask: from yt-dlp's
@@ -576,7 +630,7 @@ Battery → Background usage limits → Never sleeping apps* (on other phones:
 ### Tapes
 
 Books, podcasts, talks and long recordings, kept apart from the music. A view
-of their own in the library, switched on in the setup or under Look & feel,
+of their own in the library, switched on in the setup or in Settings,
 for anything in the **Tapes** folder of your library folder.
 
 - **They play on from where you left them**, each one, kept by the player
@@ -593,6 +647,10 @@ for anything in the **Tapes** folder of your library folder.
   far in it is and how long is left and a button that carries it on. Shows you
   follow, books and other tapes can be shown together or a kind at a time, and
   sorted by when you last listened, by name or by what came newest.
+- **A bookcase**, from the view button: books stand by their spines, as tall as
+  they are long, the one you are part way through faces you with a ribbon in
+  it, and the shows you follow are cassettes that say how many episodes are
+  new.
 - **Add tapes** brings them in four ways:
   - **YouTube**: a video or a playlist, a playlist becoming a numbered book in
     a folder of its own. No length limit, and the video's chapters come with it.
@@ -642,8 +700,8 @@ from the song itself.
   holds included. What you learned the first time still works the third.
 - **A ladder of keys.** Every key has the same height and each one starts where
   the last ended. Long notes become hold keys.
-- **Holds are worth their length.** One point per row, and a hold counts as
-  kept at 60% so your hand is free before the next key.
+- **Holds are worth their length.** Every row of one scores, and a hold counts
+  as kept at 60% so your hand is free before the next key.
 - **It breathes with the music.** Rows stay empty where the song is silent
   (30 dB under its usual level for 1.5 s) and where it eases off.
 - **Four difficulties: Easy, Normal, Hard, Harder.** Each one runs at the same
@@ -651,7 +709,16 @@ from the song itself.
   cut into a whole number of keys.
 - **Two-finger notes** on Hard and Harder, on the moments the music hits
   hardest, never in neighbouring columns.
-- **Five lives.** Fifty clean keys in a row give one back.
+- **Five lives**, as hearts. Once one is lost, a heart of its own fills as you
+  play cleanly, and gives it back at fifty keys in a row.
+- **A combo that pays.** A key is worth ten points, and from two to seven times
+  that at 50, 100, 200, 300, 500 and 750 in a row. The bar that counts the
+  combo catches fire at 50 and burns higher at each step: orange, crimson,
+  blue, black and red, then pink and purple, with each key struck throwing off
+  more of the same. A slip, or a hold let go of early, sets it back one step rather
+  than ending it.
+- **The words on the board**, if the song has timed lyrics: as they are sung,
+  or translated.
 - **Sounds that cannot clash with the song.** Every effect is shaped noise with
   no pitch: tap, empty tap, missed key, a soft breath while holding, a rising
   sweep for a completed hold.
@@ -676,21 +743,22 @@ from the song itself.
   it later. The notification, the widget and Android Auto follow the same
   choice. Everything but English was translated by AI; see
   [Development](#development) if a line reads wrong.
-- **Vibration that answers a touch**, and as much of it as you like:
-  holds and drags, switches and choices, the stops on a slider (normal speed,
-  0 dB), results, the player's buttons and the game. Settings → Look & feel →
-  Vibration chooses all of it, the essential few, none, or a group at a time,
-  and how strong. The phone's own touch-feedback switch is heeded first.
+- **Vibration that answers a touch**, and as much of it as you like: holds and
+  drags, switches and choices, the stops on a slider (normal speed, 0 dB),
+  results, the player's buttons and the game. Settings → Motion and vibration
+  chooses all of it, the essential few, none, or a group at a time, and how
+  strong. The phone's own touch-feedback switch is heeded first.
 - **A short setup on the first start**: the language, the look (every theme,
   on the shelves Settings has; the app comes in Night glass), Discover,
   what a tap on a song plays and whether to keep playing similar songs, each
   step skippable. Somebody
   updating is shown, once, only the steps added since they last saw it.
-- **The first start again**, from the foot of Settings: the setup, the offer
-  to find covers and the tips, as on the day it was installed, with your
-  music, lists and settings left as they are.
-- **Tabs you do not use can go.** Lists, Search and Stats can each be taken
-  off the bar in Settings → Look & feel; Library and Settings stay.
+- **The first start again**, from Settings → About: the setup, the offer to
+  find covers and the tips, as on the day it was installed, with your music,
+  lists and settings left as they are.
+- **Tabs you do not use can go.** Lists, Search and Stats can each be taken off
+  the bar in Settings → Screen layout; Library and Settings stay, and the order
+  is yours.
 - **Names under the tabs**, if you want them: the bar shows its icons alone
   until you switch the names on.
 - **The tab you are on, pressed again**, goes back a step at a time: out of
@@ -702,24 +770,30 @@ from the song itself.
   dark.
 - **A different theme each time**, if you like: tick the themes you want and
   the app opens in one of them at random, never the one it was last in.
-- Twenty-two themes, or follow the phone between light and dark. Six light
-  ones (Sweet pastel, Sepia, Ice, Mint, Lavender, Peach), six dark (Pure
-  black for OLED, Midnight blue, Forest, Sunset, Dark pastel, Plum), four of
-  glass and a high-contrast one.
-- **Glass both ways.** In the glass themes a screen opens over the one it
-  came from, which shows through out of focus, and lists scroll under the top
-  bar, the tab bar and the mini player and show through them, out of focus;
-  the bars are dense enough that their words stay readable whatever passes
-  under. It is the same on every phone the app runs on, Android 10 and 11
-  included, and costs little: a bar blurs only what is under it, and nothing
-  is drawn while nothing moves.
-- **Glass and gloss.** Night glass and Frosted glass are panes over a slow
-  sky, by night and by day; Aero is the polished look of an old desktop, sky
-  over grass with a band of gloss on everything; Cover glass is the night
-  glass over a sky made from the record that is playing. Cards let the page
-  through, what is behind a sheet or a dialog goes out of focus while it is
-  open, and the player
-  wears its cover, blurred, as its page.
+- **Thirty-four themes**, on shelves: hold one to see the app in it before you
+  choose.
+  - *Glass, light*: Frosted, Aero, Aqua, Sakura, DORFic, Citrus and Adaptive.
+  - *Glass, dark*: Night, Sundown, Deep, Obsidian, Amber, Forest and Adaptive.
+  - *Flat, light*: Basic, Sweet pastel, Ice, Lavender, Peach, Mint and
+    Adaptive.
+  - *Flat, dark*: Basic, Dark pastel, Midnight blue, Plum, Sunset, Forest and
+    Adaptive.
+  - *Special*: Rainy glass, Pure black for OLED, Sepia, System colours, High
+    contrast and Custom.
+- **Glass both ways.** In the glass themes a screen opens over the one it came
+  from, which shows through out of focus, and lists scroll under the top bar,
+  the tab bar and the mini player and show through them. On Android 13 and
+  newer the panes bend what is behind them like a lens; older phones get the
+  blur alone. What is behind a sheet or a dialog goes out of focus while it is
+  open, and the player wears its cover, blurred, as its page. A switch puts a
+  plain, soft gradient behind the glass in place of the picture.
+- **Rainy glass** rains: drops land on the window, run together and slide down
+  it. On Android 12 and older it is a still picture of the same rain.
+- **Adaptive** takes its colours from the record that is playing: the accent in
+  the flat ones, the whole sky behind the panes in the glass ones.
+- **Sepia** warms the whole window, covers included, to keep its blue light low.
+- **Every flat theme has a depth of its own**: light at the corners of the
+  page, and cards raised, sunk or flat on it.
 - **Custom** is a theme of your own from two or three colours: the page, the
   accent, and the cards if you want to choose them. Everything else is
   worked out, the text always so that it can be read; a colour that could
@@ -727,10 +801,13 @@ from the song itself.
 - **High contrast** is for seeing with, not for looking at: black, white and
   yellow, every card, chip and field with a line round it, and nothing told
   apart by a shade of grey.
-- **From the cover** takes its accent from the record that is playing, and
-  keeps the usual one for a cover with no colour in it.
 - **System colours** uses the palette Android 12 and newer make from your
   wallpaper.
+- **Corners from square to very round**, in seven steps, with the covers' own
+  set apart from the rest.
+- **Bars that float**: the top bar, the tab bar and the mini player stand clear
+  of the edges as panes of their own, or run the whole width, all together or
+  one at a time, and neighbours can be joined into a single pane.
 - **The top bar can go out of the way** as a list is scrolled down, and comes
   back with the first move up (a switch under Screen layout, off unless
   turned on).
@@ -760,21 +837,48 @@ from the song itself.
   eight of its own. Near the edge of the screen the ring moves in, and is
   measured from its own middle.
 - Three dots at the end of every row of tracks open its menu, as holding one
-  does; Settings → Look & feel can take them away.
+  does; Settings → Lists and rows can take them away.
 - **Share** in a song's menu, on the ring, or for songs chosen together: one
   song as a link, which opens it in Jukebox for whoever taps it, found in
   their library or played from YouTube; or the file itself, as a sound or as
   a document, to a chat, a mail, a phone nearby.
+- **Song links from YouTube Music and Spotify open here too**: shared to
+  Jukebox from the other app, or tapped, once Android has been told to send
+  them here (Settings → Downloads & Discover). The song is found in your
+  library, or offered to listen to or download.
 - Pause, then swipe the notification away to close the music.
 - Playback keeps going with the app closed.
 - A landscape layout: tabs move to a rail on the left, the player to a panel on
   the right.
 - A "hold the decoration still" switch for older phones. It turns off the
-  decorative animations and leaves the game playable. Android's own "Remove
-  animations" does the same.
+  decorative animations, the blur and the glass, and leaves the game playable.
+  Android's own "Remove animations" does the same.
 - Usable with TalkBack: every control is named, sliders and the scrubber move
   by swipe, queue and list rows have move actions, and progress is read out.
   Rows grow with large text instead of cutting it off.
+
+### With your computer
+
+[Jukebox Desktop](https://github.com/Kayra5138/JukeboxDesktop) is the same
+player for a computer. Pair the two once, under Settings → Sync, by scanning the
+QR code it shows or typing the code beside it.
+
+- **Directly between the two**, over your home network and encrypted. There is
+  no server and no account, and nothing goes through the internet.
+- **Kept in step by itself**: listens and skips, lists and favorites, tags,
+  details and covers you corrected, where songs are trimmed, your place and
+  marks in each tape, the shows you follow, and settings. The theme, the language and what plays next
+  can each be kept apart instead.
+- **Songs go across too.** Songs and tapes new on the computer come to the
+  phone by themselves, if you like, and the older ones it alone has are listed
+  to pick from.
+- **Carry on where the other left off**, in either direction, from the same
+  place in the song and with the queue after it.
+- **Play on the computer from here**: a song, an album or a list, now, next or
+  at the end of its queue; and what it is playing can be controlled from the
+  phone.
+- **Both at once.** The two play the same song at the same moment, and whatever
+  you do on either happens on both, until you let go.
 
 ### Android Auto
 
@@ -801,8 +905,8 @@ from the song itself.
 ### Your data
 
 - **Export everything** in Settings writes one zip: listening history, skips,
-  lists, tags, track details, lyrics and translations, covers, settings and the
-  sound setup, and of tapes the shows you follow, where you are in each tape,
+  lists, tags, track details, where songs are trimmed, lyrics and translations,
+  covers, settings and the sound setup, and of tapes the shows you follow, where you are in each tape,
   your marks and the tape settings.
 - Not in it: the music itself, the download history, the library folder and
   anything about a ListenBrainz connection, its token least of all.
@@ -823,8 +927,8 @@ from the song itself.
 - The write is all or nothing. A failed import leaves the phone as it was.
 - A file that is moved, or given a new id by Android, keeps its history, tags,
   lyrics and places in lists. Where size and length agree it is followed
-  without a word; where it is less sure, **Same song?** appears in Settings
-  and asks.
+  without a word; where it is less sure, **Same song?** appears in Settings →
+  Library and asks.
 - **Import listening history** brings in what you played elsewhere, from the
   files the services let you download: Last.fm scrobbles as a CSV export,
   Spotify's `StreamingHistory_music_*.json` or extended
@@ -875,9 +979,11 @@ the only one that sends anything about you.
 | Search for or open a book | The Internet Archive |
 | Play a YouTube tape with sponsors passed over (on unless switched off) | SponsorBlock (a short prefix of a hash of the video's id, never the id itself) |
 | Show what is said in a YouTube tape | YouTube (the video's captions) |
-| Open the app, at most once a day | GitHub (whether there is a newer Jukebox; it can be turned off under Settings → Your data) |
+| Open the app, at most once a day | GitHub (whether there is a newer Jukebox; it can be turned off under Settings → About) |
 | Share a song as a link | Nothing. The link is to `jukeboxandroid.github.io`, the app's page on GitHub, which opens Jukebox where it is installed; the song rides after the `#`, which a browser never sends, so GitHub does not see it |
 | Open a link to a song someone shared | YouTube, to play or fetch it where it is not in your library |
+| Open a song link from YouTube Music or Spotify | YouTube or Spotify (which song the link is) |
+| Pair with a computer | That computer, over your home network and encrypted; nothing through the internet |
 | Press Open GitHub on Report a problem | GitHub, in your browser (the report you have just read; nothing is sent otherwise) |
 | Browse in the car | iTunes (a cover not saved yet, fetched once) |
 | Connect ListenBrainz and switch sending on | ListenBrainz (your listens) |
@@ -895,13 +1001,13 @@ To build it. To run it, see [Install](#install).
 
 ```bash
 npm install
-npm test                 # 2,360 tests, pure logic
+npm test                 # 2,800 tests, pure logic
 npx tsc --noEmit         # typecheck
 
 npx expo prebuild --platform android
 
 cd android
-./gradlew :jukebox-audio:testDebugUnitTest   # 490 more, in Kotlin
+./gradlew :jukebox-audio:testDebugUnitTest   # over 600 more, in Kotlin
 ./gradlew :app:assembleRelease
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
@@ -944,6 +1050,8 @@ Good to know:
 | `MODIFY_AUDIO_SETTINGS` | Attaching the bass boost, surround and loudness |
 | `WAKE_LOCK` | Keeping the phone awake while music plays, a download runs or a lookup goes on |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Lookups, lyrics, downloads, and telling "offline" from "failed" |
+| `CAMERA` | Scanning the QR code that pairs the phone with a computer; asked for only then, and typing the code does without it |
+| `CHANGE_WIFI_MULTICAST_STATE` | Finding the paired computer on your home network |
 | `VIBRATE` | Haptics on swipes and in the game, and the buzz when a shake adds time to the sleep timer |
 | `RECEIVE_BOOT_COMPLETED` | Keeping the work done with the app closed scheduled after the phone restarts: the followed podcasts' check for new episodes, and Discover's songs kept ready |
 
@@ -968,12 +1076,15 @@ src/
   lib/i18n/     every word the app says, a file per area and per language
   lib/theme/    the colour tokens and the themes, one file each
   lib/tiles/    the game's rules: pure functions, fully tested
+  lib/sync/     keeping in step with a computer
+  lib/dj/       the DJ deck's keys, tempos and crate
 modules/jukebox-audio/
-  android/      Kotlin: playback, library, downloads, effects, chart analysis
+  android/      Kotlin: playback, library, downloads, effects, the DJ deck, sync, chart analysis
   android/src/main/res/   the native side's words, in each language
   android/src/main/cpp/   the in-app MP3 decoder (one C file) and the tag writer on TagLib
   src/          the module's TypeScript surface
 assets/source/  the icon as drawn; every other size is generated
+docs/           the protocol the phone and the computer speak, and the pictures here
 scripts/        icons, genre vocabulary refresh, release signing, Android Auto helper
 ```
 
@@ -991,18 +1102,21 @@ scripts/        icons, genre vocabulary refresh, release signing, Android Auto h
   delete the write-ahead log under the app, and everything saved afterwards was
   lost at the next restart. The app now writes what the service needs into a
   small copy and hands it over by rename.
-- **A crossfade is two players, and the second is put in step where nobody
-  can hear it.** It is started three seconds before the overlap with its volume at
-  nought, its position is compared with the main player's once both can be
-  believed, and it is moved to where it should be, never sped up or slowed.
-  At the overlap its volume comes up and the main player moves on, only where
-  the two agree to within 30 ms; otherwise the song plays to its end with no
-  overlap rather than be heard twice. Started at the
-  overlap instead, it took a quarter to half a second to make a sound, and
-  that was a hole in every crossfade.
-- **Loudness, the equalizer, the fade and the effects are stages of one audio
-  chain** in that order, each player with its own, so the two halves of a
-  crossfade keep their own levels.
+- **A crossfade is made on one output.** The opening of the next song is
+  decoded ahead of time and mixed into the last seconds of the one playing,
+  sample by sample, inside the player's own audio chain. When the player then
+  moves on by itself, the frames already heard are dropped and the song carries
+  on from the one after. There is no second player to start late or to be kept
+  in step.
+- **Loudness, the crossfade's mix, the equalizer and the effects are stages of
+  that one chain**, in that order, so each half of a crossfade keeps the level
+  worked out for its own song.
+- **Sync is a protocol both apps are tested against.** It is written down in
+  [`docs/sync-protocol.md`](docs/sync-protocol.md), with a file of cases each
+  side has to pass. The phone and the computer share a key from pairing, and
+  every frame after the greeting is sealed with ChaCha20-Poly1305. Each keeps a
+  log of changes with a clock that orders them, so either can be away for as
+  long as it likes.
 - **The game borrows the player.** For a run the speed and pitch go to normal
   and the queue is set aside; both come back afterwards, and nothing played
   under a run counts as a listen.
@@ -1051,8 +1165,8 @@ repository, and each release is published here as one commit holding that
 release's code: the history here is a commit per version, not every change.
 
 - **Bugs and ideas** are welcome as
-  [issues](https://github.com/Kayra5138/JukeboxAndroid/issues). There is a
-  form for each. Settings → Report a problem fills the bug form in for you
+  [issues](https://github.com/Kayra5138/JukeboxAndroid/issues). There is a form
+  for each. Settings → About → Report a problem fills the bug form in for you
   with the version, the phone and the app's recent errors (scrubbed of names,
   paths and addresses), and shows all of it before anything is sent.
 - **If a screen cannot be drawn**, only that page says so; the tabs stay, and

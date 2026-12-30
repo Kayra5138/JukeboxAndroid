@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Note } from '../Note';
+import { LookUpBar } from './LookUpBar';
 import { coverAtStep, SPACE, TYPE } from '../../lib/theme/measures';
 import { Button, TextButton } from '../Button';
 import { Image } from '../Picture';
@@ -39,7 +40,9 @@ import { isStoredCover } from '../../lib/metadata/covers';
 import { isAbortError } from '../../lib/metadata/http';
 import { noteError } from '../../lib/support/errorLogStore';
 import { usePlayerState } from '../../lib/player/PlayerProvider';
-import { lookUpGeneral, numberComplaint } from '../../lib/metadata/single';
+import { lookUpGeneral, numberComplaint, recordCoverUrl, type FoundGeneral } from '../../lib/metadata/single';
+import { foldForMatch } from '../../lib/metadata/text';
+import { libraryState } from '../../lib/library/index';
 import { makeStyles, useColours, usePressed } from '../../lib/theme/index';
 import type { Track } from '../../lib/types';
 import { useShared } from './styles';
@@ -63,6 +66,14 @@ const FIELDS: { key: keyof Fields; number?: 'year' | 'place' }[] = [
  * thought better of must leave the old one exactly where it was.
  */
 type Cover = { kind: 'kept' } | { kind: 'chosen'; uri: string } | { kind: 'removed' };
+
+/** How many songs of the record called [album] the library has, for the pressing of it a catalogue sells. */
+function tracksOfRecord(album: string | null): number {
+  const state = libraryState();
+  if (!album || state.kind !== 'library') return 1;
+  const name = foldForMatch(album);
+  return state.tracks.filter((track) => track.album != null && foldForMatch(track.album) === name).length || 1;
+}
 
 const SOURCE_NAMES = { musicbrainz: 'MusicBrainz', itunes: 'Apple' } as const;
 
@@ -233,8 +244,67 @@ export function GeneralTab({
     setLooking(true);
     setNote(null);
     try {
+      /*
+        What a catalogue said, put into the fields and the cover: Apple's as
+        soon as it is in, and both together once MusicBrainz has answered
+        too (4 Dec, Kayra: the whole lookup waited on MusicBrainz, fifteen to
+        thirty seconds). The cover is looked for once, by whichever came first.
+      */
+      let coverDone = false;
+      const fill = async (found: FoundGeneral): Promise<boolean> => {
+        if (found.credit) saveCredit(found.credit.text, found.credit.oneArtist);
+
+        // Only what the catalogues had. A field they said nothing about keeps
+        // what was in it, rather than being emptied by a silence.
+        setFields((before) => ({
+          title: found.title ?? before.title,
+          artist: found.artist ?? before.artist,
+          // The album artist goes with the album it is the artist of: a record
+          // found is found with its artist, and one not found leaves both.
+          albumArtist: found.album ? (found.albumArtist ?? before.albumArtist) : before.albumArtist,
+          album: found.album ?? before.album,
+          year: found.year != null ? String(found.year) : before.year,
+          trackNumber: found.trackNumber != null ? String(found.trackNumber) : before.trackNumber,
+          discNumber: found.discNumber != null ? String(found.discNumber) : before.discNumber,
+        }));
+
+        /*
+          The cover the rest of the record has, before the one that came with
+          this answer. A catalogue sells one song on several releases and each
+          has its own picture, so the one it happened to answer with can be the
+          single's while every other track of the album wears the album's.
+          Asked about the album as it now stands in the field, which is the one
+          just found where there was one and what was typed where there was not.
+
+          Only ever to fill a gap. A track that has a cover saved, or one just
+          picked and not saved yet, is not offered its neighbours' in place of
+          it: somebody put that cover there.
+        */
+        const album = found.album ?? (fields.album.trim() || null);
+        const albumArtist = found.album
+          ? (found.albumArtist ?? (fields.albumArtist.trim() || null))
+          : fields.albumArtist.trim() || null;
+        const artist = found.artist ?? (fields.artist.trim() || null);
+        const shared = hasCover || coverDone
+          ? null
+          : await recordCover(album, albumArtist, artist, track.id).catch(() => null);
+        if (controller.signal.aborted) return false;
+        if (shared) {
+          setCover({ kind: 'chosen', uri: shared });
+          coverDone = true;
+        } else if (!coverDone && found.artworkUrl && JukeboxAudio.downloadArtworkAsync) {
+          const uri = await JukeboxAudio.downloadArtworkAsync(found.artworkUrl).catch(() => null);
+          if (controller.signal.aborted) return false;
+          if (uri) {
+            setCover({ kind: 'chosen', uri });
+            coverDone = true;
+          }
+        }
+        return true;
+      };
       // Asked about what is in the fields, not about what is stored: fixing a
       // misspelt artist and looking again is the whole use of having both here.
+      let early: Promise<boolean> | null = null;
       const found = await lookUpGeneral(
         {
           ...track,
@@ -242,67 +312,45 @@ export function GeneralTab({
           artist: fields.artist.trim() || null,
           album: fields.album.trim() || null,
         },
-        controller.signal
+        controller.signal,
+        undefined,
+        (first) => {
+          setNote({ text: said.stillAsking });
+          early = fill(first);
+        }
       );
+      if (controller.signal.aborted) return;
+      // Apple's, still being put in, finished before both are.
+      if (early) await early;
       if (controller.signal.aborted) return;
       if (!found) {
         haptic('results', 'reject');
         setNote({ text: said.nothingFound, bad: true });
         return;
       }
-      if (found.credit) saveCredit(found.credit.text, found.credit.oneArtist);
-
-      // Only what the catalogues had. A field they said nothing about keeps
-      // what was in it, rather than being emptied by a silence.
-      setFields((before) => ({
-        title: found.title ?? before.title,
-        artist: found.artist ?? before.artist,
-        // The album artist goes with the album it is the artist of: a record
-        // found is found with its artist, and one not found leaves both.
-        albumArtist: found.album ? (found.albumArtist ?? before.albumArtist) : before.albumArtist,
-        album: found.album ?? before.album,
-        year: found.year != null ? String(found.year) : before.year,
-        trackNumber: found.trackNumber != null ? String(found.trackNumber) : before.trackNumber,
-        discNumber: found.discNumber != null ? String(found.discNumber) : before.discNumber,
-      }));
-
+      if (!(await fill(found))) return;
       /*
-        The cover the rest of the record has, before the one that came with
-        this answer. A catalogue sells one song on several releases and each
-        has its own picture, so the one it happened to answer with can be the
-        single's while every other track of the album wears the album's.
-        Asked about the album as it now stands in the field, which is the one
-        just found where there was one and what was typed where there was not.
-
-        Only ever to fill a gap. A track that has a cover saved, or one just
-        picked and not saved yet, is not offered its neighbours' in place of
-        it: somebody put that cover there.
+        No catalogue sold a cover with the song and the record's other songs
+        had none: the record's own, by its name and then by the release group
+        MusicBrainz found it on (`recordCoverUrl`; 13 Dec, Kayra, the same on
+        the computer). Only into a gap, as above.
       */
-      let withCover = false;
-      const album = found.album ?? (fields.album.trim() || null);
-      const albumArtist = found.album
-        ? (found.albumArtist ?? (fields.albumArtist.trim() || null))
-        : fields.albumArtist.trim() || null;
-      const artist = found.artist ?? (fields.artist.trim() || null);
-      const shared = hasCover
-        ? null
-        : await recordCover(album, albumArtist, artist, track.id).catch(() => null);
-      if (controller.signal.aborted) return;
-      if (shared) {
-        setCover({ kind: 'chosen', uri: shared });
-        withCover = true;
-      } else if (found.artworkUrl && JukeboxAudio.downloadArtworkAsync) {
-        const uri = await JukeboxAudio.downloadArtworkAsync(found.artworkUrl).catch(() => null);
+      if (!coverDone && !hasCover && JukeboxAudio.downloadArtworkAsync) {
+        const album = found.album ?? (fields.album.trim() || null);
+        const by = (found.album ? found.albumArtist : null) ?? found.artist ?? (fields.artist.trim() || null);
+        const url = await recordCoverUrl(album, by, tracksOfRecord(album), found.releaseGroup, controller.signal).catch(() => null);
+        if (controller.signal.aborted) return;
+        const uri = url ? await JukeboxAudio.downloadArtworkAsync(url).catch(() => null) : null;
         if (controller.signal.aborted) return;
         if (uri) {
           setCover({ kind: 'chosen', uri });
-          withCover = true;
+          coverDone = true;
         }
       }
 
       haptic('results', 'confirm');
       setNote({
-        text: said.found(found.sources.map((source) => SOURCE_NAMES[source]), withCover),
+        text: said.found(found.sources.map((source) => SOURCE_NAMES[source]), coverDone),
       });
     } catch (error) {
       if (controller.signal.aborted || isAbortError(error)) return;
@@ -441,8 +489,17 @@ export function GeneralTab({
         </View>
       </View>
 
-      <Button label={t.details.lookUp} busy={looking} onPress={() => void lookUp()} />
-      <Text style={shared.hint}>{said.lookUpHint}</Text>
+      {/* Nothing changed, nothing to save: saving it anyway would mark the
+          track as corrected by hand and keep lookups off it for good. */}
+      <LookUpBar
+        looking={looking}
+        onLookUp={() => void lookUp()}
+        onSave={save}
+        canSave={valid && unsaved}
+        note={note}
+        hints={[said.lookUpHint, said.saveHint]}
+        after={stored?.status === 'manual' ? <Button kind="secondary" label={said.discard} style={styles.discard} onPress={discard} /> : null}
+      />
 
       {FIELDS.map((field, index) => (
         <View key={field.key} style={shared.field}>
@@ -460,16 +517,6 @@ export function GeneralTab({
           {complaints[index] ? <Note tone="warn">{complaints[index]}</Note> : null}
         </View>
       ))}
-
-      {note ? <Note tone={note.bad ? 'bad' : 'good'}>{note.text}</Note> : null}
-
-      <View style={shared.actions}>
-        {/* Nothing changed, nothing to save: saving it anyway would mark the
-            track as corrected by hand and keep lookups off it for good. */}
-        <Button label={t.common.save} wide disabled={!valid || !unsaved} onPress={save} />
-        {stored?.status === 'manual' ? <Button kind="secondary" label={said.discard} onPress={discard} /> : null}
-      </View>
-      <Text style={shared.hint}>{said.saveHint}</Text>
 
       {/* Not drawn at all where it cannot be done: Android 10, or a build of
           the native side from before it could. */}
@@ -536,4 +583,5 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   rowLabel: { color: c.textMuted, fontSize: TYPE.small },
   rowValue: { color: c.text, fontSize: TYPE.small, flexShrink: 1, textAlign: 'right' },
   fileButton: { alignSelf: 'flex-start', alignItems: 'center', minWidth: 132 },
+  discard: { alignSelf: 'flex-start' },
 }));

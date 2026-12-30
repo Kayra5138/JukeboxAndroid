@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { fromOutside, hostOf, isPrivateAddress, pageOfLink, systemPathTo } from '../late.ts';
+import { fromOutside, hostOf, isPrivateAddress, missedPage, pageOfLink, systemPathTo } from '../late.ts';
 import { linkFor, songOfCode } from '../../share/song.ts';
+
+describe('a song on YouTube Music or Spotify, tapped', () => {
+  it('opens the page for a shared song, which asks them which song it is', () => {
+    const link = 'https://open.spotify.com/track/4u7EnebtmKWzUH433cf5Qv?si=1';
+    assert.equal(pageOfLink(link), `/shared?from=${encodeURIComponent(link)}`);
+    const tube = 'https://music.youtube.com/watch?v=fJ9rUzIMcZQ';
+    assert.equal(pageOfLink(tube), `/shared?from=${encodeURIComponent(tube)}`);
+  });
+});
 
 describe('the page of a link the app was opened with', () => {
   it('is the path the link names, with what it asks', () => {
@@ -71,5 +80,25 @@ describe('a song sent as a link', () => {
   it('is no page of the app where the song cannot be read, nor for another address on the web', () => {
     assert.equal(pageOfLink('https://jukeboxandroid.github.io/s#2.@@@'), null);
     assert.equal(pageOfLink('https://example.com/s#v1.abc'), null);
+  });
+});
+
+describe('a link the router did not wait long enough for', () => {
+  const tube = 'https://music.youtube.com/watch?v=fJ9rUzIMcZQ';
+
+  it('is opened where the router started somewhere else', () => {
+    assert.equal(missedPage(tube, '/'), `/shared?from=${encodeURIComponent(tube)}`);
+    assert.equal(missedPage('jukebox://podcast?feed=x&run=1', '/library'), '/podcast?feed=x&outside=1');
+  });
+
+  it('is left alone where the router went there itself', () => {
+    assert.equal(missedPage(tube, '/shared'), null);
+    assert.equal(missedPage('jukebox:///tape?id=4', '/tape'), null);
+  });
+
+  it('is nothing for no link, a sound file, or the app opened bare', () => {
+    assert.equal(missedPage(null, '/'), null);
+    assert.equal(missedPage('content://media/external/audio/media/12', '/'), null);
+    assert.equal(missedPage('jukebox://', '/'), null);
   });
 });

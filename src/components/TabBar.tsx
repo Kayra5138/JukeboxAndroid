@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SPACE, TYPE } from '../lib/theme/measures';
 import { FittedText } from './FittedText';
 import { Pressable } from './Pressable';
@@ -14,7 +15,8 @@ import { useHiddenTabs } from '../lib/ui/tabs';
 import { tabOrder } from '../lib/ui/tabOrder';
 import { useTabLabelsShown } from '../lib/ui/tabLabels';
 import { haptic } from '../lib/ui/haptics';
-import { BarGlass, GlassScene, lensHalo, PaneLight, paneEdge, paneRadius, readyTab, useLensed, useTabTarget } from './Frosted';
+import { ACROSS_BEFORE, FLICK, PAUSE_TO_TAKE_MS, SLIDE_AFTER, SlideAlong, tabSlide } from '../lib/ui/slideAlong';
+import { BarGlass, GlassScene, lensHalo, PaneLight, paneRadius, paneRim, readyTab, useLensed, useTabTarget } from './Frosted';
 import { NowPlayingBar } from './NowPlayingBar';
 import { useSheetOpen } from '../lib/theme/Veil';
 import { FootFade, noteTabBar, useFootLaidOver } from './UnderBars';
@@ -111,15 +113,20 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
   */
   const [reaching, setReaching] = useState<string | null>(null);
   const openKey = state.routes[state.index]?.key ?? '';
+  // What a finger sliding along the bar is over: see `slide` below.
+  const [slid] = useState(() => new SlideAlong<string>());
   useEffect(() => {
     if (reaching == null) return;
     if (reaching === openKey) {
       setReaching(null);
       return;
     }
-    const gone = setTimeout(() => setReaching(null), REACH_HELD_MS);
+    // Not while a finger is still sliding along the bar and has only stopped on it.
+    const gone = setTimeout(() => {
+      if (slid.hovering() == null) setReaching(null);
+    }, REACH_HELD_MS);
     return () => clearTimeout(gone);
-  }, [openKey, reaching]);
+  }, [openKey, reaching, slid]);
   const [patchHeight, setPatchHeight] = useState(0);
   /*
     In a theme of glass, laid over the foot of the screens rather than under
@@ -200,7 +207,111 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
   */
   const sheet = useSheetOpen();
   const scene = useMemo(() => ({ target, claim: noClaim }), [target]);
+
+  // The tabs on the bar, in the order they stand.
+  const shown = state.routes
+    .map((route, index) => ({ route, index }))
+    .sort((a, b) => order.indexOf(nameOf(a.route.name)) - order.indexOf(nameOf(b.route.name)))
+    .filter(({ route }) => !hidden.has(nameOf(route.name)));
+
+  // Each tab shown as a finger sliding along the bar comes to it, or stops on it, where that is chosen (`tabSlide`).
+  const sliding = tabSlide.useChoice();
+
+  /** A tab opened, by a tap or by a finger slid to it and let go: as the navigator would have it, once and only where it is not open already. [quiet] where it has been felt already. */
+  const goTo = (key: string, quiet = false) => {
+    const found = shown.find(({ route }) => route.key === key);
+    if (!found) return;
+    const { route, index } = found;
+    const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+    // The navigator's own guard: a tab that is already open should
+    // not be navigated to again, and a listener may say no.
+    if (state.index !== index && !event.defaultPrevented) {
+      // The lightest of clicks, and only for a tab actually changed to.
+      if (!quiet) haptic('choices', 'tick');
+      navigation.navigate(route.name, route.params);
+    }
+  };
+
+  /*
+    A finger slid along the bar, or down the rail (4 Dec, Kayra): the mark
+    goes to the tab under it, made ready as a tap's is, a tick felt at each;
+    let go, that one is opened, and a flick opens the next one that way.
+    The bar of what is playing over it is a bar of its own, and its own
+    pulls sideways are its own.
+  */
+  const along = (event: { x: number; y: number }) => (landscape ? event.y : event.x);
+  const under = (at: number): string | null => {
+    let nearest: string | null = null;
+    let distance = Infinity;
+    for (const { route } of shown) {
+      const cell = cells[route.key];
+      if (!cell) continue;
+      const from = landscape ? cell.y : cell.x;
+      const size = landscape ? cell.height : cell.width;
+      if (at >= from && at < from + size) return route.key;
+      const off = Math.abs(at - (from + size / 2));
+      if (off < distance) {
+        distance = off;
+        nearest = route.key;
+      }
+    }
+    return nearest;
+  };
+  const reachFor = (key: string | null) => {
+    if (key == null || key === slid.hovering()) return;
+    slid.hover(key);
+    haptic('choices', 'tick');
+    // Shown there and then, where chosen; else the mark goes to it and it is made ready, to be opened when the finger stops on it or is let go.
+    if (sliding === 'live') {
+      goTo(key, true);
+      return;
+    }
+    setReaching(key);
+    readyTab(key === openKey ? null : key);
+    if (sliding === 'pause') slid.after(PAUSE_TO_TAKE_MS, () => {
+      if (slid.hovering() === key) goTo(key, true);
+    });
+  };
+  const slide = Gesture.Pan().runOnJS(true).enabled(!sheet);
+  // Along the bar upright, down the rail sideways; gone the other way, it is not a slide.
+  if (landscape) slide.activeOffsetY([-SLIDE_AFTER, SLIDE_AFTER]).failOffsetX([-ACROSS_BEFORE, ACROSS_BEFORE]);
+  else slide.activeOffsetX([-SLIDE_AFTER, SLIDE_AFTER]).failOffsetY([-ACROSS_BEFORE, ACROSS_BEFORE]);
+  slide
+    .onStart((event) => {
+      const at = under(along(event));
+      slid.begin(at);
+      setReaching(at);
+      readyTab(at === openKey ? null : at);
+    })
+    .onUpdate((event) => reachFor(under(along(event))))
+    .onEnd((event) => {
+      let to = slid.hovering();
+      const speed = landscape ? event.velocityY : event.velocityX;
+      // A flick that has not left the tab it began on opens the next one, the way it was flicked.
+      if (Math.abs(speed) > FLICK && to === slid.startedOn()) {
+        const keys = shown.map(({ route }) => route.key);
+        const index = to == null ? -1 : keys.indexOf(to);
+        if (index >= 0) to = keys[Math.max(0, Math.min(keys.length - 1, index + Math.sign(speed)))] ?? to;
+        setReaching(to);
+      }
+      if (to != null && to !== openKey) goTo(to, sliding !== 'off');
+    })
+    .onFinalize(() => {
+      slid.stopWaiting();
+      /*
+        A tap, which never became a slide, is the tap's to answer: brought
+        back to the open tab here, the mark turned back half way to the tab
+        tapped before that tab had opened (4 Dec, Kayra).
+      */
+      if (slid.startedOn() == null) return;
+      // Let go on the open tab, or called off: the mark back where it belongs.
+      if (slid.hovering() === openKey) setReaching(null);
+      slid.begin(null);
+      readyTab(null);
+    });
+
   const tabs = (
+    <GestureDetector gesture={slide}>
     <View
       style={[
         landscape ? styles.rail : floating ? styles.paneRow : over ? styles.glassRow : styles.bar,
@@ -235,11 +346,7 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
         place={markOf(cells[reaching ?? openKey], landscape, patchHeight, floating)}
         style={landscape ? styles.railMark : floating ? styles.floatingMark : styles.slidingMark}
       />
-      {state.routes
-        .map((route, index) => ({ route, index }))
-        .sort((a, b) => order.indexOf(nameOf(a.route.name)) - order.indexOf(nameOf(b.route.name)))
-        .map(({ route, index }) => {
-        if (hidden.has(nameOf(route.name))) return null;
+      {shown.map(({ route, index }) => {
         const { options } = descriptors[route.key];
         const focused = state.index === index;
         // On the mark of the open tab, which a theme may have made a fill to be
@@ -273,20 +380,7 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
                   }
             }
             onPressOut={focused ? undefined : () => readyTab(null)}
-            onPress={() => {
-              const event = navigation.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-              });
-              // The navigator's own guard: a tab that is already open should
-              // not be navigated to again, and a listener may say no.
-              if (!focused && !event.defaultPrevented) {
-                // The lightest of clicks, and only for a tab actually changed to.
-                haptic('choices', 'tick');
-                navigation.navigate(route.name, route.params);
-              }
-            }}>
+            onPress={() => goTo(route.key)}>
             {/*
               Upright, the mark of the open tab is drawn around the icon and
               its word rather than around the whole cell. The cell is as wide
@@ -327,7 +421,8 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
                 */}
                 {named ? (
                   <FittedText
-                    style={[styles.label, { color: colour }, halo]}
+                    // No glow round the open tab's name, which is on its mark's fill (5 Dec, Kayra): see `Segmented`.
+                    style={[styles.label, { color: colour }, focused ? null : halo]}
                     numberOfLines={1}
                     minimumFontScale={0.7}>
                     {options.title ?? route.name}
@@ -339,6 +434,7 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
         );
       })}
     </View>
+    </GestureDetector>
   );
   if (railFloats) {
     return (
@@ -520,8 +616,7 @@ const useStyles = makeStyles((c) => StyleSheet.create({
     borderBottomWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
     borderLeftWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
     // The rim of the theme's glass where it has one, in place of the line: its top said apart, as the strip's own is (see `NowPlayingBar`'s floating).
-    borderColor: paneEdge(c),
-    borderTopColor: paneEdge(c),
+    ...paneRim(c),
     overflow: 'hidden',
   },
   // The tabs' row on it, with the room round them that their mark stands in by.

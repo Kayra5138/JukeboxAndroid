@@ -42,10 +42,12 @@ export const settings = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Made by others and carried in the app, with where each is from. A row opens its page.',
-    uses: { aero: 'Aero’s background', sundown: 'Sundown’s background', dorfic: 'DORFic’s background', frost: 'Frosted glass’s background', night: 'Night glass’s background', recapType: 'The recap’s typeface' },
+    uses: { aero: 'Aero’s background', sundown: 'Sundown’s background', dorfic: 'DORFic’s background', frost: 'Frosted’s background', night: 'Night’s background', rain: 'Rainy glass’s background', abyss: 'Deep’s background', grove: 'Forest’s background', amber: 'Amber’s background', obsidian: 'Obsidian’s background', sakura: 'Sakura’s background', seaglass: 'Aqua’s background', citrus: 'Citrus’s background', recapType: 'The recap’s typeface' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
     licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'With permission' },
     edited: 'edited here',
+    /** Where a photograph a friend gave the app is from, its maker not named. */
+    friend: 'A friend’s photograph',
   },
   /** What is said beside a category's name on the tab, where anything is. */
   categories: {
@@ -253,12 +255,10 @@ export const settings = {
       aurora: 'Clouds of the cover\'s own colours behind the whole player, each swelling with a part of the sound.',
     },
   },
+  liveTabs: { title: 'Show tabs while sliding', note: 'Opens the tab or choice your finger reaches, after a short pause or at once. Uses much more of the phone.', ways: { off: 'Off', pause: 'After a pause', live: 'At once' } },
   still: {
     title: 'Hold the decoration still',
-    note:
-      'For a phone that drops frames. Pages and sheets open without animation, covers do not fade in, the record and the visualisers stand still, and glass is drawn without blur.',
-    /** Under the switch: what it does to a theme of glass (`Frost`). */
-    glassNote: 'In a glass theme the bars and panes have no blur, so their glass is laid thicker to keep their writing easy to read.',
+    note: 'Fewer animations, no blur or glass effects, for phones that stutter.',
   },
   /** Which writing a song's name found in two is shown in: Settings → Language. */
   scriptNames: { title: 'Names in other writings', latin: 'Latin letters', original: 'Original', note: 'Where a lookup found a song\'s name in Latin letters as well as in its own writing (Japanese, Chinese, Korean), which the library shows. Songs looked up before this was added fill in when they are looked up again.' },

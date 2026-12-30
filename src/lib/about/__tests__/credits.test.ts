@@ -14,7 +14,9 @@ describe('the credits', () => {
 
   it('say where each is from, under a licence that is set out', () => {
     for (const credit of CREDITS) {
-      assert.match(credit.url, /^https:\/\//, credit.use);
+      // A page to go to, or none at all for what was given by a friend, by permission.
+      if (credit.url != null) assert.match(credit.url, /^https:\/\//, credit.use);
+      else assert.equal(credit.licence, 'permission', credit.use);
       // A licence anybody can use is set out somewhere; a permission is said to be one.
       if (credit.licence !== 'permission') assert.ok(LICENCE_URLS[credit.licence], credit.use);
     }

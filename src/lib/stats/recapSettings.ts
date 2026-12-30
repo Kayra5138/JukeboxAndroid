@@ -1,4 +1,4 @@
-import { SETTINGS } from '../db/index';
+import { SETTINGS, whenChangedElsewhere } from '../db/index';
 import { choiceSetting } from '../ui/choiceSetting';
 import { switchSetting } from '../ui/switchSetting';
 import { useMemo, useSyncExternalStore } from 'react';
@@ -137,6 +137,8 @@ function headingsNow(): Partial<Record<Headed, string>> {
   }
   return now;
 }
+// Written on the computer (a sync): read again at the next asking.
+whenChangedElsewhere([SETTINGS.recapHeadings], () => headings.set(null));
 export function useRecapHeadings(): Partial<Record<Headed, string>> {
   return useSyncExternalStore(headings.subscribe, headingsNow);
 }
@@ -196,6 +198,7 @@ function hiddenNow(): Hidden {
   }
   return now;
 }
+whenChangedElsewhere([SETTINGS.recapHidden], () => hidden.set(null));
 function keepHidden(next: Hidden): void {
   hidden.set(next);
   writeSetting(SETTINGS.recapHidden, JSON.stringify(next));

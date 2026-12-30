@@ -18,8 +18,11 @@ import { PressListHost } from '../components/PressList';
 import { PressMenuHost } from '../components/PressMenu';
 import { Setup } from '../components/welcome/Setup';
 import { keepBackingUp } from '../lib/backup/auto';
+import { keepSyncing } from '../lib/sync/auto';
+import { scheduleSyncs } from '../lib/sync/background';
 import { scheduleBackups } from '../lib/backup/background';
 import { keepCarCopy } from '../lib/db/carCopy';
+import { watchTrims } from '../lib/library/trims';
 import { keepSpreadingCovers } from '../lib/media/coverSpread';
 import { loadLanguage } from '../lib/i18n/index';
 import { loadLyricsTarget } from '../lib/lyrics/useTarget';
@@ -31,8 +34,10 @@ import { syncTapeJumps } from '../lib/tapes/settings';
 import { syncTapeSpeeds } from '../lib/tapes/speed';
 import { fetchNextAfter } from '../lib/podcasts/next';
 import { LateLink } from '../lib/links/LateLink';
+import { SharedText } from '../lib/links/SharedText';
 import { Listening } from '../lib/listen/Listening';
 import { OpenedAudio } from '../lib/player/OpenedAudio';
+import { RemotePlayer } from '../lib/player/RemotePlayer';
 import { KeepWhereWeAre } from '../components/NameLinks';
 import { prepareTape } from '../lib/tapes/extras';
 import { sweepMarksOnce } from '../lib/tapes/marks';
@@ -51,6 +56,7 @@ import { useMotionReduced } from '../lib/ui/motion';
 import { DownloadsProvider } from '../lib/youtube/DownloadsProvider';
 import { useLandscape } from '../lib/ui/layout';
 import { CameraSides } from '../components/CameraSides';
+import { useWarmWindow } from '../lib/theme/warmWindow';
 
 /*
   The choices everything on screen depends on, read as this file is loaded and
@@ -89,9 +95,13 @@ export default function RootLayout() {
   const welcome = useWelcomeShown();
   /** Holding the decoration still: no page slides in, and nothing Reanimated moves goes anywhere but to its end. */
   const still = useMotionReduced();
+  // Blue light taken out of the whole window, for the theme that asks: see `Effects.warmth`.
+  useWarmWindow(c);
 
   // What the car and the widget read is a copy, kept up to date from here.
   useEffect(() => keepCarCopy(), []);
+  // The part of each song that is played, handed to the player and kept level with the table.
+  useEffect(() => watchTrims(), []);
 
   /*
     Whatever is waiting to go to ListenBrainz is tried now, and again each time
@@ -134,10 +144,14 @@ export default function RootLayout() {
     With automatic backup off, which is where it starts, this reads a setting.
   */
   useEffect(() => keepBackingUp(), []);
+  // In step with the computers this phone is paired with, by itself: see `sync/auto.ts`.
+  useEffect(() => keepSyncing(), []);
   useEffect(() => {
     void schedulePodcasts();
     // And with the app closed: see `backup/background.ts`.
     void scheduleBackups();
+    // And syncs with the computer: see `sync/background.ts`.
+    void scheduleSyncs();
     // The tape's jumps, for presses from outside the app: see `tapes/settings.ts`.
     syncTapeJumps();
     syncTapeSpeeds();
@@ -262,6 +276,7 @@ export default function RootLayout() {
               beside it: see `(tabs)/(library,lists,search,stats,settings)/_layout.tsx`.
             */}
             <Stack.Screen name="tiles" options={{ headerShown: false }} />
+            <Stack.Screen name="dj" options={{ headerShown: false }} />
           </Stack>
           {/*
             Over the navigator, so that it stays put while one screen slides
@@ -272,12 +287,15 @@ export default function RootLayout() {
           <DownloadsButton />
           {/* Sound files opened with the app from another, played: inside the host, whose player it opens. */}
           <OpenedAudio />
+          {/* The player lent to what the computer asks of it: see `lib/player/remote.ts`. */}
+          <RemotePlayer />
           {/* Where the app is, for a name pressed to ask: see `NameLinks`. */}
           <KeepWhereWeAre />
           {/* A song listened to from the Search tab, played when it is in: see `lib/listen`. */}
           <Listening />
           {/* A link that opened the app while it was awake behind the screen, taken where it says: see `lib/links`. */}
           <LateLink />
+          <SharedText />
         </NowPlayingHost>
         </CameraSides>
         {/*

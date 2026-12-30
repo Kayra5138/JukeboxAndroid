@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { PageInCard, useInCard } from './CardPages';
-import { closingOf, dropPage, offerPage, pageClosed, pageOpen, updatePage, type Shown } from '../lib/ui/onAPage';
+import { closingOf, closingStarted, dropPage, offerPage, pageClosed, pageOpen, updatePage, whenPagesClosed, type Shown } from '../lib/ui/onAPage';
 import { useKeyboardGoesWith } from '../lib/ui/keyboard';
 
 /**
@@ -38,7 +38,10 @@ function PageInTab({ visible, title, onClose, children, bare, locked }: { visibl
     if (visible && token == null) {
       const opened = offerPage(shown);
       setToken(opened);
-      router.push({ pathname: '/shown', params: { token: opened } });
+      // After any page closing in the same moment has gone: see `closingStarted`.
+      void whenPagesClosed().then(() => {
+        if (pageOpen(opened)) router.push({ pathname: '/shown', params: { token: opened } });
+      });
     } else if (!visible && token != null) {
       // Closed from here, as a choice made or a Cancel pressed closes it: the page goes too, unless it went first.
       const going = token;
@@ -48,6 +51,7 @@ function PageInTab({ visible, title, onClose, children, bare, locked }: { visibl
         return;
       }
       pageClosed(going);
+      const gone = closingStarted();
       /*
         A frame on, by when a choice that opened a page over it (a record's
         rest, an artist) has put it behind that one, as the page itself says:
@@ -59,6 +63,8 @@ function PageInTab({ visible, title, onClose, children, bare, locked }: { visibl
         if (how !== 'back') how();
         else if (router.canGoBack()) router.back();
         dropPage(going);
+        // A frame more for the stack to have taken it, before a page waiting on it is opened.
+        requestAnimationFrame(gone);
       });
     }
     // What is shown is handed over above at every drawing; only opening and closing are for here.

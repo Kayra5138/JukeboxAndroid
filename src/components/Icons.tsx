@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { requireNativeViewManager } from 'expo-modules-core';
+import { Animated, processColor, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from './Picture';
 
 import { useColours } from '../lib/theme/index';
@@ -159,9 +159,9 @@ export function NextIcon({ size = 22, color: asked }: { size?: number; color?: s
 }
 
 /** Bundled vectors keep arrowheads and rounded strokes sharp at small sizes. */
-function VectorIcon({ source, size, color }: { source: number; size: number; color: string }) {
+function VectorIcon({ source, size, color, blur }: { source: number; size: number; color: string; blur?: number }) {
   return <Image source={source} style={{ width: size, height: size }} tintColor={color}
-    contentFit="contain" transition={0} accessible={false} />;
+    contentFit="contain" transition={0} accessible={false} blurRadius={blur} />;
 }
 
 /** A clock turned back: what was played last. */
@@ -266,8 +266,8 @@ export function DiscIcon({ size = 20, color: asked }: { size?: number; color?: s
   return <VectorIcon source={require('../../assets/icons/disc.svg')} size={size} color={color} />;
 }
 
-/** How a view of the library is drawn, shown beside its name in the switch: its rows, its shelves of covers, the rack of records, or the map. */
-export function LookIcon({ look, size = 14, color: asked }: { look: 'list' | 'shelves' | 'rack' | 'map'; size?: number; color?: string }) {
+/** How a view of the library is drawn, shown beside its name in the switch: its rows, its shelves of covers, the rack of records, the map, the tree of folders or the bookcase of tapes. */
+export function LookIcon({ look, size = 14, color: asked }: { look: 'list' | 'shelves' | 'rack' | 'map' | 'tree' | 'bookcase'; size?: number; color?: string }) {
   const color = useInk(asked);
   const source =
     look === 'shelves'
@@ -276,7 +276,11 @@ export function LookIcon({ look, size = 14, color: asked }: { look: 'list' | 'sh
         ? require('../../assets/icons/look-rack.svg')
         : look === 'map'
           ? require('../../assets/icons/look-map.svg')
-          : require('../../assets/icons/look-list.svg');
+          : look === 'tree'
+            ? require('../../assets/icons/look-tree.svg')
+            : look === 'bookcase'
+              ? require('../../assets/icons/look-bookcase.svg')
+              : require('../../assets/icons/look-list.svg');
   return <VectorIcon source={source} size={size} color={color} />;
 }
 
@@ -357,10 +361,50 @@ export function FileWriteIcon({ size = 20, color: asked }: { size?: number; colo
 }
 
 /** Keys of a piano: the game. */
+/** Two records side by side on one deck, the fader between them: the DJ screen (8 Dec, Kayra's pick). */
+export function DjIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/dj.svg')} size={size} color={color} />;
+}
+
+/** The two ends of a song with its sound between them: trimming it. */
+export function TrimIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/trim.svg')} size={size} color={color} />;
+}
+
 export function KeysIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
   const color = useInk(asked);
   return <VectorIcon source={require('../../assets/icons/keys.svg')} size={size} color={color} />;
 }
+
+/**
+ * A screen on its stand: the computer this phone is paired with (sync).
+ * [shadowed] over a picture, white with a soft dark shadow under it, so that
+ * it reads on a light cover as on a dark one (11 Dec, Kayra).
+ */
+export function ComputerIcon({ size = 20, color: asked, shadowed = false }: { size?: number; color?: string; shadowed?: boolean }) {
+  const color = useInk(asked);
+  const source = require('../../assets/icons/computer.svg');
+  if (!shadowed) return <VectorIcon source={source} size={size} color={color} />;
+  return (
+    <View style={{ width: size, height: size }}>
+      <View style={[StyleSheet.absoluteFill, SHADOW_UNDER]}>
+        <VectorIcon source={source} size={size} color="rgba(0,0,0,0.7)" blur={3} />
+      </View>
+      <VectorIcon source={source} size={size} color="#ffffff" />
+    </View>
+  );
+}
+
+/** A computer and a phone side by side: played on both devices at once (sync §7.4; 11 Dec, Kayra, the same on the desktop). */
+export function BothDevicesIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
+  const color = useInk(asked);
+  return <VectorIcon source={require('../../assets/icons/both-devices.svg')} size={size} color={color} />;
+}
+
+/** A shadow's own little drop under what it is the shadow of. */
+const SHADOW_UNDER = { transform: [{ translateY: 1 }] } as const;
 
 /** A sheet with its corner folded: the file itself. */
 export function FileIcon({ size = 20, color: asked }: { size?: number; color?: string }) {
@@ -629,6 +673,32 @@ export function SelectIcon({ size = 20, color: asked }: { size?: number; color?:
 }
 
 /**
+ * Two arrows either side of a line: pointing at it, everything folded up to
+ * it; pointing away, everything laid out from it (the albums list's records
+ * and their songs, 21 Dec). What a press will do, as a switch's picture is.
+ */
+export function FoldAllIcon({ folding, size = 20, color: asked }: { folding: boolean; size?: number; color?: string }) {
+  const color = useInk(asked);
+  const stroke = Math.max(1.6, size * 0.09);
+  const arm = size * 0.34;
+  const spread = arm * 0.34;
+  // Each arrow a pair of strokes meeting at its point, the point towards the line or away from it.
+  const arrow = (y: number, down: boolean) => (
+    <>
+      <Bar length={arm} thickness={stroke} color={color} angle={down ? 40 : -40} x={-spread} y={y} />
+      <Bar length={arm} thickness={stroke} color={color} angle={down ? -40 : 40} x={spread} y={y} />
+    </>
+  );
+  return (
+    <View style={[styles.centre, { width: size, height: size }]}>
+      {arrow(-size * 0.3, folding)}
+      <Bar length={size * 0.82} thickness={stroke} color={color} />
+      {arrow(size * 0.3, !folding)}
+    </View>
+  );
+}
+
+/**
  * An arrow and the bar it is headed for, which is two icons: pointing down
  * at a tray it is a download, and pointing up at a line it is "to the top".
  *
@@ -855,50 +925,14 @@ export function AlertIcon({ size = 20, color: asked }: { size?: number; color?: 
  * Three bars of a level meter: this is the one that is playing. [moving] while
  * it plays, each bar rising and falling out of step with the others, and still
  * at its old heights while it is paused, or where the decoration is to hold
- * still (24 Nov, Kayra). One loop for the three, run by the phone.
+ * still (24 Nov, Kayra). Drawn and moved natively, in fewer steps than the
+ * screen has frames and not at all where it is scrolled out of sight: see
+ * `BeatView.kt`.
  */
 export function PlayingIcon({ size = 16, color: asked, moving = false }: { size?: number; color?: string; moving?: boolean }) {
   const color = useInk(asked);
   const still = useMotionReduced();
-  const [beat] = useState(() => new Animated.Value(0));
-  const live = moving && !still;
-  useEffect(() => {
-    if (!live) {
-      beat.stopAnimation();
-      Animated.timing(beat, { toValue: 0, duration: 160, useNativeDriver: true }).start();
-      return;
-    }
-    beat.setValue(0);
-    const loop = Animated.loop(Animated.timing(beat, { toValue: 1, duration: BEAT_MS, easing: Easing.linear, useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [beat, live]);
-  const width = size * 0.2;
-  return (
-    <View style={[styles.row, { width: size, height: size, alignItems: 'flex-end', justifyContent: 'space-between' }]}>
-      {BEATS.map((heights, at) => (
-        <Animated.View
-          key={at}
-          style={{
-            width,
-            height: size,
-            borderRadius: 1,
-            backgroundColor: color,
-            transformOrigin: 'bottom',
-            transform: [{ scaleY: beat.interpolate({ inputRange: BEAT_STEPS, outputRange: heights }) }],
-          }}
-        />
-      ))}
-    </View>
-  );
+  return <NativeBeat style={{ width: size, height: size }} colour={processColor(color)} moving={moving && !still} />;
 }
 
-/** How long the bars take to go round once. */
-const BEAT_MS = 1100;
-const BEAT_STEPS = [0, 0.25, 0.5, 0.75, 1];
-/** Each bar's height through one round, as a share of the whole: starting and ending where it stands still. */
-const BEATS = [
-  [0.55, 0.9, 0.35, 0.75, 0.55],
-  [1, 0.45, 0.85, 0.3, 1],
-  [0.75, 0.35, 1, 0.55, 0.75],
-];
+const NativeBeat = requireNativeViewManager<{ style?: StyleProp<ViewStyle>; colour: ReturnType<typeof processColor>; moving: boolean }>('JukeboxWindow', 'BeatView');

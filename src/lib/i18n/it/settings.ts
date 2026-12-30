@@ -38,10 +38,12 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Fatto da altri e incluso nell’app, con la sua fonte. Una riga apre la sua pagina.',
-    uses: { aero: 'Sfondo di Aero', sundown: 'Sfondo di Sundown', dorfic: 'Sfondo di DORFic', frost: 'Sfondo di Vetro smerigliato', night: 'Sfondo di Vetro notturno', recapType: 'Carattere del riepilogo' },
+    uses: { aero: 'Sfondo di Aero', sundown: 'Sfondo di Sundown', dorfic: 'Sfondo di DORFic', frost: 'Sfondo di Smerigliato', night: 'Sfondo di Notte', rain: 'Sfondo di Vetro di pioggia', abyss: 'Sfondo di Abisso', grove: 'Sfondo di Foresta', amber: 'Sfondo di Ambra', obsidian: 'Sfondo di Ossidiana', sakura: 'Sfondo di Sakura', seaglass: 'Sfondo di Aqua', citrus: 'Sfondo di Agrumi', recapType: 'Carattere del riepilogo' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
     licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'Con permesso' },
     edited: 'modificato qui',
+    /** Where a photograph a friend gave the app is from, its maker not named. */
+    friend: 'La foto di un amico',
   },
   categories: {
     waiting: (count) => `${format.number(count)} da decidere`,
@@ -228,12 +230,10 @@ export const settings: Strings['settings'] = {
       aurora: 'Nuvole dei colori della copertina dietro tutto il lettore, ognuna cresce con una parte del suono.',
     },
   },
+  liveTabs: { title: 'Mostra le schede scorrendo', note: 'Apre la scheda o la scelta che il dito raggiunge, dopo una breve pausa o subito. Impegna molto di più il telefono.', ways: { off: 'Disattivato', pause: 'Dopo una pausa', live: 'Subito' } },
   still: {
     title: 'Riduci le animazioni',
-    note:
-      'Per un telefono che perde fotogrammi. Pagine e finestre si aprono senza animazione, le copertine non compaiono in dissolvenza, il disco e le visualizzazioni stanno fermi, e il vetro è disegnato senza sfocatura.',
-    /** Under the switch: what it does to a theme of glass (`Frost`). */
-    glassNote: 'In un tema di vetro barre e pannelli non hanno sfocatura, quindi il loro vetro è più denso perché il testo resti leggibile.',
+    note: 'Meno animazioni, niente sfocatura né effetti vetro, per i telefoni che scattano.',
   },
   scriptNames: { title: 'Nomi in altre scritture', latin: 'Lettere latine', original: 'Originale', note: 'Se una ricerca ha trovato il nome di un brano in lettere latine e nella sua scrittura (giapponese, cinese, coreano), quale mostra la libreria. I brani cercati prima si completano alla prossima ricerca.' },
   haptics: {

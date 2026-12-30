@@ -85,7 +85,7 @@ export function MenuHeader({
   const styles = useStyles();
   const close = use(MenuClose);
   const head = (
-    <View style={styles.header}>
+    <View style={[styles.header, close ? styles.headerInCard : null]}>
       {art ? (
         <View style={styles.cover}>{art}</View>
       ) : picture !== false ? (
@@ -216,8 +216,16 @@ const HEADER_SIDE = 20;
 
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
-    menuBody: { paddingBottom: SPACE.m },
+    /*
+      As much over its first entry as under its last, where a card has no name
+      at its head (the player's computer button: 11 Dec, Kayra, the two entries
+      sat high); a card's name takes that much off its own room above, so that
+      a card with one looks as it did.
+    */
+    menuBody: { paddingTop: SPACE.m, paddingBottom: SPACE.m },
     header: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m, paddingHorizontal: HEADER_SIDE, paddingTop: SPACE.l, paddingBottom: SPACE.m },
+    // In a card, whose body already has room over it (`menuBody`).
+    headerInCard: { paddingTop: SPACE.l - SPACE.m },
     // Under the name, at its margins, before what can be done.
     about: { paddingHorizontal: HEADER_SIDE, paddingBottom: SPACE.m },
     cover: { width: MENU_ART, height: MENU_ART, borderRadius: c.radius.cover, overflow: 'hidden', backgroundColor: c.surfaceRaised },

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, useColorScheme, View } from 'react-native';
 
 import { Button, TextButton } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
@@ -34,10 +34,11 @@ import {
   type ThemeId,
   type ThemeOffer,
 } from './index';
-import { SPACE, TYPE } from './measures';
+import { lineFor, SPACE, TYPE } from './measures';
+import type { ThemeGroup } from './tokens';
 import { hasDrawnSky } from './plainSky';
 import { themeOf } from './registry';
-import { GLASSY, HEADINGS_OF, ThemeTile } from './ThemePicker';
+import { ThemeTile } from './ThemePicker';
 import { glassOf } from './Veil';
 
 /** Whether the shelves are shown whole, or folded to the theme in use (28 Nov, Kayra). Shown unless folded. */
@@ -166,24 +167,51 @@ export function ThemeShelves({ first = false }: { first?: boolean } = {}) {
     />
   );
 
+  /*
+    Three kinds, each under its name (7 Dec, Kayra): glass, with the word on
+    what it costs said once under it, then its light shelf and its dark; the
+    flat themes, the same two shelves; and the special ones, one shelf. The
+    shelves themselves unnamed: which is light and which dark is seen. A shelf
+    with nothing on it is left out, and a kind with no shelf.
+  */
+  const shelf = (group: ThemeGroup, offers: readonly ThemeOffer[]) => {
+    const ids = offers.map((offer) => offer.id as ThemeId);
+    const whole = ids.every((id) => pool.includes(id));
+    return (
+      <View key={group} style={styles.shelf}>
+        {/* While ticking, the whole shelf at once. */}
+        {ticks ? (
+          <View style={styles.shelfHead}>
+            <TextButton label={whole ? said.shuffle.none : said.shuffle.all} onPress={() => setThemeShuffled(ids, !whole, listed)} />
+          </View>
+        ) : null}
+        <ShelfRow style={styles.row} at={offers.findIndex((offer) => inUse.includes(offer.id as ThemeId))}>
+          {offers.map((offer) => tile(offer))}
+        </ShelfRow>
+      </View>
+    );
+  };
+  const offersOf = (group: ThemeGroup) => groups.find((one) => one.group === group)?.offers ?? [];
+  const kinds = [
+    { key: 'glass', name: t.themes.glassKind, note: t.themes.effectsNote, shelves: ['glassLight', 'glassDark'] },
+    { key: 'flat', name: t.themes.flatKind, note: null, shelves: ['flatLight', 'flatDark'] },
+    { key: 'special', name: t.themes.specialGroup, note: null, shelves: ['special'] },
+  ] as const;
+
   const shelves = (
     <View style={styles.shelves}>
-      {groups.map(({ group, offers }) => {
-        const ids = offers.map((offer) => offer.id as ThemeId);
-        const whole = ids.every((id) => pool.includes(id));
+      {kinds.map((kind) => {
+        const filled = kind.shelves.filter((group) => offersOf(group).length > 0);
+        if (filled.length === 0) return null;
         return (
-          <View key={group} style={styles.shelf}>
-            <View style={styles.shelfHead}>
-              <Text style={styles.heading}>{t.themes[HEADINGS_OF(group)]}</Text>
-              {/* While ticking, the whole shelf at once. */}
-              {ticks ? (
-                <TextButton label={whole ? said.shuffle.none : said.shuffle.all} onPress={() => setThemeShuffled(ids, !whole, listed)} />
-              ) : null}
+          <View key={kind.key} style={styles.kind}>
+            <View style={styles.kindHead}>
+              <Text accessibilityRole="header" style={styles.kindName}>
+                {kind.name}
+              </Text>
+              {kind.note ? <Text style={styles.note}>{kind.note}</Text> : null}
             </View>
-            {GLASSY.has(group) ? <Text style={styles.note}>{t.themes.effectsNote}</Text> : null}
-            <FadingScroll horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-              {offers.map((offer) => tile(offer))}
-            </FadingScroll>
+            {filled.map((group) => shelf(group, offersOf(group)))}
           </View>
         );
       })}
@@ -305,16 +333,66 @@ export function ThemeShelves({ first = false }: { first?: boolean } = {}) {
   );
 }
 
+/**
+ * A shelf's row of tiles, scrolled when it is first laid out so that the
+ * tile [at] (the theme in use on it) is in sight, in the middle as near as
+ * the row allows (8 Dec, Kayra): a theme chosen far along its shelf was out
+ * of sight each time the page was opened. Only the first time: after, the
+ * row is where it was left.
+ */
+function ShelfRow({ children, at, style }: { children: ReactNode[]; at: number; style: object }) {
+  const scroll = useRef<ScrollView | null>(null);
+  const placed = useRef({ wide: 0, done: false });
+  const place = (x: number, width: number) => {
+    const row = placed.current;
+    if (row.done || row.wide <= 0) return;
+    row.done = true;
+    scroll.current?.scrollTo({ x: Math.max(0, x - (row.wide - width) / 2), animated: false });
+  };
+  const tileAt = useRef<{ x: number; width: number } | null>(null);
+  return (
+    <FadingScroll
+      ref={scroll}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={style}
+      onLayout={(event) => {
+        placed.current.wide = event.nativeEvent.layout.width;
+        if (tileAt.current) place(tileAt.current.x, tileAt.current.width);
+      }}>
+      {children.map((child, index) =>
+        index === at ? (
+          <View
+            key="in-use"
+            onLayout={(event) => {
+              const { x, width } = event.nativeEvent.layout;
+              tileAt.current = { x, width };
+              place(x, width);
+            }}>
+            {child}
+          </View>
+        ) : (
+          child
+        )
+      )}
+    </FadingScroll>
+  );
+}
+
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    shelves: { gap: SPACE.l, paddingBottom: SPACE.m },
+    shelves: { gap: SPACE.xl, paddingBottom: SPACE.m },
+    // A kind of theme: its name, then its shelves.
+    kind: { gap: SPACE.m },
+    kindHead: { gap: SPACE.xxs, paddingHorizontal: SPACE.l },
+    kindName: { color: c.text, fontSize: TYPE.heading, lineHeight: lineFor(TYPE.heading), fontWeight: '700' },
     side: { paddingHorizontal: SPACE.l, paddingTop: SPACE.m },
     fold: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
     shelf: { gap: SPACE.xs },
-    shelfHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SPACE.l, minHeight: 28 },
-    heading: { color: c.textFaint, fontSize: TYPE.small, fontWeight: '600' },
-    note: { color: c.textFaint, fontSize: TYPE.label, paddingHorizontal: SPACE.l },
+    // Over a shelf only while ticking: its tick for all of it, at the end.
+    shelfHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: SPACE.l, minHeight: 28 },
+    note: { color: c.textFaint, fontSize: TYPE.label },
     // The shelf runs from the card's edge to its edge, the first tile in line with the words over it.
     row: { flexDirection: 'row', gap: SPACE.s, paddingHorizontal: SPACE.l },
     folded: { paddingBottom: SPACE.m },

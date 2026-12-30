@@ -108,7 +108,6 @@ export const sound: Strings['sound'] = {
       note:
         'Deux titres à mi-volume ne sonnent pas deux fois moins fort ensemble. Cette courbe maintient le niveau pendant le chevauchement ; la courbe linéaire faiblit au milieu.',
     },
-    fewer: 'Moins de réglages',
     more: 'Autres transitions',
     reset: 'Valeurs par défaut',
     seconds: (written) => `${written} s`,

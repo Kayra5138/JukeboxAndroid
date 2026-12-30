@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { readSetting, SETTINGS, writeSetting } from '../db/index';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index';
 import { createStore } from './store';
 
 /** Where a row with a cross is: the player's queue, or a list's page. */
@@ -28,6 +28,11 @@ function crossSetting(key: string) {
     }
     return shown.get();
   };
+  // Turned on the computer (a sync): read again.
+  whenChangedElsewhere([key], () => {
+    loaded = false;
+    current();
+  });
   return {
     subscribe: shown.subscribe,
     current,

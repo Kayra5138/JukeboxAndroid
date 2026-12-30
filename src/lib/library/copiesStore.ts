@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { readSetting, SETTINGS, writeSetting } from '../db/index';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index';
 import type { EnrichedTrack } from '../media/enriched';
 import { findCopies, pairsOf, parseApart } from './copies';
 import { useLibraryTracks } from './useLibrary';
@@ -33,6 +33,13 @@ function apartNow(): ReadonlySet<string> {
   }
   return apart;
 }
+
+// Answered on the computer (a sync): read again, and the copies worked out afresh.
+whenChangedElsewhere([SETTINGS.libraryNotCopies], () => {
+  apart = null;
+  apartNow();
+  for (const listener of listeners) listener();
+});
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);

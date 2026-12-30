@@ -5,10 +5,16 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, wi
 import { SPACE } from '../lib/theme/measures';
 import { useMotionReduced } from '../lib/ui/motion';
 
-/** How long the words rest at their start before they run, in milliseconds. */
-const REST_MS = 1600;
-/** How fast they run, in points a second: slow enough to be read as they go. */
-const RUN_SPEED = 30;
+/**
+ * How long the words rest at their start before they run, in milliseconds.
+ * The bar is drawn afresh at every frame while they run, music playing or
+ * not, and they rest a little longer (8 Dec, Kayra: from 1.6 seconds), which
+ * costs nothing (measured: running, more than half a core and the graphics
+ * chip busy at every frame on a theme of glass).
+ */
+const REST_MS = 4000;
+/** How fast they run, in points a second: slow enough to be read as they go, a little quicker than it was (8 Dec, Kayra: from 30). */
+const RUN_SPEED = 40;
 /** The room between the words and the same words come round again after them. */
 const GAP = SPACE.xl * 2;
 
@@ -23,13 +29,19 @@ const GAP = SPACE.xl * 2;
  * Kayra: "Rock You Like a Hurricane"). Where they fit, they stand still. With
  * the decoration held still (`useMotionReduced`), cut short with an ellipsis
  * instead.
+ *
+ * Words not in sight stand still where they start ([runs] false): the
+ * songs either side of the one on the bar of what is playing, clipped out of
+ * sight until a finger brings one in, ran round unseen and had the phone draw
+ * the bar afresh at every frame while nothing on it moved (5 Dec, measured:
+ * fifty to ninety frames a second, paused).
  */
-export function RunningText({ style, children }: { style?: StyleProp<TextStyle>; children: ReactNode }) {
+export function RunningText({ style, runs = true, children }: { style?: StyleProp<TextStyle>; runs?: boolean; children: ReactNode }) {
   const still = useMotionReduced();
   const [room, setRoom] = useState(0);
   const [wide, setWide] = useState(0);
   const at = useSharedValue(0);
-  const over = room > 0 ? Math.max(0, wide - room) : 0;
+  const over = runs && room > 0 ? Math.max(0, wide - room) : 0;
 
   useEffect(() => {
     cancelAnimation(at);

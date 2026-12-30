@@ -1,8 +1,6 @@
-import { NativeModule, requireOptionalNativeModule } from 'expo';
-
 import { strings, type Strings } from '../i18n';
-import { scheduleWith, type Scheduler } from './http';
 import { bulkLookupState, stopBulkLookup, subscribeBulkLookup, type BulkState } from './bulk';
+import { work } from './waits';
 
 /**
  * A lookup that goes on behind the screen.
@@ -18,43 +16,9 @@ import { bulkLookupState, stopBulkLookup, subscribeBulkLookup, type BulkState } 
  * front with a notification saying how far it has got, which keeps the app
  * and the processor running, and with a Stop that stops it as the screen's
  * does; and every wait the lookups make is kept natively as well as by a
- * timer, whichever ends first. A build without the native side is a build
+ * timer (`waits.ts`). A build without the native side is a build
  * where lookups stop behind the screen, as they always did.
  */
-
-declare class WorkModule extends NativeModule<{ onStop: () => void }> {
-  afterAsync(ms: number): Promise<void>;
-  hold(channel: string, title: string, text: string, stop: string, done: number, total: number): boolean;
-  release(): void;
-}
-
-const work = requireOptionalNativeModule<WorkModule>('JukeboxWork');
-
-/**
- * A timer and a native wait for the same moment, whichever answers first.
- *
- * The timer, because it is what keeps time in front of the screen and costs
- * nothing; the native wait, because it is answered behind it. A wait called
- * off is let go of on this side, and the native one, when it comes, finds
- * nothing to do.
- */
-function bothWays(native: WorkModule): Scheduler {
-  return (ms, then) => {
-    let live = true;
-    const fire = () => {
-      if (!live) return;
-      live = false;
-      clearTimeout(timer);
-      then();
-    };
-    const timer = setTimeout(fire, ms);
-    native.afterAsync(ms).then(fire, () => {});
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  };
-}
 
 /** How often, at most, the notification is told how far a run has got. Android drops more than a few a second. */
 const SAY_EVERY_MS = 1_000;
@@ -87,7 +51,6 @@ export function lookupWords(state: BulkState, t: Strings): { title: string; text
 export function keepLookupsGoing(): () => void {
   if (!work) return () => {};
   const native = work;
-  scheduleWith(bothWays(native));
 
   let holding = false;
   let saidAt = 0;
@@ -129,6 +92,5 @@ export function keepLookupsGoing(): () => void {
     unsubscribe();
     stop.remove();
     if (holding) native.release();
-    scheduleWith(null);
   };
 }

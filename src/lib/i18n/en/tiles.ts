@@ -38,6 +38,10 @@ export const tiles = {
   /** The figure at the top while a run is going, as a screen reader says it. */
   hud: {
     score: (points: number) => `Score ${points}`,
+    /** Under the number of keys struck one after another with none missed. */
+    combo: 'combo',
+    /** That number and what it is, as a screen reader says it. */
+    comboSpoken: (count: number) => `Combo ${count}`,
   },
 
   pause: {

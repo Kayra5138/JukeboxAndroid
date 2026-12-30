@@ -28,8 +28,16 @@ const ENDPOINT = 'https://musicbrainz.org/ws/2';
  */
 const REQUEST_INTERVAL_MS = 1_400;
 
-/** A 503 means slow down, not that the record is missing. */
-const THROTTLE_BACKOFF_MS = 4_000;
+/**
+ * A 503 means slow down, not that the record is missing: tried again after
+ * this, then twice and three times this, four goes in all. Four seconds and
+ * then eight, and given up after three, was most of a lookup's time on a line
+ * MusicBrainz refused half of while it was asked no faster than it asks (4
+ * Dec, measured on Kayra's phone: a shared address, as home lines often are),
+ * and a song refused three times came out as not found.
+ */
+const THROTTLE_BACKOFF_MS = 1_500;
+const THROTTLE_TRIES = 4;
 
 /**
  * How close to the best hit an artist has to rank to be believed.
@@ -132,7 +140,7 @@ export async function musicBrainzGet<T>(path: string, signal?: AbortSignal, atte
   } catch (error) {
     // Backing off and retrying matters: treating a throttle as a miss would
     // write "not found" for a track that was never looked at.
-    if (statusOf(error) === 503 && attempt < 2) {
+    if (statusOf(error) === 503 && attempt < THROTTLE_TRIES - 1) {
       await sleep(THROTTLE_BACKOFF_MS * (attempt + 1), signal);
       return musicBrainzGet<T>(path, signal, attempt + 1);
     }
@@ -288,6 +296,36 @@ export async function lookupTrack(
   for (const identity of readings(track)) {
     const match = await lookUpReading(identity, track, signal);
     if (match) return match;
+  }
+  return null;
+}
+
+/**
+ * Who and what a song is, from MusicBrainz in as few questions as its names
+ * allow: one search for the recording under the artist's name, for each way
+ * the name can be read, and nothing about genres (4 Dec, Kayra: a song looked
+ * up from its details took fifteen to thirty seconds, four to six questions
+ * each waiting its turn and half of them refused). For the details screen,
+ * which wants the names and the year; the genres are asked for where they are
+ * wanted, by {@link lookupTrack}.
+ */
+export async function lookupTrackNamed(track: Track, signal?: AbortSignal): Promise<MusicBrainzMatch | null> {
+  for (const { artist, title } of readings(track)) {
+    const phrase = escapeLucene(title);
+    const credit = artist ? escapeLucene(artist) : '';
+    if (!credit || !phrase) continue;
+    const recording = await searchRecordings(`artist:"${credit}" AND recording:"${phrase}"`, title, signal);
+    if (!recording) continue;
+    const year = Number(recording['first-release-date']?.slice(0, 4));
+    const group = releaseGroupOf(recording);
+    return {
+      title: recording.title,
+      artist: artist!,
+      genres: [],
+      year: Number.isInteger(year) && year > 1900 ? year : null,
+      oneArtist: null,
+      release: group ? { groupId: group.id, title: group.title?.trim() || null } : null,
+    };
   }
   return null;
 }

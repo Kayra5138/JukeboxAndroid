@@ -12,6 +12,8 @@ const group = (key: string, kind: TapeGroup<TapePart>['kind'], ids: string[]): T
   by: null,
   image: null,
   parts: ids.map(part),
+  feed: null,
+  folder: null,
 });
 
 describe("a period's tapes", () => {

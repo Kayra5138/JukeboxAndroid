@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { readSetting, writeSetting } from '../db/index';
+import { readSetting, writeSetting, whenChangedElsewhere } from '../db/index';
 import { createStore } from './store';
 
 /**
@@ -31,6 +31,12 @@ export function choiceSetting<T extends string>(
     }
     return chosen.get();
   };
+  // Written elsewhere (a sync): read again, and what draws by it drawn again now.
+  whenChangedElsewhere([key], () => {
+    read = false;
+    chosen.set(byDefault);
+    current();
+  });
   return {
     current,
     subscribe: chosen.subscribe,

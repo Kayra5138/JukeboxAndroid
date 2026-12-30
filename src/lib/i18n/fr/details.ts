@@ -63,6 +63,7 @@ export const details: Strings['details'] = {
     lookUpHint:
       'Recherche le titre et l’artiste tels qu’ils sont écrits ci-dessous, et remplit ce qui est trouvé : noms, album, année, place sur le disque et pochette.',
     nothingFound: 'Rien n’a été trouvé pour ce titre et cet artiste.',
+    stillAsking: 'Trouvé sur Apple. MusicBrainz est encore interrogé pour le reste…',
     found: (sources, withCover) =>
       `Infos trouvées sur ${sources.join(' et ')}${withCover ? ', pochette comprise' : ''}. Vérifie-les, puis enregistre pour les garder.`,
 

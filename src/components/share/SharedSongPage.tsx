@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Artwork } from '../Artwork';
 import { HeadCover, HeadNote, MediaHead, MediaPage } from '../MediaPage';
@@ -8,6 +8,8 @@ import { listenTo } from '../../lib/listen/index';
 import { useLibraryTracks } from '../../lib/library/useLibrary';
 import { trackArtworkNow } from '../../lib/media/artwork';
 import { usePlayerActions } from '../../lib/player/PlayerProvider';
+import { foreignLink, songOfForeign } from '../../lib/share/foreign';
+import { ForeignLinksNote } from './ForeignLinks';
 import { matchesOf, songOfCode, type SharedSong } from '../../lib/share/song';
 import { isTape } from '../../lib/tapes/tape';
 import { HEAD_COVER } from '../../lib/theme/measures';
@@ -37,10 +39,33 @@ function videoOf(song: SharedSong, id: string): YouTubeVideo {
  * the library, after which it is played from there like any other. Nothing
  * plays by itself: a link is from anyone, and the likeness may be wrong.
  */
-export function SharedSongPage({ code }: { code: string | null | undefined }) {
+export function SharedSongPage({ code, from }: { code: string | null | undefined; from?: string | null }) {
   const t = useT();
   const said = t.share;
-  const song = useMemo(() => (code ? songOfCode(code) : null), [code]);
+  const own = useMemo(() => (code ? songOfCode(code) : null), [code]);
+  /*
+    Or a link of YouTube Music's or Spotify's (`share/foreign.ts`, 4 Dec,
+    Kayra): which song it is asked of them, as they say it to anyone, and
+    the page is then the same as for one of the app's own.
+  */
+  const outside = useMemo(() => (own ? null : foreignLink(from)), [own, from]);
+  const [read, setRead] = useState<{ from: string; tries: number; song: SharedSong | null; failed: boolean } | null>(null);
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    if (!from || !outside || outside.kind === 'unsupported') return;
+    const stop = new AbortController();
+    songOfForeign(outside, stop.signal).then(
+      (song) => setRead({ from, tries, song, failed: false }),
+      () => {
+        if (!stop.signal.aborted) setRead({ from, tries, song: null, failed: true });
+      }
+    );
+    return () => stop.abort();
+  }, [from, outside, tries]);
+  const answered = read != null && read.from === from && read.tries === tries ? read : null;
+  const song = own ?? answered?.song ?? null;
+  const reading = !own && outside != null && outside.kind !== 'unsupported' && answered == null;
+  const service = outside == null ? null : outside.kind === 'unsupported' ? outside.service : outside.kind === 'spotify' ? 'Spotify' : 'YouTube';
   const library = useLibraryTracks();
   const songs = useMemo(() => library.filter((track) => !isTape(track)), [library]);
   const found = useMemo(() => (song ? matchesOf(song, songs)[0] ?? null : null), [song, songs]);
@@ -69,7 +94,8 @@ export function SharedSongPage({ code }: { code: string | null | undefined }) {
     let video: YouTubeVideo | null = null;
     try {
       video = await findVideo(wanted);
-      if (video) await listenTo(video);
+      // Named as it was shared, which is better than what its video is called, for the bar while its preview plays.
+      if (video) await listenTo(video, { title: wanted.title, artist: wanted.artist });
     } catch {
       video = null;
     }
@@ -160,8 +186,19 @@ export function SharedSongPage({ code }: { code: string | null | undefined }) {
           </MediaHead>
         ) : null
       }
-      items={[]}
-      error={song ? null : said.unreadable}
+      items={reading ? null : []}
+      error={
+        song || reading
+          ? null
+          : outside?.kind === 'unsupported'
+            ? said.onlySongs(outside.service)
+            : answered?.failed && service
+              ? said.notReached(service)
+              : said.unreadable
+      }
+      onRetry={answered?.failed ? () => setTries((n) => n + 1) : undefined}
+      // Come from YouTube Music or Spotify: once, that their links can open here when tapped too.
+      footer={outside ? <ForeignLinksNote /> : null}
     />
   );
 }

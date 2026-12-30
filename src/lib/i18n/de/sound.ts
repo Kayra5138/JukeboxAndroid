@@ -108,7 +108,6 @@ export const sound: Strings['sound'] = {
       note:
         'Zwei Titel mit halber Lautstärke sind zusammen nicht halb so laut. Diese Kurve hält den Pegel über die ganze Überlappung; die gerade sackt in der Mitte ab.',
     },
-    fewer: 'Weniger Einstellungen',
     more: 'Weitere Übergänge',
     reset: 'Auf Standard zurücksetzen',
     seconds: (written) => `${written}${NNBSP}s`,

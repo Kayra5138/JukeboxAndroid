@@ -2,12 +2,13 @@ import { createContext, Fragment, useEffect, useRef, useState, type ReactNode } 
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BACKDROP_PICTURES } from './backdropPictures';
+import { BACKDROP_PICTURES, RAIN_STILL } from './backdropPictures';
 import { ChangingSky } from './ChangingSky';
 import { ErrorBoundary } from './ErrorBoundary';
 import { BlurArea, GlassScene, markBackdrop } from './Frosted';
 import { GlassHeader } from './GlassHeader';
 import { Image } from './Picture';
+import { CAN_RAIN, RainPane } from './RainPane';
 import { BarsOver } from './UnderBars';
 import { HEADER_BAR } from '../lib/ui/bars';
 import { backdropOf, effectsOf, makeStyles, useColours, usePreviewing } from '../lib/theme/index';
@@ -38,7 +39,7 @@ const TAB_ROOTS = new Set(['index', 'lists', 'search', 'stats', 'settings']);
  * wash of the page's colour. It began as a trial on one screen, to find out
  * whether a whole screen held out of focus cost too much; it did not.
  */
-const NEVER_GLASS = new Set(['(tabs)', 'tiles', ...TAB_ROOTS]);
+const NEVER_GLASS = new Set(['(tabs)', 'tiles', 'dj', ...TAB_ROOTS]);
 
 /**
  * The pages Settings opens, and those they open in turn: opened in place of
@@ -60,6 +61,8 @@ const NEVER_GLASS = new Set(['(tabs)', 'tiles', ...TAB_ROOTS]);
  */
 export const IN_PLACE = new Set([
   'settings-language',
+  'settings-sync',
+  'settings-sync-songs',
   'settings-look',
   'settings-layout',
   'settings-rows',
@@ -147,6 +150,8 @@ function routesOf(state: unknown): Routes | null {
  */
 /** Where an upright picture is cut sideways: its horizon, as a share of the way down it that the cut is placed at. */
 const SIDEWAYS_AT = { top: '72%' } as const;
+/** The same, as a share, for what is drawn over the picture to cut it alike (`RainPane`). */
+const SIDEWAYS_DOWN = 0.72;
 
 /** Where an upright screen cuts a picture: by its top, and across where the theme says (`picture.upright`), else the middle. */
 const uprightAt = (across: number | undefined) =>
@@ -242,7 +247,8 @@ function Paged({
         the one drawn after it had been changed (25 Nov, Kayra: "the
         background never changes").
       */}
-      <Image source={BACKDROP_PICTURES[picture.name]} cachePolicy="memory" contentFit="cover" contentPosition={sideways ? SIDEWAYS_AT : uprightAt(picture.upright)} style={StyleSheet.absoluteFill} />
+      {/* Where the rain cannot run, the picture with drops on it (`RAIN_STILL`). */}
+      <Image source={effectsOf(c)?.rain && !CAN_RAIN ? RAIN_STILL : BACKDROP_PICTURES[picture.name]} cachePolicy="memory" contentFit="cover" contentPosition={sideways ? SIDEWAYS_AT : uprightAt(picture.upright)} style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, backdrop]} />
       </View>
     </View>
@@ -316,6 +322,14 @@ function Paged({
     <Veiled {...(glass > 0 && under === 1 && seenThrough ? setBack(c) : null)} style={seen}>
       {/* It does not move, and drawn by the page under everything it was worked out again on every frame of a scroll. */}
       {showSky ? sky : null}
+      {/* Rain on the window in front of the picture, beside it and not in it: see `RainPane`. */}
+      {showSky && picture && effectsOf(c)?.rain ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.cut]}>
+          <View style={whole}>
+            <RainPane picture={BACKDROP_PICTURES[picture.name]} across={sideways ? 0.5 : (picture.upright ?? 0.5)} down={sideways ? SIDEWAYS_DOWN : 0} top={under === 0} />
+          </View>
+        </View>
+      ) : null}
       {/* Where the bar blurs what scrolls under it: see `Frosted`. */}
       <GlassScene>
         {barred ? <GlassHeader title={title} onBack={onBack} over={beneath} /> : null}
@@ -379,7 +393,7 @@ export const paged = ({
  * Screens of glass that have no bar at all, and draw their own heading: the
  * game, and a list, whose name is over its tracks.
  */
-const HEADERLESS = new Set(['(tabs)', 'tiles', ...TAB_ROOTS]);
+const HEADERLESS = new Set(['(tabs)', 'tiles', 'dj', ...TAB_ROOTS]);
 
 /**
  * Screens of glass whose list runs on under their bar, and is seen through

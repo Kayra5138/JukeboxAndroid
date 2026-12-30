@@ -28,6 +28,7 @@ const OUT = 'src/lib/settings/searchIndex.ts';
 export const PAGES = [
   { page: 'settings', parent: null, title: 'nav.settings', file: 'src/app/(tabs)/(settings)/settings.tsx', rows: [] },
   { page: 'settings-language', parent: 'settings', title: 'settings.language.title', file: `${SHARED}/settings-language.tsx`, rows: [] },
+  { page: 'settings-sync', parent: 'settings', title: 'sync.title', file: `${SHARED}/settings-sync.tsx`, rows: [] },
   {
     page: 'settings-look',
     parent: 'settings',
@@ -95,7 +96,7 @@ export const PAGES = [
     file: `${SHARED}/settings-storage.tsx`,
     rows: ['src/components/space/AutoDeleteSettings.tsx'],
   },
-  { page: 'settings-downloads', parent: 'settings', title: 'settings.sections.downloads', file: `${SHARED}/settings-downloads.tsx`, rows: ['src/components/downloads/SettingsRows.tsx'] },
+  { page: 'settings-downloads', parent: 'settings', title: 'settings.sections.downloads', file: `${SHARED}/settings-downloads.tsx`, rows: ['src/components/downloads/SettingsRows.tsx', 'src/components/share/ForeignLinks.tsx'] },
   { page: 'discover-settings', parent: 'settings-downloads', title: 'discover.settings.title', file: `${SHARED}/discover-settings.tsx`, rows: ['src/components/DiscoverSettings.tsx'] },
   {
     page: 'settings-data',

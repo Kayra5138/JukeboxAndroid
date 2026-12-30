@@ -1,7 +1,7 @@
 import { fromItunesGenre } from './genres.ts';
 import { isAbortError } from './http.ts';
-import { lookupTrack as lookupItunes, type ItunesMatch } from './itunes.ts';
-import { lookupTrack as lookupMusicBrainz, type MusicBrainzMatch } from './musicbrainz.ts';
+import { lookupTrack as lookupItunes, searchAlbumCover, type ItunesMatch } from './itunes.ts';
+import { lookupTrack as lookupMusicBrainz, lookupTrackNamed, type MusicBrainzMatch } from './musicbrainz.ts';
 import { canonicalLabel } from './text.ts';
 import type { TagEdit, TagSource } from '../db/tags.ts';
 import { strings, type Strings } from '../i18n/languages.ts';
@@ -21,9 +21,11 @@ import type { Track } from '../types.ts';
 export type Catalogues = {
   musicbrainz: (track: Track, signal?: AbortSignal) => Promise<MusicBrainzMatch | null>;
   itunes: (track: Track, signal?: AbortSignal) => Promise<ItunesMatch | null>;
+  /** MusicBrainz asked for names and a year alone, in fewer questions (`lookupTrackNamed`); [musicbrainz] where not given. */
+  named?: (track: Track, signal?: AbortSignal) => Promise<MusicBrainzMatch | null>;
 };
 
-const REAL: Catalogues = { musicbrainz: lookupMusicBrainz, itunes: lookupItunes };
+const REAL: Catalogues = { musicbrainz: lookupMusicBrainz, itunes: lookupItunes, named: lookupTrackNamed };
 
 export type FoundGeneral = {
   /** Every catalogue that had something, in the order they were asked. */
@@ -39,6 +41,8 @@ export type FoundGeneral = {
   artworkUrl: string | null;
   /** What MusicBrainz learned about the credit, for whoever counts artists. */
   credit: { text: string; oneArtist: boolean } | null;
+  /** The MusicBrainz release group the recording is on, where it said: for a cover when no catalogue sold one (`recordCoverUrl`). */
+  releaseGroup: string | null;
 };
 
 export type FoundTags = { tags: string[]; source: Exclude<TagSource, 'manual'> };
@@ -78,17 +82,37 @@ async function asked<T>(
 export async function lookUpGeneral(
   track: Track,
   signal?: AbortSignal,
-  catalogues: Catalogues = REAL
+  catalogues: Catalogues = REAL,
+  /**
+   * Told what Apple had as soon as it is in, where MusicBrainz is still being
+   * asked (4 Dec, Kayra: a lookup took fifteen to thirty seconds, nearly all
+   * of it MusicBrainz, which Apple answers in under a second). The answer
+   * returned is still both together.
+   */
+  first?: (found: FoundGeneral) => void
 ): Promise<FoundGeneral | null> {
   const failures: unknown[] = [];
-  const musicbrainz = await asked(() => catalogues.musicbrainz(track, signal), failures, signal);
-  const itunes = await asked(() => catalogues.itunes(track, signal), failures, signal);
+  // Both at once: neither waits on the other, and Apple's is shown while MusicBrainz is still on its way.
+  let brainzDone = false;
+  const brainz = asked(() => (catalogues.named ?? catalogues.musicbrainz)(track, signal), failures, signal).finally(() => {
+    brainzDone = true;
+  });
+  // Seen to while Apple is waited for, so a stop that comes back first is not taken for one nobody caught.
+  brainz.catch(() => {});
+  const apple = asked(() => catalogues.itunes(track, signal), failures, signal);
+  const itunes = await apple;
+  if (itunes && !brainzDone && first) first(together(null, itunes));
+  const musicbrainz = await brainz;
 
   if (!musicbrainz && !itunes) {
     if (failures.length > 0) throw failures[0];
     return null;
   }
+  return together(musicbrainz, itunes);
+}
 
+/** What the two catalogues said, as one answer: see {@link lookUpGeneral}. */
+function together(musicbrainz: MusicBrainzMatch | null, itunes: ItunesMatch | null): FoundGeneral {
   const sources: FoundGeneral['sources'] = [];
   if (musicbrainz) sources.push('musicbrainz');
   if (itunes) sources.push('itunes');
@@ -109,7 +133,35 @@ export async function lookUpGeneral(
       musicbrainz && musicbrainz.oneArtist != null
         ? { text: musicbrainz.artist, oneArtist: musicbrainz.oneArtist }
         : null,
+    releaseGroup: musicbrainz?.release?.groupId ?? null,
   };
+}
+
+/**
+ * A cover for a song whose lookup found none, by its record (13 Dec, Kayra,
+ * the same on the computer): Apple's albums searched by the record's name,
+ * [tracks] being how many of it the library has, and then the Cover Art
+ * Archive's front of the release group MusicBrainz found the song on. Apple's
+ * song search lists only some of a record's songs: a band's own track was not
+ * there, and only an instrumental and other artists' songs were. An address
+ * to fetch, or null.
+ */
+export async function recordCoverUrl(
+  album: string | null,
+  artist: string | null,
+  tracks: number,
+  releaseGroup: string | null,
+  signal?: AbortSignal,
+  search: typeof searchAlbumCover = searchAlbumCover
+): Promise<string | null> {
+  if (album) {
+    const sold = await search(album, artist, Math.max(1, tracks), signal).catch((error: unknown) => {
+      if (signal?.aborted || isAbortError(error)) throw error;
+      return null;
+    });
+    if (sold) return sold;
+  }
+  return releaseGroup ? `https://coverartarchive.org/release-group/${encodeURIComponent(releaseGroup)}/front-500` : null;
 }
 
 /**

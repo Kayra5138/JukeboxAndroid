@@ -6,7 +6,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -17,8 +16,8 @@ import { PlayerSheet } from '../../components/PlayerSheet';
 import { useColours } from '../theme/index';
 import { underGlass, Veiled } from '../theme/Veil';
 import { motionReduced, useMotionReduced } from '../ui/motion';
-import { createStore } from '../ui/store';
 import { askPlayerOpening, type PlayerOpening } from './playerOpening';
+import { playerUp } from './playerUp';
 import { noteError } from '../support/errorLogStore';
 import { BackAsleep } from '../ui/back';
 import { Curtain } from '../../components/Curtain';
@@ -36,13 +35,6 @@ import { CoverWatch, leaveOverPlayer, onComingBack, putAway, forgetOverPlayer, O
 const LEAVE_MS = 220;
 
 const OpenContext = createContext<(() => void) | null>(null);
-
-/** Whether the player is up and in sight, for what is drawn under it to stop moving meanwhile. */
-const up = createStore(false);
-
-export function usePlayerUp(): boolean {
-  return useSyncExternalStore(up.subscribe, up.get);
-}
 
 export function useOpenPlayer(): () => void {
   const open = use(OpenContext);
@@ -78,7 +70,7 @@ export function NowPlayingHost({ children }: { children: ReactNode }) {
     setMounted(true);
   }, []);
   useEffect(() => {
-    up.set(mounted && !covered);
+    playerUp.set(mounted && !covered);
   }, [mounted, covered]);
   const close = useCallback(() => {
     forgetOverPlayer();

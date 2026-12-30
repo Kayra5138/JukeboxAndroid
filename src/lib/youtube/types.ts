@@ -49,6 +49,16 @@ export type YouTubeVideo = {
   channel: string;
   thumbnail: string | null;
   duration: number | null;
+  /**
+   * What else a search told of it, each where it said it: how often it was
+   * watched, when it came out (milliseconds), where its channel is and the
+   * start of what it says of itself. Shown on the card a hold on its row
+   * opens (`VideoAbout`).
+   */
+  views?: number;
+  published?: number;
+  channelUrl?: string;
+  description?: string;
 };
 
 /** A song to be found on YouTube and downloaded, by whoever knows its name and not its address. */

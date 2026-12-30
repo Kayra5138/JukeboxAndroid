@@ -37,10 +37,12 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: '由他人制作并包含在应用中的内容及其来源。点按一行可打开其页面。',
-    uses: { aero: 'Aero 的背景', sundown: 'Sundown 的背景', dorfic: 'DORFic 的背景', frost: '磨砂玻璃的背景', night: '夜色玻璃的背景', recapType: '回顾的字体' },
+    uses: { aero: 'Aero 的背景', sundown: 'Sundown 的背景', dorfic: 'DORFic 的背景', frost: '磨砂的背景', night: '夜色的背景', rain: '雨夜玻璃的背景', abyss: '深邃的背景', grove: '森林的背景', amber: '琥珀的背景', obsidian: '黑曜石的背景', sakura: '樱花的背景', seaglass: '水色的背景', citrus: '柑橘的背景', recapType: '回顾的字体' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
     licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: '经许可使用' },
     edited: '已在此编辑',
+    /** Where a photograph a friend gave the app is from, its maker not named. */
+    friend: '一位朋友拍的照片',
   },
   categories: {
     waiting: (count) => `${format.number(count)} 项待确认`,
@@ -226,12 +228,10 @@ export const settings: Strings['settings'] = {
       aurora: '整个播放器后方的封面颜色云团，各自随声音的一部分膨胀。',
     },
   },
+  liveTabs: { title: '滑动时显示标签页', note: '手指到达的标签页或选项，在短暂停顿后或立即打开。会大大增加手机负担。', ways: { off: '关', pause: '停顿后', live: '立即' } },
   still: {
     title: '减少装饰动效',
-    note:
-      '适合容易掉帧的手机。页面和弹出面板直接打开，不带动画；封面不再淡入，唱片和可视化效果保持静止，玻璃效果不再模糊。',
-    /** Under the switch: what it does to a theme of glass (`Frost`). */
-    glassNote: '在玻璃主题中，栏和面板没有模糊效果，因此玻璃会加厚，让上面的文字易于阅读。',
+    note: '减少动画，不用模糊和玻璃效果，适合卡顿的手机。',
   },
   scriptNames: { title: '其他文字的名称', latin: '拉丁字母', original: '原文', note: '当查找同时找到歌曲的拉丁字母名和原文名（日文、中文、韩文）时，曲库显示哪一个。之前查找过的歌曲在重新查找后补全。' },
   haptics: {

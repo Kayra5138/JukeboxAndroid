@@ -106,6 +106,10 @@ const COVER_HUES: CoverHue[][] = [
   ...Array.from({ length: 12 }, (_, at) => family([at * 30, 0.15], [(at * 30 + 60) % 360, 0.09], [(at * 30 + 180) % 360, 0.05])),
 ];
 
+
+/** The gradients a background laid of several is made of, as it is written: one after another, separated by commas. */
+const layersOf = (gradients: string | null | undefined): string[] => gradients?.split(/,\s*(?=linear|radial)/) ?? [];
+
 describe('the themes', () => {
   it('have an id each, and none of them is the word for following the phone', () => {
     const ids = THEMES.map((theme) => theme.id);
@@ -224,7 +228,8 @@ describe('the themes', () => {
       // A shelf that says light or dark holds only themes that are, flat or glass as it says.
       if (theme.group !== 'special') {
         assert.equal(theme.group.endsWith('Light') ? 'light' : 'dark', theme.base, theme.id);
-        assert.equal(theme.group.startsWith('glass'), effectsOf(theme.colours) !== null, theme.id);
+        // Glass is a veil; a flat theme may have effects (its depth, `withDepth`), and never one.
+        assert.equal(theme.group.startsWith('glass'), (effectsOf(theme.colours)?.veil ?? 0) > 0, theme.id);
       }
     }
   });
@@ -463,16 +468,40 @@ describe('a theme that is worked out', () => {
     assert.equal(resolveTheme('material', 'light').base, 'light');
   });
 
-  it('takes its accent from the cover, and nothing else', () => {
+  it('takes its accent from the cover, and a little of its colour into its neutrals, the writing left as it was', () => {
+    // Only the accent moving left most of the theme plain (8 Dec, Kayra): the neutrals take a little of the cover too.
     const made = resolveTheme('cover', 'dark', { cover: ['#2a0a0a', '#a02828', '#e06060'], system: null, custom: null });
     const plain = themeOf('dark').colours;
     assert.notEqual(made.colours.accent, plain.accent);
-    for (const token of Object.keys(plain) as (keyof Palette)[]) {
-      if (token === 'accent' || token === 'onAccent' || token === 'accentMuted' || token === 'accentSoft') continue;
+    for (const token of ['bg', 'bar', 'surface', 'surfaceRaised', 'border', 'selected'] as const) {
+      assert.notEqual(made.colours[token], plain[token], token);
+      // Its own lightness kept, so that nothing on it reads any less.
+      assert.ok(Math.abs(luminance(made.colours[token].slice(0, 7)) - luminance(plain[token].slice(0, 7))) < 0.012, token);
+    }
+    for (const token of ['text', 'textSecondary', 'textMuted', 'textFaint', 'textDisabled', 'primary', 'danger'] as const) {
       assert.equal(made.colours[token], plain[token], token);
     }
     assert.equal(made.id, 'cover');
     assert.equal(made.base, 'dark');
+  });
+
+  it('can be read whatever colour the cover is, by night and by day', () => {
+    const covers = ['#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#16a085', '#2980b9', '#8e44ad', '#d81b60', '#5d4037', '#1a237e', '#ffeb3b', '#00e5ff'];
+    for (const [id, scheme] of [['cover', 'dark'], ['coverLight', 'light']] as const) {
+      for (const colour of covers) {
+        const made = resolveTheme(id, scheme, { cover: [colour, colour, colour], system: null, custom: null }).colours;
+        const plain = themeOf(scheme).colours;
+        // Every level of writing as readable on each surface as on the plain theme's, the cover's colour notwithstanding.
+        for (const ground of ['bg', 'bar', 'surface', 'surfaceRaised'] as const) {
+          for (const token of ['text', 'textSecondary', 'textMuted', 'textFaint'] as const) {
+            const got = contrast(made[token], made[ground]);
+            const was = contrast(plain[token], plain[ground]);
+            assert.ok(got >= was * 0.985, `${id} under ${colour}: ${token} on ${ground} is ${got.toFixed(2)}:1, was ${was.toFixed(2)}:1`);
+          }
+        }
+        assert.ok(contrast(made.onSelected, made.selected) >= 4.5, `${id} under ${colour}: onSelected`);
+      }
+    }
   });
 
   it('follows the phone both ways up when made from the phone’s palette', () => {
@@ -520,7 +549,9 @@ describe('a theme of glass', () => {
 
   it('is more than one, and none of the plain themes is one by accident', () => {
     assert.ok(glassy.length >= 3);
-    for (const id of ['light', 'dark', 'contrast', 'custom'] as const) assert.equal(effectsOf(themeOf(id).colours), null, id);
+    // Light and Dark have a depth of their own since 8 Dec (`withDepth`), which is effects without a veil, not glass.
+    for (const id of ['contrast', 'custom'] as const) assert.equal(effectsOf(themeOf(id).colours), null, id);
+    for (const id of ['light', 'dark'] as const) assert.equal(effectsOf(themeOf(id).colours)?.veil, 0, id);
   });
 
   it('writes every gradient in a way that will be drawn, since one that cannot is dropped without a word', () => {
@@ -528,9 +559,11 @@ describe('a theme of glass', () => {
       const effects = effectsOf(theme.colours)!;
       assert.ok(effects.backdrop.length > 0, theme.id);
       for (const layer of effects.backdrop) assert.ok(drawable(layer), `${theme.id}: ${layer}`);
-      if (effects.sheen) assert.ok(drawable(effects.sheen), `${theme.id}: ${effects.sheen}`);
+      // A sheen may be several gradients laid one over another (Obsidian's glints): each of them drawable.
+      for (const layer of layersOf(effects.sheen)) assert.ok(drawable(layer), `${theme.id}: ${layer}`);
       if (effects.magnify) {
-        assert.ok(drawable(effects.magnify.sheen), `${theme.id}: ${effects.magnify.sheen}`);
+        for (const layer of layersOf(effects.magnify.sheen)) assert.ok(drawable(layer), `${theme.id}: ${layer}`);
+        for (const layer of layersOf(effects.magnify.rim)) assert.ok(drawable(layer), `${theme.id}: ${layer}`);
         assert.ok(castable(effects.magnify.shadow), `${theme.id}: ${effects.magnify.shadow}`);
         for (const part of effects.magnify.shadow.split(',')) assert.match(part.trim(), /^inset /, theme.id);
       }
@@ -539,7 +572,7 @@ describe('a theme of glass', () => {
       for (const part of effects.shadow?.split(',') ?? []) assert.match(part.trim(), /^inset /, theme.id);
       // And the same of a control's finish, where a theme gives one.
       const control = effects.control;
-      if (control?.sheen) assert.ok(drawable(control.sheen), `${theme.id}: ${control.sheen}`);
+      for (const layer of layersOf(control?.sheen)) assert.ok(drawable(layer), `${theme.id}: ${layer}`);
       if (control?.shadow) assert.ok(castable(control.shadow), `${theme.id}: ${control.shadow}`);
       for (const part of control?.shadow?.split(',') ?? []) assert.match(part.trim(), /^inset /, theme.id);
     }
@@ -676,7 +709,8 @@ describe('a theme of glass', () => {
   });
 
   it('is measured over every colour its page passes through, and over itself alone when it has no page', () => {
-    for (const theme of glassy) {
+    // Glass only: a flat theme's depth may be a page of one colour with nothing over it (Black).
+    for (const theme of glassy.filter((one: Theme) => effectsOf(one.colours)!.veil > 0)) {
       const grounds = groundsOf(theme.colours);
       assert.ok(grounds.length >= 2, theme.id);
       // Under a wash over a picture the page is never `bg` itself, only near it.
@@ -684,7 +718,8 @@ describe('a theme of glass', () => {
       if (!picture) assert.ok(grounds.includes(theme.colours.bg), theme.id);
       for (const ground of grounds) assert.match(ground, /^#[0-9a-f]{6}$/, theme.id);
     }
-    const plain = themeOf('dark').colours;
+    // A theme with no page of its own: High contrast (Dark has its depth, a page from one colour to another).
+    const plain = themeOf('contrast').colours;
     assert.deepEqual(groundsOf(plain), [plain.bg]);
     assert.deepEqual(flattened(plain), [plain]);
   });
@@ -716,7 +751,8 @@ describe('a theme of glass', () => {
 
   it('washes a bar that a list scrolls under enough to read it over anything at all, and no more than that', () => {
     const palettes = [
-      ...glassy.map((theme: Theme) => theme.colours),
+      // Glass only: a flat theme's bars are its own colour, washed with nothing.
+      ...glassy.filter((theme: Theme) => effectsOf(theme.colours)!.veil > 0).map((theme: Theme) => theme.colours),
       auroraColours([]),
       auroraColours(family([100, 0.3])),
       auroraColours(family([210, 0.15], [270, 0.12])),

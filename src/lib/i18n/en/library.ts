@@ -73,6 +73,8 @@ export const library = {
     /** The tapes view's filter: all of it, or one of its parts. */
     filter: { all: 'All', series: 'Following', books: 'Books', tapes: 'Tapes' },
     seriesLine: (count: number, fresh: number) => `${oneOrMany(count, '1 episode', `${format.number(count)} episodes`)}${fresh > 0 ? ` · ${format.number(fresh)} new` : ''}`,
+    /** The note stuck to a show's case on the bookcase: how many of its episodes are not begun. */
+    shelfFresh: (fresh: number) => `${format.number(fresh)} new`,
     seriesNone: 'No episodes fetched yet',
     /** A folder of several tapes as one row: how many parts, and how many of them not begun. */
     bookLine: (count: number, fresh: number) => `${format.number(count)} parts${fresh > 0 ? ` · ${format.number(fresh)} not begun` : ''}`,
@@ -124,7 +126,7 @@ export const library = {
     lookSwitch: 'Switches this view to its other look',
     /** Over the picture of the view's look on the button beside the switch, as `sort` is over the order. */
     view: 'View',
-    looks: { list: 'List', shelves: 'Shelves', rack: 'Rack', map: 'Map' },
+    looks: { list: 'List', shelves: 'Shelves', rack: 'Rack', map: 'Map', tree: 'Tree', bookcase: 'Bookcase' },
     /** The shelves of the library's Shelves look, over their covers; [hour] as the clock writes it, `21:00`. */
     shelf: { added: 'Recently added', around: (hour: string) => `Around ${hour}`, repeat: 'On repeat this month', while: 'Not heard in a while', never: 'Never played', all: 'All songs', play: (name: string) => `Play ${name}`, shuffle: (name: string) => `Shuffle ${name}`, queue: (name: string) => `Add ${name} to the queue` },
     /** The artists' map: while it is first laid out, the button that shuffles the chosen artist, the one to their page, and before the artists they share songs with. */
@@ -142,6 +144,12 @@ export const library = {
     },
 
     selectTracks: 'Select tracks',
+
+    /** The button at the end of the albums list's count line: every record folded, or every one opened again. */
+
+    foldAll: 'Fold every record',
+
+    unfoldAll: 'Open every record',
     stopSelecting: 'Stop selecting',
     /*
       Says what is being counted. Among albums, artists and folders the rows
@@ -165,6 +173,7 @@ export const library = {
     needsAccess: 'Jukebox needs access to the audio on this device.',
     nothingIn: (folder: string) => `Nothing in ${folder}.`,
     shuffleAll: 'Shuffle all',
+    shuffleSelected: 'Shuffle selected',
     playsEverythingBelow: 'Jukebox plays everything below that folder, including subfolders.',
     chooseFolderInSettings: 'Choose your library folder in Settings.',
 
@@ -176,6 +185,9 @@ export const library = {
   /** `BrowseRow`: one album, one artist or one folder. */
   row: {
     opensTracks: 'Opens its tracks',
+    /** The arrow at a record's end in the albums list, which folds its songs away or lays them out again. */
+    foldSongs: 'Hide its songs',
+    unfoldSongs: 'Show its songs',
     /** The same row while tracks are being chosen, when it is a tick box. */
     selectsTracks: 'Selects all of its tracks',
     /** What a screen reader calls the long press that starts choosing with this row. */
@@ -323,6 +335,12 @@ export const library = {
     takeOutQueue: { label: 'Remove from queue', hint: 'Out of what is playing next' },
     takeOutList: { label: 'Remove from this list', hint: 'The song stays in your library' },
     tiles: { label: 'Play piano tiles', hint: 'Keys falling in time with this record' },
+    dj: { label: 'DJ deck', hint: 'Two decks, a mixer and effects' },
+    trim: { label: 'Trim', hint: 'Where it starts and ends' },
+    computer: { label: 'On the computer', hint: 'Play it there, or put it in the queue there' },
+    nextThere: { label: 'Play next on the computer', hint: 'Right after what plays there' },
+    playThere: { label: 'Play on the computer', hint: 'Starts it there; this phone plays on' },
+    queueThere: { label: 'Add to the computer\'s queue', hint: 'At the end of what plays there' },
     details: {
       label: 'View & edit details',
       hint: 'Names, cover, tags and lyrics, with a lookup for each',

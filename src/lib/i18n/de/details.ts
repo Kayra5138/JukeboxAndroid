@@ -58,6 +58,7 @@ export const details: Strings['details'] = {
     lookUpHint:
       'Sucht nach Titel und Künstler, wie sie unten stehen, und füllt aus, was gefunden wird: Namen, Album, Jahr, Position auf dem Album und Cover.',
     nothingFound: 'Für diesen Titel und Künstler wurde nichts gefunden.',
+    stillAsking: 'Bei Apple gefunden. MusicBrainz wird noch nach dem Rest gefragt …',
     found: (sources, withCover) =>
       `Gefunden bei ${sources.join(' und ')}${withCover ? ', samt Cover' : ''}. Prüfe es und speichere, um es zu behalten.`,
 

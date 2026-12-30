@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import { AUTO_LISTS, type AutoListId } from '../db/autoLists.ts';
 import { labelOfSetting, SHUFFLE_ALL, sourceKey, sourceOfKey, type ShuffleLabel, type ShuffleSource } from './shuffleKinds.ts';
-import { readSetting, SETTINGS, writeSetting } from '../db/index.ts';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index.ts';
 import { playlists, type Playlist } from '../db/playlists.ts';
 import type { Strings } from '../i18n/en/index.ts';
 import { isTape } from '../tapes/tape.ts';
@@ -28,6 +28,12 @@ function readBoth(): void {
     // Everything, by its name.
   }
 }
+
+// Chosen on the computer (a sync): read again.
+whenChangedElsewhere([SETTINGS.shuffleSource, SETTINGS.shuffleLabel], () => {
+  read = false;
+  readBoth();
+});
 
 export function shuffleSource(): ShuffleSource {
   readBoth();

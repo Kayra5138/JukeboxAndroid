@@ -7,7 +7,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBatch } from './downloads/useBatch';
-import { useDiscoverPreview } from './discover/hooks';
+import { useHeardPreview } from './discover/heardPreview';
 import { DownloadIcon } from './Icons';
 import { NOW_PLAYING_WIDTH, nowPlayingHeight } from './NowPlayingBar';
 import { Pressable } from './Pressable';
@@ -17,7 +17,7 @@ import { useT } from '../lib/i18n/index';
 import { usePlayerState } from '../lib/player/PlayerProvider';
 import { laid, makeStyles, outlined, useColours, usePressed } from '../lib/theme/index';
 import { useSheetOpen } from '../lib/theme/Veil';
-import { usePlayerUp } from '../lib/player/NowPlayingSheet';
+import { usePlayerUp } from '../lib/player/playerUp';
 import { FLOATING_MARGIN } from '../lib/ui/miniPlayer';
 import { useFloats, useMiniFloats } from '../lib/ui/floatingBars';
 import { useSteadyShown } from '../lib/ui/steadyShown';
@@ -53,7 +53,7 @@ const SETTLE_MS = 180;
  * and played with both thumbs, and the downloads' own screen, which says
  * everything the button does.
  */
-const NOT_HERE = new Set(['/tiles', '/downloads']);
+const NOT_HERE = new Set(['/tiles', '/dj', '/downloads']);
 
 /**
  * A round button that floats over the app while something is being
@@ -340,8 +340,8 @@ export function useSpot(pathname: string): { right: number; bottom: number } {
   const laid = useTabBarLaid();
   const landscape = useLandscape();
   const { fontScale } = useWindowDimensions();
-  // A preview of a Discover song has the bar too, with nothing in the player.
-  const previewing = useDiscoverPreview() != null;
+  // A preview has the bar too, with nothing in the player: see `useHeardPreview`.
+  const previewing = useHeardPreview() != null;
   const floating = useMiniFloats();
   // Every page of every tab has the bar beside it (see the tabs' layout); the game is not in a tab.
   const playing = (usePlayerState().current != null || previewing) && pathname !== '/tiles';

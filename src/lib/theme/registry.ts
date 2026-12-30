@@ -12,6 +12,14 @@ import { forest } from './themes/forest.ts';
 import { frost } from './themes/frost.ts';
 import { sundown } from './themes/sundown.ts';
 import { dorfic } from './themes/dorfic.ts';
+import { abyss } from './themes/abyss.ts';
+import { amber } from './themes/amber.ts';
+import { grove } from './themes/grove.ts';
+import { obsidian } from './themes/obsidian.ts';
+import { rain } from './themes/rain.ts';
+import { citrus } from './themes/citrus.ts';
+import { sakura } from './themes/sakura.ts';
+import { seaglass } from './themes/seaglass.ts';
 import { glass } from './themes/glass.ts';
 import { ice } from './themes/ice.ts';
 import { lavender } from './themes/lavender.ts';
@@ -42,32 +50,46 @@ import { createStore } from '../ui/store.ts';
  * only thing that looks.
  */
 export const THEMES = [
+  /*
+    In the order of the shelves (8 Dec, Kayra's table): each shelf takes its
+    themes in the order they are here. Glass, light then dark; flat, light
+    then dark, each its plain one and then its Adaptive first; and the
+    special shelf, where Black and Sepia moved to.
+  */
+  frost,
+  auroraLight,
+  aero,
+  seaglass,
+  sakura,
+  dorfic,
+  citrus,
+  glass,
+  aurora,
+  sundown,
+  abyss,
+  obsidian,
+  amber,
+  grove,
   light,
-  dark,
+  coverLight,
   pastel,
-  sepia,
   ice,
-  mint,
   lavender,
   peach,
-  coverLight,
-  black,
-  midnight,
-  forest,
-  sunset,
-  dusk,
-  plum,
-  contrast,
+  mint,
+  dark,
   cover,
-  material,
+  dusk,
+  midnight,
+  plum,
+  sunset,
+  forest,
   custom,
-  glass,
-  frost,
-  aero,
-  aurora,
-  auroraLight,
-  sundown,
-  dorfic,
+  rain,
+  black,
+  sepia,
+  material,
+  contrast,
 ] as const satisfies readonly Theme[];
 
 export type ThemeId = (typeof THEMES)[number]['id'];
@@ -104,8 +126,8 @@ export const systemThemes = createStore<SystemThemes>({ light: SYSTEM_LIGHT, dar
 /** The app as it comes: Night glass (3 Dec, Kayra), rather than following the phone. */
 export const DEFAULT_THEME_CHOICE: ThemeChoice = 'glass';
 
-/** The shelves the themes are laid out on, in their order. */
-export const THEME_GROUPS = ['flatLight', 'flatDark', 'glassLight', 'glassDark', 'special'] as const satisfies readonly ThemeGroup[];
+/** The shelves the themes are laid out on, in their order: glass first, above the flat (5 Dec, Kayra). */
+export const THEME_GROUPS = ['glassLight', 'glassDark', 'flatLight', 'flatDark', 'special'] as const satisfies readonly ThemeGroup[];
 
 export function themeOf(id: ThemeId): Theme {
   return THEMES.find((theme) => theme.id === id) ?? dark;

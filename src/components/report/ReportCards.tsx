@@ -2,7 +2,7 @@ import { createContext, use, useRef, useState } from 'react';
 import { FittedText } from '../FittedText';
 import { Image } from '../Picture';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { useT } from '../../lib/i18n/index';
 import { formatDuration, formatHour } from '../../lib/stats/period';
@@ -509,14 +509,17 @@ function Ranking({
   const art = (entry: RankedEntry) =>
     pictureFor(entry.sample, covers, photoFor(card.of, entry.key, photos));
   const one = compact ? ONE_TEN : ONE;
+  // The rows drawn smaller where they would run past the foot, the leader as it is: see `useFitted`.
+  const fitted = useFitted();
+  const rowUnit = unit * fitted.fit;
 
   return (
-    <View style={styles.fromTop}>
-      {/* Down to the foot of the leader's picture, the great 1 standing over its edge. */}
+    <View style={styles.fromTop} onLayout={fitted.room}>
+    <View onLayout={fitted.whole}>
       {/* Down to a little over the foot of the leader's picture, where its name begins. */}
       <View style={{ height: Math.max(0, artTo - (compact ? 52 : 64)) * unit }} />
       {card.entries[0] ? <Leader entry={card.entries[0]} heading={card.heading} unit={unit} accent={accent} one={one} /> : null}
-      <View style={[styles.rows, { marginTop: (compact ? 8 : 14) * unit }]}>
+      <View onLayout={fitted.part} style={[styles.rows, { marginTop: (compact ? 8 : 14) * rowUnit }]}>
         {/*
           In and out by turns, one a little to the left and the next a little
           to the right, each on a stripe of its own across the card, the
@@ -526,7 +529,7 @@ function Ranking({
           <Rank
             key={entry.key}
             entry={entry}
-            unit={unit}
+            unit={rowUnit}
             art={art(entry)}
             round={card.of === 'artists'}
             shifted={index % 2 === 1}
@@ -536,6 +539,7 @@ function Ranking({
       </View>
       {/* The time in all, just under the rows, where asked for (2 Dec, Kayra). */}
       <Total seconds={card.total} unit={unit} />
+    </View>
     </View>
   );
 }
@@ -591,8 +595,9 @@ function Podium({
   const compact = use(Look).rows > RANKED;
   const accent = accentOn(stops);
   const art = (entry: RankedEntry) => pictureFor(entry.sample, covers, photoFor(card.of, entry.key, photos));
-  // A little smaller all through with ten, for the third podium to fit.
-  const scale = compact ? 0.86 : 1;
+  // A little smaller all through with ten, for the third podium to fit, and smaller again where they would still run past the foot (`useFitted`).
+  const fitted = useFitted();
+  const scale = (compact ? 0.86 : 1) * fitted.fit;
   const tier = (places: readonly number[], sizes: Tier) =>
     places
       .map((place) => ({ place, entry: card.entries[place - 1] }))
@@ -601,17 +606,21 @@ function Podium({
         <PodiumStep key={entry.key} entry={entry} place={place} size={sizes[place]} unit={unit * scale} art={art(entry)} accent={accent} ink={stops[0]} stops={stops} />
       ));
   return (
-    <View style={styles.fill}>
+    <View style={styles.fill} onLayout={fitted.room}>
+    <View onLayout={fitted.whole}>
       {/* Up off the first's photograph, which is the tallest thing under it (2 Dec, Kayra). */}
       <Text numberOfLines={1} style={[styles.bandLabel, styles.centredText, { color: accent, fontSize: 11 * unit, letterSpacing: 2.5 * unit, marginTop: -12 * unit }]}>
         {t.format.upper(card.heading)}
       </Text>
-      <View style={[styles.podium, { gap: 6 * unit, marginTop: 20 * unit }]}>{tier([2, 1, 3], FIRST_TIER)}</View>
-      {card.entries.length > 3 ? <View style={[styles.podium, styles.lesser, { gap: 10 * unit, marginTop: 14 * unit }]}>{tier([4, 5], SECOND_TIER)}</View> : null}
-      {compact && card.entries.length > 5 ? (
-        <View style={[styles.podium, { gap: 4 * unit, marginTop: 12 * unit }]}>{tier([6, 7, 8, 9, 10], THIRD_TIER)}</View>
-      ) : null}
+      <View onLayout={fitted.part}>
+        <View style={[styles.podium, { gap: 6 * unit, marginTop: 20 * unit }]}>{tier([2, 1, 3], FIRST_TIER)}</View>
+        {card.entries.length > 3 ? <View style={[styles.podium, styles.lesser, { gap: 10 * unit, marginTop: 14 * unit }]}>{tier([4, 5], SECOND_TIER)}</View> : null}
+        {compact && card.entries.length > 5 ? (
+          <View style={[styles.podium, { gap: 4 * unit, marginTop: 12 * unit }]}>{tier([6, 7, 8, 9, 10], THIRD_TIER)}</View>
+        ) : null}
+      </View>
       <Total seconds={card.total} unit={unit} />
+    </View>
     </View>
   );
 }
@@ -837,6 +846,64 @@ function GoldenTile({
       {timed ? <Text style={[styles.bandLabel, { color: ink, fontSize: Math.max(8 * unit, size * 0.07) }]}>{spoken(entry.seconds, 'short')}</Text> : null}
     </View>
   );
+}
+
+/** How many times [useFitted] may make its part larger or smaller before it may only make it smaller. */
+const FREE_GOES = 3;
+
+/**
+ * How large a part of a card is drawn so that all of it fits the room the
+ * card gives it (4 Dec, Kayra: a chart of ten ran down over the name at the
+ * foot). Measures three things: the room ([room], on what fills the card's
+ * body), everything in it ([whole]) and the part that can give ([part]:
+ * the rows of a chart, the podiums); where the whole is taller than the
+ * room, the part is drawn at the share of its size that leaves it fitting,
+ * the rest as it is. Never smaller than [least], and back up to its own
+ * size where there is room again.
+ *
+ * A part does not grow and shrink exactly with the share it is drawn at (its
+ * lines are whole pixels, its pictures sized apart), and worked out again from
+ * what that came to, the share could go back and forth for good: the rows of
+ * the chart of songs went up and down on the card (11 Dec, Kayra). After a
+ * few goes it only shrinks, which comes to rest, the part still fitting; a
+ * new room lets it grow again.
+ */
+export function useFitted(least = 0.5) {
+  const [fit, setFit] = useState(1);
+  const heights = useRef({ room: 0, whole: 0, part: 0 });
+  /** How many times it has been changed since the room was last another height. */
+  const goes = useRef(0);
+  const settle = () => {
+    const { room, whole, part } = heights.current;
+    if (room <= 0 || whole <= 0 || part <= 0) return;
+    setFit((now) => {
+      // The part as it would be at its own size, and what is left for it beside everything else.
+      const own = part / now;
+      const left = room - (whole - part);
+      const wanted = Math.max(least, Math.min(1, left / own));
+      const next = goes.current >= FREE_GOES ? Math.min(now, wanted) : wanted;
+      if (Math.abs(next - now) < 0.005) return now;
+      goes.current += 1;
+      return next;
+    });
+  };
+  return {
+    fit,
+    room: (event: LayoutChangeEvent) => {
+      const height = event.nativeEvent.layout.height;
+      if (Math.abs(height - heights.current.room) >= 1) goes.current = 0;
+      heights.current.room = height;
+      settle();
+    },
+    whole: (event: LayoutChangeEvent) => {
+      heights.current.whole = event.nativeEvent.layout.height;
+      settle();
+    },
+    part: (event: LayoutChangeEvent) => {
+      heights.current.part = event.nativeEvent.layout.height;
+      settle();
+    },
+  };
 }
 
 /** The period's time in all, small and under what the card says, where the recap is set to say it. */

@@ -2,7 +2,7 @@ import { WithNowPlaying } from '../../../components/NowPlayingBar';
 import { usePageRoom } from '../../../components/Page';
 import { TopBar, useTopBar } from '../../../components/TopBar';
 import { SearchField } from '../../../components/SearchField';
-import { SPACE } from '../../../lib/theme/measures';
+import { CARD_GAP, SPACE } from '../../../lib/theme/measures';
 import { useCallback, useDeferredValue, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused, useRouter, type Href } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -22,6 +22,7 @@ import { makeStyles, scene, useThemeChoice } from '../../../lib/theme/index';
 import { themeOf } from '../../../lib/theme/registry';
 import { useLibraryViews } from '../../../lib/ui/libraryViews';
 import { useHaptics } from '../../../lib/ui/haptics';
+import { syncNative } from '../../../lib/sync/native';
 import { useTopOnReselect } from '../../../lib/ui/tabReselect';
 
 /**
@@ -89,6 +90,17 @@ export default function SettingsScreen() {
       />
     </View>
   );
+  /*
+    Under the language and by itself, as Kayra put it (9 Dec): this phone and
+    Jukebox on a computer kept in step. Beside it the computer it is paired
+    with, or that it is not.
+  */
+  const pairedWith = syncNative?.syncPaired() ?? [];
+  const syncing = syncNative ? (
+    <View style={[rows.card, styles.apart]}>
+      <LinkRow title={t.sync.title} value={pairedWith[0]?.name ?? t.sync.notPaired} href="/settings-sync" />
+    </View>
+  ) : null;
   /*
     The categories under four headings, each a card with a row apiece, by
     what somebody would expect to find where rather than by how the app is
@@ -247,6 +259,7 @@ export default function SettingsScreen() {
         <Halves wide stretch gap={SPACE.xl}>
           <Half>
             {speaking}
+            {syncing}
             {look()}
             {library(true)}
           </Half>
@@ -258,6 +271,7 @@ export default function SettingsScreen() {
       ) : (
         <View style={styles.groups}>
           {speaking}
+          {syncing}
           {look()}
           {listening()}
           {library()}
@@ -278,6 +292,8 @@ const useStyles = makeStyles((c) => StyleSheet.create({
 
   // Straight under the bar, where the lists' and the stats' begin; the card of a newer version keeps its own distance.
   groups: {},
+  // A card under another with no heading between them: the gap a heading would have left.
+  apart: { marginTop: CARD_GAP },
   // The last group of a column, and its card, run down to the foot of the longer column.
   grow: { flexGrow: 1 },
 }));

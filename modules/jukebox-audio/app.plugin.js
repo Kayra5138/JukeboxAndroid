@@ -155,6 +155,48 @@ function withSongLinks(manifest) {
 }
 
 /**
+ * A song on YouTube Music or Spotify opened in Jukebox (4 Dec, Kayra;
+ * `src/lib/share/foreign.ts`): tapped, where the phone is told to (these are
+ * not the app's own addresses, so Android 12 and later send them to it only
+ * once somebody adds them under the app's "Open by default", and the
+ * service's own app comes first where it is installed); and shared to it
+ * from their share button, which always works, as a line of text. Songs'
+ * addresses alone: a record or a list is not yet something to open.
+ */
+const FOREIGN_SONGS = [
+  { 'android:scheme': 'https', 'android:host': 'music.youtube.com', 'android:pathPrefix': '/watch' },
+  { 'android:scheme': 'https', 'android:host': 'open.spotify.com', 'android:pathPattern': '/track/.*' },
+  { 'android:scheme': 'https', 'android:host': 'open.spotify.com', 'android:pathPattern': '/.*/track/.*' },
+];
+
+function withForeignSongs(manifest) {
+  const application = manifest.manifest.application[0];
+  const activity = (application.activity ?? []).find((one) => one.$['android:name'] === '.MainActivity');
+  if (!activity) return;
+  const hosts = new Set(FOREIGN_SONGS.map((one) => one['android:host']));
+  const ours = (filter) =>
+    (filter.data ?? []).some((one) => hosts.has(one.$?.['android:host']) || one.$?.['android:mimeType'] === 'text/plain');
+  const kept = (activity['intent-filter'] ?? []).filter((filter) => !ours(filter));
+  // One filter to each address: a filter's hosts and paths are taken in every pairing, and YouTube's path on Spotify's host would be one.
+  for (const address of FOREIGN_SONGS) {
+    kept.push({
+      action: [{ $: { 'android:name': 'android.intent.action.VIEW' } }],
+      category: [
+        { $: { 'android:name': 'android.intent.category.DEFAULT' } },
+        { $: { 'android:name': 'android.intent.category.BROWSABLE' } },
+      ],
+      data: [{ $: address }],
+    });
+  }
+  kept.push({
+    action: [{ $: { 'android:name': 'android.intent.action.SEND' } }],
+    category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
+    data: [{ $: { 'android:mimeType': 'text/plain' } }],
+  });
+  activity['intent-filter'] = kept;
+}
+
+/**
  * How long a page takes to slide in from the side, and out again, and the
  * page under it to move aside and back: a quarter of a second, easing in to
  * rest, where react-native-screens leaves it at Android's "medium", four
@@ -201,6 +243,7 @@ module.exports = function withJukeboxMinSdk(config) {
     mod.modResults.manifest.application[0].$['android:extractNativeLibs'] = 'true';
     withOpenWith(mod.modResults);
     withSongLinks(mod.modResults);
+    withForeignSongs(mod.modResults);
     return mod;
   });
   return withGradleProperties(config, (mod) => {

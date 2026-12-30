@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { BACK, BLAME, BODY_BASE, BOX, DIM, GAUGE_BASE, GAUGE_GAP, MUTED, TEXT } from './constants';
+import { BACK, BLAME, BODY_BASE, BOX, COMBO_GAP, COMBO_TALL, COMBO_WIDE, DIM, GAUGE_BASE, GAUGE_GAP, LIFE_GAP, METER, METER_LEFT, MUTED, TEXT, TONGUE_FOOT, TONGUE_TALL, TONGUE_WIDE, FIRE_FOOT, FIRE_OVER, FIRE_TALL, FIRE_WIDE } from './constants';
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: BACK },
@@ -91,21 +91,48 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 12,
   },
-  tally: { alignItems: 'flex-start', gap: 6, minWidth: 64 },
-  score: { color: TEXT, fontSize: 30, fontWeight: '700' },
-  lives: { flexDirection: 'row', gap: 6 },
-  life: { width: 11, height: 11, borderRadius: 6, backgroundColor: TEXT },
+  // The points, and how far through under them, each with its own room so that neither is drawn over the other (29 Dec, Kayra).
+  middle: { flex: 1, gap: 5 },
+  points: { textAlign: 'center', color: TEXT, fontSize: 18, lineHeight: 24, fontWeight: '800', fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 8 },
+  lives: { flexDirection: 'row', gap: LIFE_GAP },
+
+  // The combo, under the line along the top: its bar with what it multiplies the points by, and the count under it.
+  combo: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  comboRow: { justifyContent: 'center', height: COMBO_TALL },
+  // Beside the bar and not in its line, so that the bar stays in the middle.
+  comboTimes: { position: 'absolute', left: COMBO_WIDE + COMBO_GAP, fontSize: 18, lineHeight: 24, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 8 },
+  comboTrack: { width: COMBO_WIDE, height: 12, justifyContent: 'center' },
+  comboGlow: { position: 'absolute', left: -8, right: -8, top: -7, bottom: -7, borderRadius: 14 },
+  comboBar: { height: 12, borderRadius: 6, overflow: 'hidden' },
+  comboFill: { width: COMBO_WIDE, height: 12, borderRadius: 6, overflow: 'hidden' },
+  comboColours: { flexDirection: 'row', width: COMBO_WIDE * 2, height: 12 },
+  comboHalf: { width: COMBO_WIDE, height: 12 },
+  comboSheen: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 26, backgroundColor: 'rgba(255,255,255,0.45)' },
+  comboSpark: { position: 'absolute', left: 0, top: 4 },
+  comboRing: { position: 'absolute', top: COMBO_TALL - 6, width: 90, height: 90, borderRadius: 45, borderWidth: 3, opacity: 0 },
+  comboWords: { alignItems: 'center', marginTop: 2, transformOrigin: ['50%', '30%', 0] },
+  comboCount: { fontWeight: '800', fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 10 },
+  comboName: { fontSize: 13, lineHeight: 18, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 8 },
+  meter: { position: 'absolute', left: METER_LEFT, width: METER, height: METER },
+  meterCut: { position: 'absolute', left: 0, top: 0, width: METER, height: METER, overflow: 'hidden' },
+  meterWindow: { width: METER, height: METER, overflow: 'hidden' },
+  whole: { width: '100%', height: '100%' },
+  fire: { position: 'absolute', left: (COMBO_WIDE - FIRE_WIDE) / 2, top: -FIRE_OVER, width: FIRE_WIDE, height: FIRE_TALL, transformOrigin: ['50%', FIRE_FOOT, 0] },
+  tongue: { position: 'absolute', left: -TONGUE_WIDE / 2, top: 14 - TONGUE_FOOT, width: TONGUE_WIDE, height: TONGUE_TALL, transformOrigin: ['50%', TONGUE_FOOT, 0] },
+  strike: { position: 'absolute', left: 0, top: 0, width: 0, height: 0 },
+  strikeLight: { position: 'absolute', transformOrigin: ['50%', '100%', 0] },
+  strikeRing: { position: 'absolute', borderWidth: 4 },
+  strikeSpark: { position: 'absolute' },
+  wonHeart: { position: 'absolute', left: 0, top: 0 },
 
   /* Across the middle, and thin: it answers how far through, not how fast. */
   bar: {
-    flex: 1,
     height: 4,
     borderRadius: 2,
     backgroundColor: 'rgba(255,255,255,0.16)',
     overflow: 'hidden',
-    marginTop: 12,
   },
   barFill: {
     position: 'absolute',
@@ -222,7 +249,7 @@ export const styles = StyleSheet.create({
     are seen whole. Up to three lines of it, its middle held where it is
     however many it fills.
   */
-  lyrics: { position: 'absolute', left: 0, right: 0, top: '30%', height: 3 * 34, paddingHorizontal: 20, justifyContent: 'center' },
+  lyrics: { position: 'absolute', left: 0, right: 0, top: '32%', height: 3 * 34, paddingHorizontal: 20, justifyContent: 'center' },
   lyricSung: {
     color: TEXT,
     fontSize: 26,

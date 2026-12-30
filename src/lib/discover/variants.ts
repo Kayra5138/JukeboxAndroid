@@ -201,6 +201,11 @@ export function leadArtist(credit: string | null | undefined): string {
   return splitCredit(credit)[0] ?? (credit ?? '').trim();
 }
 
+/** The half of {@link looseSongKey} that says who: far less work than the whole, and enough to tell that two songs are not one. */
+export function leadKey(artist: string | null | undefined): string {
+  return foldForMatch(leadArtist(artist));
+}
+
 /**
  * One key for every spelling of one song by one artist.
  *
@@ -217,7 +222,7 @@ export function leadArtist(credit: string | null | undefined): string {
  */
 export function looseSongKey(song: { title: string; artist?: string | null }): string {
   const artist = song.artist ?? '';
-  return `${foldForMatch(leadArtist(artist))}|${looseTitle(plainTitle(song.title, artist || null))}`;
+  return `${leadKey(artist)}|${looseTitle(plainTitle(song.title, artist || null))}`;
 }
 
 const FEATURING_TAIL = /\s(feat|ft|featuring)\s.*$/;

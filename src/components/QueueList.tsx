@@ -353,6 +353,7 @@ export function QueueList({
   foot = 0,
   scatter,
   marksPlaying = false,
+  shown = true,
 }: {
   queue: Track[];
   currentIndex: number;
@@ -386,6 +387,11 @@ export function QueueList({
    * is the queue's, never a row's on screen.
    */
   divider?: { at: number; element: ReactNode };
+  /**
+   * False while the list is kept but not to be seen: it goes back to the song
+   * being played meanwhile, and is found there when it is shown again.
+   */
+  shown?: boolean;
   /**
    * Nought to one: how far each row is thrown from its place, each its own
    * way, and back again at nought. The player's, for a shuffle pressed to
@@ -791,12 +797,13 @@ export function QueueList({
 
   // Only a change the player made moves the list. An edit made here has said in
   // advance where it renumbers the playing row to, and that is not a move.
+  // Put out of sight it goes back there too, at once; shown again, it is there already.
   useEffect(() => {
     const ours = expected.current === currentIndex;
     expected.current = null;
-    if (!ours && anchored.current) anchorToCurrent(!motionReduced());
+    if (!ours && anchored.current) anchorToCurrent(shown && !motionReduced());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentIndex]);
+  }, [currentIndex, shown]);
 
   /*
     Keyed by which appearance of the track this is rather than by position, so

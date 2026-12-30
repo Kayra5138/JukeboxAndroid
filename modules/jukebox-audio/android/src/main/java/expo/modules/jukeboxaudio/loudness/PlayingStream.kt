@@ -27,23 +27,73 @@ import java.nio.ByteBuffer
  * playback thread; volatile all the same, because nothing promises that will
  * always be one thread.
  */
-class PlayingStream(
-  /**
-   * What to answer while the renderer has not said, or could not.
-   *
-   * The crossfade's second player is opened on one track and never plays
-   * another, so it is simply told which; the main player is given nothing,
-   * and an unnamed stream there is taken to be whatever the player is on.
-   */
-  private val otherwise: String? = null
-) {
-  @Volatile private var named: String? = null
+class PlayingStream {
+  /** Null while the renderer has not said, or could not: taken to be whatever the player is on. */
+  @Volatile var id: String? = null
 
-  var id: String?
-    get() = named ?: otherwise
-    set(value) {
-      named = value
-    }
+  /**
+   * Counts the streams the processors have been handed, one more each time
+   * what reaches them starts over: a new track taken up, gaplessly or after a
+   * seek, and a seek within the same one. A processor that sees it change
+   * knows the samples after it are from somewhere else (see
+   * `transitions/Prefix.kt`, which needs to know where a song begins).
+   */
+  @Volatile var generation = 0L
+    private set
+
+  /** Counts the seeks alone, so that a new stream can be told from one a seek began. */
+  @Volatile var resets = 0L
+    private set
+
+  /**
+   * Where in its track the buffer last handed to the sink begins, in
+   * microseconds of the track's own time. Near enough for the processors to
+   * know where in a song they are, a buffer or two behind at most.
+   */
+  @Volatile var mediaUs = 0L
+
+  /** Where in its file the song begins, in microseconds: past nought only for one that is trimmed, whose [mediaUs] still counts from the file's start. */
+  @Volatile var startUs = 0L
+
+  /** A new stream from here on; [seek] where a seek is the reason. */
+  fun began(seek: Boolean) {
+    if (seek) resets += 1
+    generation += 1
+  }
+}
+
+/**
+ * Tells the flush Media3 makes at a gapless join from every other flush.
+ *
+ * The sink is configured afresh for every song, and when the next one takes
+ * over it drains the processors to the end of the stream before and flushes
+ * them, though not a sample goes missing between the two songs. A processor
+ * that empties what it remembers on every flush empties it there too: a
+ * reverb's room went silent at each join and took most of a second to ring
+ * up again, heard through a crossfade as the music dipping and rising
+ * (21 Dec, Kayra).
+ *
+ * A join is a flush that follows the stream being drained to its end, with
+ * no seek between. One after a seek, a stop or a new start is not, and there
+ * a processor starts from nothing as before. One per processor, asked from
+ * its own `onQueueEndOfStream` and `onFlush`.
+ */
+class Joins(private val stream: PlayingStream) {
+  private var ended = false
+  private var resets = 0L
+
+  /** The stream before has been played to its end. */
+  fun ended() {
+    ended = true
+    resets = stream.resets
+  }
+
+  /** Asked once by each flush: whether the music carries straight on from before it. */
+  fun carriesOn(): Boolean {
+    val on = ended && stream.resets == resets
+    ended = false
+    return on
+  }
 }
 
 /**
@@ -85,7 +135,7 @@ class NamingAudioRenderer(
   context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink
 ) {
   /** Streams being read ahead of, whose samples have not started coming out yet. */
-  private val waiting = ArrayDeque<String?>()
+  private val waiting = ArrayDeque<Taken>()
   private var first = true
 
   /**
@@ -128,6 +178,7 @@ class NamingAudioRenderer(
     // Before the sink takes it, which moves it on; read once, however many goes the sink takes.
     if (buffer != null && !isDecodeOnlyBuffer && (bufferFlags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
       spectrum.feed(buffer, bufferPresentationTimeUs)
+      stream.mediaUs = bufferPresentationTimeUs - outputStreamOffsetUs
     }
     return super.processOutputBuffer(
       positionUs, elapsedRealtimeUs, codec, buffer, bufferIndex, bufferFlags, sampleCount,
@@ -169,12 +220,13 @@ class NamingAudioRenderer(
     offsetUs: Long,
     mediaPeriodId: MediaSource.MediaPeriodId
   ) {
-    val id = named(mediaPeriodId)
+    val taken = named(mediaPeriodId)
     if (first) {
       first = false
-      stream.id = id
+      name(taken)
+      stream.began(seek = false)
     } else {
-      waiting.addLast(id)
+      waiting.addLast(taken)
     }
     // May call onProcessedStreamChange itself, where nothing of the stream
     // before is still on its way out -- hence noting the id first.
@@ -184,16 +236,20 @@ class NamingAudioRenderer(
   override fun onProcessedStreamChange() {
     // Empty for the very first stream on builds of Media3 that announce that
     // one too; it was named when it was taken up.
-    if (waiting.isNotEmpty()) stream.id = waiting.removeFirst()
+    if (waiting.isNotEmpty()) {
+      name(waiting.removeFirst())
+      stream.began(seek = false)
+    }
     super.onProcessedStreamChange()
   }
 
   override fun onPositionReset(positionUs: Long, joining: Boolean, sampleStreamIsResetToKeyFrame: Boolean) {
     spectrum.reset()
     if (waiting.isNotEmpty()) {
-      stream.id = waiting.last()
+      name(waiting.last())
       waiting.clear()
     }
+    stream.began(seek = true)
     super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame)
   }
 
@@ -205,6 +261,14 @@ class NamingAudioRenderer(
     super.onDisabled()
   }
 
+  /** The queue entry a stream is part of, and where in its file that begins. */
+  private class Taken(val id: String?, val startUs: Long)
+
+  private fun name(taken: Taken) {
+    stream.id = taken.id
+    stream.startUs = taken.startUs
+  }
+
   /**
    * The queue entry a stream is part of.
    *
@@ -213,11 +277,12 @@ class NamingAudioRenderer(
    * know the period, which is taken downstream to mean "whatever the player
    * says it is on": right for everything but the instant of a gapless join.
    */
-  private fun named(period: MediaSource.MediaPeriodId): String? = runCatching {
+  private fun named(period: MediaSource.MediaPeriodId): Taken = runCatching {
     val timeline = timeline
     val index = timeline.getIndexOfPeriod(period.periodUid)
-    if (index == C.INDEX_UNSET) return null
-    val window = timeline.getPeriod(index, Timeline.Period()).windowIndex
-    timeline.getWindow(window, Timeline.Window()).mediaItem.mediaId.takeIf { it.isNotEmpty() }
-  }.getOrNull()
+    if (index == C.INDEX_UNSET) return Taken(null, 0L)
+    val at = timeline.getPeriod(index, Timeline.Period()).windowIndex
+    val window = timeline.getWindow(at, Timeline.Window())
+    Taken(window.mediaItem.mediaId.takeIf { it.isNotEmpty() }, window.positionInFirstPeriodUs.coerceAtLeast(0L))
+  }.getOrDefault(Taken(null, 0L))
 }

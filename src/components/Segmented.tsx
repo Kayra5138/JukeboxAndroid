@@ -1,4 +1,5 @@
 import { use, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { controlFace, controlMark, InControlBar, usePaneFace } from './ControlBar';
 import { CONTROL, LEADING, SPACE, TYPE, TOUCH, controlInner, lineFor } from '../lib/theme/measures';
 import {
@@ -22,10 +23,12 @@ import { ControlLens, useControlHalo } from './Frosted';
 import { haptic } from '../lib/ui/haptics';
 import { motionReduced } from '../lib/ui/motion';
 import { insideBorder, withPlace, type Place } from '../lib/ui/segmented';
+import { ACROSS_BEFORE, FLICK, HOLD_TO_SLIDE_MS, PAUSE_TO_TAKE_MS, SLIDE_AFTER, SlideAlong, tabSlide } from '../lib/ui/slideAlong';
 
 /** One of the choices: what it says, and what it is. */
 /** How far a sign at a sliding tray's end moves it, as a share of what is in sight. */
 const SLIDE_SHARE = 0.65;
+
 
 export type SegmentedOption<Value extends string | number> = {
   value: Value;
@@ -101,6 +104,7 @@ export function Segmented<Value extends string | number>({
   layout: laid,
   wrap: wraps,
   scrolls = false,
+  slides = true,
   disabled = false,
   accessibilityLabel,
   hitSlop,
@@ -130,6 +134,17 @@ export function Segmented<Value extends string | number>({
   wrap?: boolean;
   /** A tray only: on one line, its words at their size, scrolled sideways where there are more than fit. */
   scrolls?: boolean;
+  /**
+   * Chosen by sliding a finger along the row as well as by tapping (4 Dec,
+   * Kayra): the mark follows the finger from choice to choice, a tick felt
+   * at each, and the one under it is chosen as it is lifted; a flick goes one
+   * on that way. A row that [scrolls], or chips kept to one line ([wrap]
+   * false), is held a moment first, so that a drag still scrolls it. Not for
+   * a row laid one under another or run on to more lines, where along is no
+   * one way. Every row's unless it says otherwise
+   * (4 Dec, Kayra, after trying it on the library's and Search's).
+   */
+  slides?: boolean;
   /** The whole row: shown, and not live. */
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -155,6 +170,7 @@ export function Segmented<Value extends string | number>({
   // On the bar along the top of a tab, the face every control there has (`controlFace`): a tray whole, chips each.
   const onBar = use(InControlBar);
   // Its words glowing on the page's colour where it is a lens: see `lensHalo`.
+  // The glow round writing on glass, not round the chosen one's, which is on its own fill: a dark glow round dark words on amber was a smudge (5 Dec, Kayra).
   const halo = useControlHalo();
   // On the top bar's pane, no glass of its own: a light fill, and a fuller one for the chosen (`OnPane`).
   const pane = usePaneFace();
@@ -221,7 +237,14 @@ export function Segmented<Value extends string | number>({
   // Scrolled, they are measured inside what scrolls, which is inside the border already.
   const border = sliding ? 0 : (StyleSheet.flatten(rowStyle).borderWidth ?? 0);
   const corner = StyleSheet.flatten<ViewStyle>([look.cell, optionStyle]).borderRadius;
-  const chosenPlace = value == null ? null : insideBorder(places[String(value)], border);
+  /*
+    Slid along (`slides`): the choice under the finger, which the mark goes
+    to for as long as the finger is down, and the one it came down on.
+  */
+  const [hover, setHover] = useState<Value | null>(null);
+  const [slid] = useState(() => new SlideAlong<Value>());
+  const shown = hover ?? value;
+  const chosenPlace = shown == null ? null : insideBorder(places[String(shown)], border);
 
   /*
     The chosen one brought to the middle, as far as the tray goes either way:
@@ -245,6 +268,88 @@ export function Segmented<Value extends string | number>({
   }, [sliding, chosenX, chosenWidth, seen]);
   // A sign at an end pressed: on that way by most of what is in sight, as a page is turned.
   const slideBy = (way: -1 | 1) => slideTo(along.current + way * seen * SLIDE_SHARE);
+
+  /*
+    The finger's place along the row, as the choices' places are measured: in
+    a tray that scrolls, from the start of what scrolls rather than of what is
+    in sight.
+  */
+  const live = options.filter((option) => !option.disabled);
+  const under = (x: number): Value | null => {
+    const at = sliding ? slid.inScroll(x) : x;
+    let nearest: Value | null = null;
+    let distance = Infinity;
+    for (const option of live) {
+      const place = places[String(option.value)];
+      if (!place) continue;
+      if (at >= place.x && at < place.x + place.width) return option.value;
+      const off = Math.abs(at - (place.x + place.width / 2));
+      if (off < distance) {
+        distance = off;
+        nearest = option.value;
+      }
+    }
+    return nearest;
+  };
+  const besideOf = (from: Value | null, way: number): Value | null => {
+    const index = live.findIndex((option) => option.value === from);
+    if (index < 0) return null;
+    return live[Math.max(0, Math.min(live.length - 1, index + way))]?.value ?? null;
+  };
+  /*
+    Each choice taken as the finger comes to it, or stops on it, where that
+    is chosen for the bars (`tabSlide`); not a row whose press does
+    something, which would be done at every choice passed.
+  */
+  const chosenSlide = tabSlide.useChoice();
+  const takesAsItGoes = role === 'button' ? 'off' : chosenSlide;
+  const hoverTo = (next: Value | null) => {
+    if (next == null || next === slid.hovering()) return;
+    slid.hover(next);
+    setHover(next);
+    haptic('choices', 'tick');
+    if (next === value) return;
+    if (takesAsItGoes === 'live') onChange(next);
+    else if (takesAsItGoes === 'pause') slid.after(PAUSE_TO_TAKE_MS, () => {
+      if (slid.hovering() === next) onChange(next);
+    });
+  };
+  const canSlide = slides && !disabled && layout !== 'stack' && (sliding || !wrap);
+  const slide = Gesture.Pan()
+    .enabled(canSlide)
+    .runOnJS(true)
+    .failOffsetY([-ACROSS_BEFORE, ACROSS_BEFORE])
+    .onStart((event) => {
+      const at = under(event.x);
+      slid.begin(at);
+      setHover(at);
+    })
+    .onUpdate((event) => hoverTo(under(event.x)))
+    .onEnd((event) => {
+      let to = slid.hovering();
+      // A flick that has not left the choice it began on goes one on, the way it was flicked.
+      if (Math.abs(event.velocityX) > FLICK && to === slid.startedOn()) to = besideOf(to, Math.sign(event.velocityX));
+      if (to != null && to !== value) {
+        if (to !== slid.hovering()) haptic('choices', 'tick');
+        onChange(to);
+      }
+    })
+    .onFinalize(() => {
+      slid.stopWaiting();
+      slid.begin(null);
+      setHover(null);
+    });
+  /*
+    Chips or outlines kept to one line run on past the screen's edge, in a
+    scroll laid round them by the page (the equalizer's curves, a podcast's
+    years, the books' languages): held first as well, as a tray that scrolls
+    is, or the slide took every sideways drag and the ones past the edge could
+    not be scrolled to (21 Dec, Kayra: the equalizer's curves stayed off at
+    the right).
+  */
+  const runsOn = sliding || (variant !== 'tray' && !wrap);
+  if (runsOn) slide.activateAfterLongPress(HOLD_TO_SLIDE_MS);
+  else slide.activeOffsetX([-SLIDE_AFTER, SLIDE_AFTER]);
 
   const choices = (
     <>
@@ -313,10 +418,10 @@ export function Segmented<Value extends string | number>({
             {option.mark ? (
               option.mark(StyleSheet.flatten([look.label, on && look.chosen]).color as string)
             ) : layout === 'stack' ? (
-              <Text style={[look.label, labelStyle, on && look.chosen, on && chosenLabelStyle, halo]}>{option.label}</Text>
+              <Text style={[look.label, labelStyle, on && look.chosen, on && chosenLabelStyle, on ? null : halo]}>{option.label}</Text>
             ) : (
               // In the middle of its choice: words made to fit take the whole of the room they are given, and stood at its start.
-              <FittedText style={[look.label, styles.centredWords, labelStyle, on && look.chosen, on && chosenLabelStyle, halo]} numberOfLines={1} minimumFontScale={0.85}>
+              <FittedText style={[look.label, styles.centredWords, labelStyle, on && look.chosen, on && chosenLabelStyle, on ? null : halo]} numberOfLines={1} minimumFontScale={0.85}>
                 {option.label}
               </FittedText>
             )}
@@ -328,6 +433,7 @@ export function Segmented<Value extends string | number>({
   );
 
   return (
+    <GestureDetector gesture={slide}>
     <View
       accessibilityRole={role === 'tab' ? 'tablist' : role === 'radio' ? 'radiogroup' : undefined}
       accessibilityLabel={accessibilityLabel}
@@ -342,9 +448,13 @@ export function Segmented<Value extends string | number>({
           showsHorizontalScrollIndicator={false}
           style={styles.scroll}
           contentContainerStyle={styles.scrolled}
-          onLayout={(event) => setSeen(event.nativeEvent.layout.width)}
+          onLayout={(event) => {
+            setSeen(event.nativeEvent.layout.width);
+            slid.scrollIsAt(event.nativeEvent.layout.x);
+          }}
           onScroll={(event) => {
             along.current = event.nativeEvent.contentOffset.x;
+            slid.scrolledTo(event.nativeEvent.contentOffset.x);
           }}
           onContentSizeChange={(width) => {
             wide.current = width;
@@ -358,6 +468,7 @@ export function Segmented<Value extends string | number>({
       {/* Where there is more of it either way, a faint sign at that end (`MoreSigns`). */}
       {sliding ? <MoreSigns before={more.before} after={more.after} onBefore={() => slideBy(-1)} onAfter={() => slideBy(1)} textStyle={[look.label, labelStyle]} /> : null}
     </View>
+    </GestureDetector>
   );
 }
 

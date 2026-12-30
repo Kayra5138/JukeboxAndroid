@@ -5,7 +5,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import expo.modules.jukeboxaudio.transitions.Crossfader
 
 /**
  * Sets the player going again when it says it is playing and is not.
@@ -20,12 +19,10 @@ import expo.modules.jukeboxaudio.transitions.Crossfader
  * So while the player says it is playing, how far it has got is looked at
  * once a second, and if in [STUCK_MS] it has not got a fair part of that
  * far, it is sent to the place it is at, which builds what plays the sound
- * anew from there. Not while the next track is being mixed in, when another
- * clock is in charge; and not twice for the same stall in quick succession.
+ * anew from there. Not twice for the same stall in quick succession.
  */
 internal class StallGuard(
   private val player: ExoPlayer,
-  private val transitions: Crossfader,
 ) : Player.Listener {
   private val handler = Handler(player.applicationLooper)
   /** Where the player was, and when, at the start of the stretch being watched. */
@@ -56,7 +53,7 @@ internal class StallGuard(
   }
 
   private fun check() {
-    if (!player.isPlaying || transitions.mixing) return restart()
+    if (!player.isPlaying) return restart()
     val now = SystemClock.elapsedRealtime()
     val speed = player.playbackParameters.speed.coerceAtLeast(0.1f)
     val gone = now - fromAt

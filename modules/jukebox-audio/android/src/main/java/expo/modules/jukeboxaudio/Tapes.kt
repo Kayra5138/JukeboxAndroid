@@ -208,25 +208,38 @@ internal object Tapes {
   }
 
   /**
-   * A tape at its own speed, and the music at its own: the music's put aside
-   * as the first tape comes on, and put back as the first song comes on after.
-   * Kept on the disk, the music's, so that a tape left playing when the
-   * service stopped does not leave every song after it too fast.
+   * A tape at its own speed and at its own pitch, and the music at its own:
+   * the music's put aside as the first tape comes on, and put back as the
+   * first song comes on after. Kept on the disk, the music's, so that a tape
+   * left playing when the service stopped does not leave every song after it
+   * too fast. A voice is never heard higher or lower than it was recorded,
+   * whatever the music is played at (Nightcore, Slowed: 4 Dec, Kayra).
    */
   fun applySpeed(context: Context, player: Player, item: MediaItem) {
     val prefs = context.getSharedPreferences(SETTINGS_FILE, Context.MODE_PRIVATE)
     val now = player.playbackParameters
     if (isTape(context, item)) {
-      if (!prefs.contains(MUSIC_SPEED)) prefs.edit().putFloat(MUSIC_SPEED, now.speed).apply()
+      if (!prefs.contains(MUSIC_SPEED)) prefs.edit().putFloat(MUSIC_SPEED, now.speed).putFloat(MUSIC_PITCH, now.pitch).apply()
       val speed = speedOf(context, keyOf(item))
-      if (speed != now.speed) player.playbackParameters = androidx.media3.common.PlaybackParameters(speed, now.pitch)
+      if (speed != now.speed || now.pitch != 1f) player.playbackParameters = androidx.media3.common.PlaybackParameters(speed, 1f)
       return
     }
     if (!prefs.contains(MUSIC_SPEED)) return
     val music = prefs.getFloat(MUSIC_SPEED, 1f)
-    prefs.edit().remove(MUSIC_SPEED).apply()
-    if (music != now.speed) player.playbackParameters = androidx.media3.common.PlaybackParameters(music, now.pitch)
+    val pitch = prefs.getFloat(MUSIC_PITCH, now.pitch)
+    prefs.edit().remove(MUSIC_SPEED).remove(MUSIC_PITCH).apply()
+    if (music != now.speed || pitch != now.pitch) player.playbackParameters = androidx.media3.common.PlaybackParameters(music, pitch)
   }
+
+  /**
+   * Whether a tape is what the player is on: a voice heard as it was
+   * recorded, with none of the music's effects, equalizer or the phone's own
+   * effects over it (4 Dec, Kayra), the choices kept for the music after. Its
+   * own ways of being heard below are its own still.
+   */
+  @Volatile
+  var playing = false
+    private set
 
   /**
    * A tape's own ways of being heard, as its settings have them: silences
@@ -235,6 +248,11 @@ internal object Tapes {
    */
   fun applyListening(context: Context, player: androidx.media3.exoplayer.ExoPlayer, item: MediaItem?) {
     val tape = item != null && isTape(context, item)
+    if (playing != tape) {
+      playing = tape
+      // The phone's own effects let go of for a tape, and taken back after: see [playing].
+      AudioEffects.apply(EffectsStore.read(context))
+    }
     val skip = tape && flag(context, SKIP_SILENCE, false)
     if (player.skipSilenceEnabled != skip) player.skipSilenceEnabled = skip
     expo.modules.jukeboxaudio.equalizer.Parametric.voice = tape && flag(context, VOICE_CLARITY, false)
@@ -374,6 +392,8 @@ internal object Tapes {
   private const val SETTINGS_FILE = "jukebox.tapes"
   private const val SPEEDS = "speeds"
   private const val MUSIC_SPEED = "musicSpeed"
+  /** The music's pitch, put aside with its speed: a tape is heard at its own (4 Dec, Kayra: Nightcore made the tape Nightcore). */
+  private const val MUSIC_PITCH = "musicPitch"
   private const val JUMP_BACK = "jumpBack"
   private const val JUMP_FORWARD = "jumpForward"
   private const val JUMPS_BY_KEY = "jumpsByKey"

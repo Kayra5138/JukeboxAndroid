@@ -40,8 +40,10 @@ import { listening, stopWaiting } from '../listen/index.ts';
 import { stopPreview } from '../listen/preview.ts';
 import { currentTrack, playbackPitch, playbackSpeed, playingTrack, queueNow } from './current.ts';
 import { readTail, restoreTail, tailOf, writeTail } from './autoplay/tail.ts';
+import { trimOf } from '../library/trims';
+import { playedSec } from '../media/trim';
 import { artistKey, spreadShuffle } from '../media/shuffle.ts';
-import { readSetting, SETTINGS, writeSetting } from '../db/index.ts';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index.ts';
 import { recordPlay, recordSkip, recordTapeListen } from '../db/history.ts';
 import { listenRecorded } from '../scrobble/index.ts';
 import { isTape } from '../tapes/tape.ts';
@@ -60,7 +62,7 @@ type PlayerActions = {
    * the tap's setting says and whatever "Keep playing similar songs" says;
    * after that, that setting keeps it going: see `tap.ts`.
    */
-  playQueue: (tracks: Track[], startIndex: number, options?: { similar?: boolean }) => Promise<void>;
+  playQueue: (tracks: Track[], startIndex: number, options?: { similar?: boolean; at?: number; paused?: boolean }) => Promise<void>;
   toggle: () => Promise<void>;
   next: () => Promise<void>;
   previous: () => Promise<void>;
@@ -213,10 +215,10 @@ const PARAMS_ECHO_MS = 1000;
  * reloaded — returns whole tracks rather than the handful of fields playback
  * happens to require.
  */
-const toQueueItem = (track: Track) => {
+const toQueueItem = (track: Track, whole = false) => {
   const { id, uri, title, artist, album, artworkUri, durationSec, trackNumber, filename, folder } = track;
   // And whether it is a tape, for the player to keep its place: see `lib/tapes`.
-  return { id, uri, title, artist, album, artworkUri, durationSec, trackNumber, filename, folder, tape: isTape(track) };
+  return { id, uri, title, artist, album, artworkUri, durationSec, trackNumber, filename, folder, tape: isTape(track), ...(whole ? { whole } : {}) };
 };
 
 const ActionsContext = createContext<PlayerActions | null>(null);
@@ -288,7 +290,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const session = sessionRef.current;
     if (!session) return;
     sessionRef.current = null;
-    const play = finishSession(session, completed, Date.now());
+    const play = { ...finishSession(session, completed, Date.now()), playedSec: playedSec(session.track.durationSec, trimOf(session.track.id)) };
     /*
       A tape is not a song. Listened to a stretch at a time and left part
       way through as often as not, it would be the most played thing in the
@@ -700,6 +702,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setRepeat(event.repeat);
       writeSetting(SETTINGS.repeat, event.repeat);
     });
+    // Chosen on the computer (a sync): told to the player, whose answer above sets it here.
+    const repeatElsewhere = whenChangedElsewhere([SETTINGS.repeat], () => {
+      const mode = (readSetting(SETTINGS.repeat) as RepeatMode | null) ?? 'off';
+      repeatRef.current = mode;
+      void JukeboxAudio.setRepeatModeAsync(mode).catch(() => {});
+    });
 
     /*
       The speed the player is at, followed: it changes a tape's and the
@@ -721,6 +729,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       stateChange.remove();
       queueEnded.remove();
       failed.remove();
+      repeatElsewhere();
       repeatChanged.remove();
       paramsChanged.remove();
     };
@@ -761,8 +770,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [queue, autoFrom, autoDismissed, keepSimilar]);
 
   const replaceQueue = useCallback(
-    async (tracks: Track[], startIndex: number, autoPlay: boolean, similar = false) => {
+    async (tracks: Track[], startIndex: number, autoPlay: boolean, similar = false, atSec = 0, whole = false) => {
       flushSession(false);
+      const items = tracks.map((track) => toQueueItem(track, whole));
       queueRef.current = tracks;
       setQueue(tracks);
       const track = tracks[startIndex] ?? null;
@@ -779,7 +789,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       tailRead.current = true;
       if (track) startSession(track, autoPlay);
       try {
-        await JukeboxAudio.setQueueAsync(tracks.map(toQueueItem), startIndex, autoPlay);
+        if (atSec > 0 && JukeboxAudio.setQueueAtAsync) await JukeboxAudio.setQueueAtAsync(items, startIndex, autoPlay, Math.round(atSec * 1000));
+        else await JukeboxAudio.setQueueAsync(items, startIndex, autoPlay);
       } catch (failure) {
         // Nothing of this track was heard, so there is no listen to keep.
         sessionRef.current = null;
@@ -800,7 +811,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const playQueue = useCallback(
-    (tracks: Track[], startIndex: number, options?: { similar?: boolean }) => {
+    async (tracks: Track[], startIndex: number, options?: { similar?: boolean; at?: number; paused?: boolean }) => {
       /*
         Something else started while a song listened to from Search is still
         being fetched: that is what plays, and the song, once in, waits in
@@ -811,7 +822,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         stopWaiting();
         void stopPreview();
       }
-      return replaceQueue(tracks, startIndex, true, options?.similar === true);
+      /*
+        From [at] seconds in, the queue set at that place and not sought after
+        it is set: asked for while the song was still being opened, the place
+        went unheard, and a song taken over from the computer began again from
+        the start (11 Dec, Kayra).
+      */
+      // [paused]: loaded and held, to be played at a moment of somebody else's choosing (playing together with the computer).
+      return replaceQueue(tracks, startIndex, options?.paused !== true, options?.similar === true, Math.max(0, options?.at ?? 0));
     },
     [replaceQueue]
   );
@@ -1150,11 +1168,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         await JukeboxAudio.setPlaybackParamsAsync(1, 1).catch(() => {});
       }
 
-      if (queueRef.current[currentIndexRef.current]?.id === track.id) return;
+      // A trimmed one is put on again whole, once: the chart is of the whole recording.
+      if (queueRef.current[currentIndexRef.current]?.id === track.id && (lent.current.queue != null || trimOf(track.id) == null)) return;
       // Only the first queue set aside is the listener's. A second record
       // asked for in the same visit replaces the game's own.
       if (lent.current.queue == null) lent.current.queue = queueRef.current;
-      await replaceQueue([track], 0, true);
+      await replaceQueue([track], 0, true, false, 0, true);
     },
     [flushSession, replaceQueue]
   );
@@ -1454,9 +1473,14 @@ export function usePlayerState(): PlayerState {
  * watching — which matters here, because the app keeps playing in the
  * background for hours.
  */
-type Position = { positionSec: number; durationSec: number };
+type Position = {
+  positionSec: number;
+  durationSec: number;
+  /** How far into its file the song begins, nought unless it is trimmed: what is timed to the recording, its words, is at the position and this. */
+  startsAtSec: number;
+};
 
-const NOWHERE: Position = { positionSec: 0, durationSec: 0 };
+const NOWHERE: Position = { positionSec: 0, durationSec: 0, startsAtSec: 0 };
 let position: Position = NOWHERE;
 const watching = new Set<() => void>();
 /** Those of them that show something by the quarter second -- the sung line, the game -- and want every reading. */
@@ -1483,8 +1507,9 @@ async function readPosition(): Promise<void> {
   if (asked !== readingsBegun) return;
   const positionSec = status.positionSec ?? 0;
   const durationSec = status.durationSec ?? 0;
-  if (positionSec === position.positionSec && durationSec === position.durationSec) return;
-  position = { positionSec, durationSec };
+  const startsAtSec = status.startsAtSec ?? 0;
+  if (positionSec === position.positionSec && durationSec === position.durationSec && startsAtSec === position.startsAtSec) return;
+  position = { positionSec, durationSec, startsAtSec };
   for (const told of [...watching]) told();
 }
 
@@ -1567,7 +1592,7 @@ function startPolling(told: () => void): () => void {
 function positionStarted(durationSec: number): void {
   readingsBegun += 1;
   if (position.positionSec === 0 && position.durationSec === durationSec) return;
-  position = { positionSec: 0, durationSec };
+  position = { positionSec: 0, durationSec, startsAtSec: 0 };
   for (const told of [...watching]) told();
 }
 

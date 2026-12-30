@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { LEADING, SPACE, TYPE, CARD_GAP } from '../../lib/theme/measures';
 import { ScreenState } from '../ScreenState';
 import { SectionLabel } from '../settings/rows';
@@ -10,7 +9,6 @@ import { Pressable } from '../Pressable';
 import { Slider } from '../Fader';
 import { useT } from '../../lib/i18n/index';
 import { makeStyles, outlined, scene, useColours, usePressed } from '../../lib/theme/index';
-import { useBack } from '../../lib/ui/back';
 import { haptic } from '../../lib/ui/haptics';
 import { PageScroll } from '../Page';
 import { roundTransition as round, transitionSeconds as seconds, useTransitions } from '../../lib/player/useTransitions';
@@ -33,10 +31,12 @@ const OTHERS: {
 ];
 
 /**
- * [focused] where it is a page of the tab, for whether it is the one in front
- * and Back its own; in the player's card (`PageInCard`) it is always that.
+ * The crossfade and every other transition, all of them in sight at once: the
+ * row that leads here is already called Other transitions, and a second
+ * button of that name to unfold them was one press too many (22 Dec, Kayra).
+ * A page of the tab, and of the player's card (`PageInCard`).
  */
-export function TransitionsPage({ focused = true }: { focused?: boolean }) {
+export function TransitionsPage() {
   const t = useT();
   const styles = useStyles();
   const pressed = usePressed();
@@ -44,9 +44,6 @@ export function TransitionsPage({ focused = true }: { focused?: boolean }) {
   const say = t.sound.transitions;
   const written = (milliseconds: number) => seconds(milliseconds, t);
   const { state, missing, push, commit } = useTransitions();
-  const [expanded, setExpanded] = useState(false);
-  // Back folds the others away before it leaves.
-  useBack(expanded && focused, () => setExpanded(false));
 
   if (missing) {
     return (
@@ -124,60 +121,50 @@ export function TransitionsPage({ focused = true }: { focused?: boolean }) {
           <Check on={state.skipSameAlbum} />
         </Pressable>
 
-        {expanded ? (
-          <View style={styles.others}>
-            {OTHERS.map((entry) => (
-              <View key={entry.key} style={styles.other}>
-                <Slider
-                  label={say.others[entry.key].label}
-                  value={state[entry.key]}
-                  min={0}
-                  max={state[entry.ceiling]}
-                  notches={OFF}
-                  snap={(value) => round(value, state[entry.ceiling])}
-                  accent={c.accent}
-                  format={written}
-                  onDrag={(value) => push({ [entry.key]: round(value, state[entry.ceiling]) })}
-                  onSettle={(value) =>
-                    void commit({ [entry.key]: round(value, state[entry.ceiling]) })
-                  }
-                />
-                <Text style={styles.hint}>{say.others[entry.key].hint}</Text>
-              </View>
-            ))}
+        <View style={styles.others}>
+          {OTHERS.map((entry) => (
+            <View key={entry.key} style={styles.other}>
+              <Slider
+                label={say.others[entry.key].label}
+                value={state[entry.key]}
+                min={0}
+                max={state[entry.ceiling]}
+                notches={OFF}
+                snap={(value) => round(value, state[entry.ceiling])}
+                accent={c.accent}
+                format={written}
+                onDrag={(value) => push({ [entry.key]: round(value, state[entry.ceiling]) })}
+                onSettle={(value) =>
+                  void commit({ [entry.key]: round(value, state[entry.ceiling]) })
+                }
+              />
+              <Text style={styles.hint}>{say.others[entry.key].hint}</Text>
+            </View>
+          ))}
 
-            <Pressable
-              android_ripple={pressed}
-              style={styles.toggle}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: state.equalPower }}
-              onPress={() => {
-                haptic('choices', state.equalPower ? 'toggleOff' : 'toggleOn');
-                void commit({ equalPower: !state.equalPower });
-              }}>
-              <View style={styles.toggleText}>
-                <Text style={styles.toggleLabel}>{say.equalPower.title}</Text>
-                <Text style={styles.hint}>{say.equalPower.note}</Text>
-              </View>
-              <Check on={state.equalPower} />
-            </Pressable>
-          </View>
-        ) : null}
+          <Pressable
+            android_ripple={pressed}
+            style={styles.toggle}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: state.equalPower }}
+            onPress={() => {
+              haptic('choices', state.equalPower ? 'toggleOff' : 'toggleOn');
+              void commit({ equalPower: !state.equalPower });
+            }}>
+            <View style={styles.toggleText}>
+              <Text style={styles.toggleLabel}>{say.equalPower.title}</Text>
+              <Text style={styles.hint}>{say.equalPower.note}</Text>
+            </View>
+            <Check on={state.equalPower} />
+          </Pressable>
+        </View>
       </View>
 
       {/*
-        Outside the dimmed block, and deliberately. These are not settings —
-        one opens the rest of them and the other puts them all back — and
-        sealing them behind the switch meant the only way to reset a crossfade
+        Outside the dimmed block, and deliberately: this is not a setting, and
+        sealing it behind the switch meant the only way to reset a crossfade
         you had turned off was to turn it on again first.
       */}
-      <TextButton
-        label={expanded ? say.fewer : say.more}
-        style={styles.more}
-        onPress={() => setExpanded((was) => !was)}
-        expanded={expanded}
-      />
-
       <TextButton
         label={say.reset}
         size="body"
@@ -239,7 +226,6 @@ const useStyles = makeStyles((c) => StyleSheet.create({
 
   // Apart from the rest, in the middle, the way back to how it came.
   reset: { alignSelf: 'center', marginTop: CARD_GAP },
-  more: { alignSelf: 'center', marginTop: SPACE.l },
-  others: { paddingTop: SPACE.l, gap: SPACE.xl },
+  others: { paddingTop: SPACE.xl, gap: SPACE.xl },
   other: { gap: SPACE.s },
 }));

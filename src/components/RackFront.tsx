@@ -1,3 +1,4 @@
+import { usePlayedFor } from '../lib/library/trims';
 import { StyleSheet, Text, View } from 'react-native';
 import { SPACE, TYPE } from '../lib/theme/measures';
 
@@ -45,8 +46,9 @@ export function RackFront({
 }) {
   const t = useT();
   const styles = useStyles();
+  const playedFor = usePlayedFor();
   if (!album) return <View style={styles.front} />;
-  const total = album.tracks.reduce((sum, track) => sum + (track.durationSec ?? 0), 0);
+  const total = playedFor(album.tracks);
   const counted = t.common.tracks(album.tracks.length) + (total > 0 ? ` · ${formatDuration(total, t)}` : '');
   return (
     <View style={styles.front}>

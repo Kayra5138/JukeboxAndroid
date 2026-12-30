@@ -1,3 +1,4 @@
+import { usePlayedFor } from '../lib/library/trims';
 import { usePageRoom } from '../components/Page';
 import { DISABLED, ICON, ICON_SMALL, LEADING, PAGE, ROW_COVER, SPACE, TYPE } from '../lib/theme/measures';
 import { useDownloadLibraryRevision } from '../lib/youtube/DownloadsProvider';
@@ -18,6 +19,8 @@ import { Segmented } from '../components/Segmented';
 import { useUnderBars } from '../components/UnderBars';
 import { PlaylistCover } from '../components/PlaylistCover';
 import { ListArt, MarkedArt } from '../components/ListArt';
+import { MENU_ART } from '../components/MenuSheet';
+import { OnComputerCard, type OnComputer } from '../components/sync/OnComputer';
 import { ListMenu, type ListAction } from '../components/ListMenu';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { FootBar, useFootBar } from '../components/FootBar';
@@ -90,7 +93,6 @@ import { usePlayerActions } from '../lib/player/PlayerProvider';
 import { haptic } from '../lib/ui/haptics';
 import { nextListOrder, orderLists, type ListOrder } from '../lib/lists/order';
 import { listsOrder } from '../lib/lists/orderSetting';
-import { Behind } from '../lib/theme/Veil';
 import { useLandscape } from '../lib/ui/layout';
 import { useTabOpen } from '../lib/ui/tabOpen';
 import type { Track } from '../lib/types';
@@ -196,6 +198,8 @@ export default function PlaylistsScreen() {
   const bar = useTopBar();
   // A list's menu, and what it asks for: a name, a yes to deleting, a name for the lists merged or the queue kept.
   const [menuFor, setMenuFor] = useState<Playlist | null>(null);
+  // A list's On the computer, its card (`OnComputerCard`).
+  const [onComputer, setOnComputer] = useState<OnComputer | null>(null);
   const [renaming, setRenaming] = useState<Playlist | null>(null);
   const [deleting, setDeleting] = useState<Playlist | null>(null);
   const [deletingMany, setDeletingMany] = useState(false);
@@ -272,15 +276,16 @@ export default function PlaylistsScreen() {
   // Nor under a list's page pushed over it, in a tab that is open.
   const focused = useIsFocused();
   const open = useTabOpen() && focused;
-  const workedFrom = useRef<{ library: unknown; enriched: unknown; lists: unknown; visit: number } | null>(null);
+  const workedFrom = useRef<{ library: unknown; enriched: unknown; lists: unknown; visit: number; playedFor: unknown } | null>(null);
+  const playedFor = usePlayedFor();
   useEffect(() => {
     // No library yet, or none to be had: the rows keep what the lists say of
     // themselves, the squares stay empty and the counts are the stored ones.
     // An empty library is another matter, and is counted like any other.
     if (!library || !open) return;
     const from = workedFrom.current;
-    if (from && from.library === library && from.enriched === enriched && from.lists === lists && from.visit === visit) return;
-    workedFrom.current = { library, enriched, lists, visit };
+    if (from && from.library === library && from.enriched === enriched && from.lists === lists && from.visit === visit && from.playedFor === playedFor) return;
+    workedFrom.current = { library, enriched, lists, visit, playedFor };
     const byId = new Map(library.map((entry) => [entry.id, entry]));
     const resolved = new Map<number, Track[]>();
     /*
@@ -297,7 +302,7 @@ export default function PlaylistsScreen() {
         .filter((entry): entry is Track => entry != null);
       present.set(id, here.length);
       resolved.set(id, here.slice(0, COVER_TRACKS));
-      length.set(id, here.reduce((sum, entry) => sum + (entry.durationSec > 0 ? entry.durationSec : 0), 0));
+      length.set(id, playedFor(here));
       whole.set(id, here);
     }
     /*
@@ -313,7 +318,7 @@ export default function PlaylistsScreen() {
         .filter((entry): entry is Track => entry != null);
       present.set(list.id, here.length);
       resolved.set(list.id, here.slice(0, COVER_TRACKS));
-      length.set(list.id, here.reduce((sum, entry) => sum + (entry.durationSec > 0 ? entry.durationSec : 0), 0));
+      length.set(list.id, playedFor(here));
       whole.set(list.id, here);
     }
     /*
@@ -328,7 +333,7 @@ export default function PlaylistsScreen() {
       const here = smartListTracks(enriched ?? [], list.rules, stats);
       present.set(list.id, here.length);
       resolved.set(list.id, here.slice(0, COVER_TRACKS));
-      length.set(list.id, here.reduce((sum, entry) => sum + (entry.durationSec > 0 ? entry.durationSec : 0), 0));
+      length.set(list.id, playedFor(here));
       whole.set(list.id, here);
     }
     // The lists made from listening: their first four, the songs of the library only, the tapes left out.
@@ -349,7 +354,7 @@ export default function PlaylistsScreen() {
     setCounts(present);
     setLengths(length);
     members.current = whole;
-  }, [library, enriched, lists, open, visit]);
+  }, [library, enriched, lists, open, playedFor, visit]);
 
   /** What the row says a list holds: the stored number until the library is in. */
   const held = (list: Playlist) => counts.get(list.id) ?? list.trackCount;
@@ -520,6 +525,8 @@ export default function PlaylistsScreen() {
         for (const track of songs) await addToQueue(track);
       })();
       tell(t.library.menu.addToQueue.label);
+    } else if (action === 'computer') {
+      setOnComputer({ title: list.name, detail: detailOf(list), art: <ListArt list={list} tracks={covers.get(list.id) ?? []} size={MENU_ART} />, tracks: songs });
     } else if (action === 'pin') {
       setPinned(list.id, list.pinnedAt == null, Date.now());
       haptic('results', list.pinnedAt == null ? 'confirm' : 'toggleOff');
@@ -610,7 +617,8 @@ export default function PlaylistsScreen() {
     <View style={styles.screen}>
       {/* The lists an area the bar over them blurs, in a theme of glass: see `Frosted`. */}
       <GlassScene scene={bar.scene}>
-      <Behind veiled={menuFor != null} style={landscape ? styles.sideways : styles.upright}>
+      {/* Not out of focus under a list's menu: only what is under the card is, as under every card (11 Dec, Kayra). */}
+      <View style={landscape ? styles.sideways : styles.upright}>
       {/*
         The bar along the top, as the library's and the search's are, on up
         behind the phone's clock (`useLaidOver`): which lists are shown and
@@ -754,7 +762,7 @@ export default function PlaylistsScreen() {
           holdLabel={view === 'lists' ? t.lists.screen.listMenu : t.lists.screen.holdToShuffle}
         />
       </BlurArea>
-      </Behind>
+      </View>
       </GlassScene>
 
       {/* What is done to the lists ticked, along the foot: put together, written out, or deleted. */}
@@ -772,6 +780,7 @@ export default function PlaylistsScreen() {
         />
       ) : null}
 
+      <OnComputerCard what={onComputer} onClose={() => setOnComputer(null)} />
       <ListMenu
         list={menuFor}
         tracks={menuFor ? (covers.get(menuFor.id) ?? []) : []}

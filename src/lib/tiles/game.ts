@@ -874,16 +874,63 @@ export type Score = {
   /** Held keys kept down to their end, which are worth more than striking one. */
   bonus: number;
   missed: number;
+  /** Keys struck one after another, a slip setting it back a step rather than ending it: see [comboAfterSlip]. */
   combo: number;
   best: number;
+  /** What it all came to, each key by the combo it was struck in: see [pointsFor]. */
+  points: number;
   total: number;
 };
 
-export const NOTHING_YET: Score = { hit: 0, bonus: 0, missed: 0, combo: 0, best: 0, total: 0 };
+/** From how many in a row a combo is shown: one or two are only a key struck. */
+export const COMBO_FROM = 3;
 
-/** What a run is worth: a point a key, and another for every hold kept. */
-export function pointsOf(score: Score): number {
-  return score.hit + score.bonus;
+/** Where a combo is dressed up further, and its points are worth more (22 and 29 Dec, Kayra). */
+export const COMBO_STEPS = [50, 100, 200, 300, 500, 750] as const;
+
+/** How many of [COMBO_STEPS] a combo of [count] has reached: nought to six. */
+export function comboStep(count: number): number {
+  'worklet';
+  let step = 0;
+  while (step < COMBO_STEPS.length && count >= COMBO_STEPS[step]!) step++;
+  return step;
+}
+
+/**
+ * What a combo of [count] is after a slip (29 Dec, Kayra): not gone, but back
+ * at the beginning of the step before the one it had reached, and at nought
+ * from the first. A slip at three hundred leaves a hundred.
+ */
+export function comboAfterSlip(count: number): number {
+  'worklet';
+  const step = comboStep(count);
+  return step < 2 ? 0 : COMBO_STEPS[step - 2]!;
+}
+
+export const NOTHING_YET: Score = { hit: 0, bonus: 0, missed: 0, combo: 0, best: 0, points: 0, total: 0 };
+
+/** How far a combo of [count] has come from the last of [COMBO_STEPS] to the next, nought to one; past the last, one. */
+export function comboPart(count: number): number {
+  'worklet';
+  const step = comboStep(count);
+  if (step >= COMBO_STEPS.length) return 1;
+  const from = step === 0 ? 0 : COMBO_STEPS[step - 1]!;
+  return Math.max(0, (count - from) / (COMBO_STEPS[step]! - from));
+}
+
+/** What a key struck outside any combo is worth. */
+const POINTS_A_KEY = 10;
+
+/** How many times over a combo of [count] pays: once, and once more for each step it has reached (22 Dec, Kayra). */
+export function comboTimes(count: number): number {
+  'worklet';
+  return comboStep(count) + 1;
+}
+
+/** The points for [keys] keys' worth of play, a hold kept being worth several, with the combo at [count]. */
+export function pointsFor(keys: number, count: number): number {
+  'worklet';
+  return keys * POINTS_A_KEY * comboTimes(count);
 }
 
 export function accuracyOf(score: Score): number {

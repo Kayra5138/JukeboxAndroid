@@ -5,9 +5,12 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RenderEffect
 import android.graphics.RenderNode
+import android.graphics.Shader
 import android.os.Build
 import android.view.View
+import androidx.annotation.RequiresApi
 import expo.modules.kotlin.AppContext
 import java.util.Collections
 import java.util.WeakHashMap
@@ -65,13 +68,58 @@ class FrostTargetView(context: Context, appContext: AppContext) : ExpoView(conte
     internal var scale = 0f
     /** The panes whose strips are drawn from it, as last made: told when it is made again of something else. */
     internal val users: MutableSet<View> = Collections.newSetFromMap(WeakHashMap())
+
+    private var quarter: RenderNode? = null
+    private var eighth: RenderNode? = null
+    private var softened: RenderNode? = null
+    /** How far out of focus [softened] is, or nought where it has not been made since this last was. */
+    internal var softRadius = 0f
+
+    /**
+     * It out of focus by [radius] pixels of the screen, at a [FrostView.SHRINK]th
+     * of its size, for every pane that is only blurred: made for the first of
+     * them to ask and the same one for the rest. Null where it was made for
+     * another radius, and the pane blurs its own strip.
+     *
+     * Each pane once cut its strip out of this, halved it twice and blurred
+     * it for itself, several pictures more a pane with every frame of a
+     * scroll (23 Dec).
+     */
+    @RequiresApi(31)
+    internal fun soft(radius: Float, smooth: Paint): RenderNode? {
+      softened?.let { if (softRadius == radius) return it }
+      if (softRadius != 0f) return null
+      val small = halve(
+        eighth ?: RenderNode("frost-eighth").also { eighth = it },
+        halve(quarter ?: RenderNode("frost-quarter").also { quarter = it }, node, node.width, node.height, smooth),
+        ceil(node.width / 2f).toInt(),
+        ceil(node.height / 2f).toInt(),
+        smooth
+      )
+      small.setRenderEffect(RenderEffect.createBlurEffect(radius / FrostView.SHRINK, radius / FrostView.SHRINK, Shader.TileMode.CLAMP))
+      // The blurred one drawn once more as a picture of its own: a blur is worked out again for every place it
+      // is drawn to, cut to that place, and would be blurred once for each pane after all.
+      val made = softened ?: RenderNode("frost-soft").also { softened = it }
+      made.setPosition(0, 0, small.width, small.height)
+      made.beginRecording().drawRenderNode(small)
+      made.endRecording()
+      made.setUseCompositingLayer(true, smooth)
+      softRadius = radius
+      return made
+    }
   }
 
   /** How many times this has been drawn: a picture made since the last is still a picture of what is there. */
   private var drawings = 0
   private val shares = ArrayList<Shared>()
-  /** What each pane of glass over this last wanted a picture of, and when. */
-  private val asked = WeakHashMap<View, Pair<Rect, Int>>()
+  /** What a pane of glass over this last wanted a picture of, and when. */
+  private class Asked {
+    val place = Rect()
+    var at = 0
+    var behind: View? = null
+    var scale = 0f
+  }
+  private val asked = WeakHashMap<View, Asked>()
   private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
 
   /**
@@ -81,8 +129,19 @@ class FrostTargetView(context: Context, appContext: AppContext) : ExpoView(conte
    * wanted last time, so that the first of them to ask makes it for all.
    */
   fun share(glass: View, wanted: Rect, behind: View?, scale: Float, draw: (Canvas, Rect) -> Unit): Shared {
-    asked.getOrPut(glass) { Pair(Rect(), 0) }.let { asked[glass] = Pair(it.first.apply { set(wanted) }, drawings) }
-    shares.firstOrNull { it.drawn == drawings && it.behind === behind && it.scale == scale && it.area.contains(wanted) }?.let { found ->
+    asked.getOrPut(glass) { Asked() }.let {
+      it.place.set(wanted)
+      it.at = drawings
+      it.behind = behind
+      it.scale = scale
+    }
+    // The largest that holds it: a pane asked again to take from a picture made for several still has its own, made before.
+    var held: Shared? = null
+    for (one in shares) {
+      if (one.drawn != drawings || one.behind !== behind || one.scale != scale || !one.area.contains(wanted)) continue
+      if (held == null || one.area.width() * one.area.height() > held.area.width() * held.area.height()) held = one
+    }
+    held?.let { found ->
       for (other in shares) if (other !== found) other.users.remove(glass)
       found.users.add(glass)
       return found
@@ -91,11 +150,12 @@ class FrostTargetView(context: Context, appContext: AppContext) : ExpoView(conte
     var grew = true
     while (grew) {
       grew = false
-      for ((other, place) in asked) {
-        val (rect, at) = place
+      for ((other, last) in asked) {
         // Only a pane in sight that asked lately: one over a tab not open asks nothing, and where it was is no guide.
-        if (other === glass || !other.isShown || drawings - at > 2 || area.contains(rect) || !near(area, rect)) continue
-        area.union(rect)
+        if (other === glass || !other.isShown || drawings - last.at > 2 || area.contains(last.place) || !near(area, last.place)) continue
+        // And one that could draw from it: of the same page behind, at the same size.
+        if (last.behind !== behind || last.scale != scale) continue
+        area.union(last.place)
         grew = true
       }
     }
@@ -110,9 +170,16 @@ class FrostTargetView(context: Context, appContext: AppContext) : ExpoView(conte
       own, and the tabs' glass, not drawn again, showed that until another tab
       was opened (1 Dec, Kayra).
     */
+    /*
+      And never one another pane in sight still draws from: its strip holds
+      the picture itself and not a copy, so made over into this pane's it
+      showed this pane's stretch, out of place, until it was drawn again, when
+      it took one back the same way. A card over the page and the bars took
+      each other's in turn, and the card was clear glass over a sharp page
+      from its second opening on (11 Dec, Kayra). A new one instead.
+    */
     val share = shares.firstOrNull { glass in it.users }
-      ?: shares.firstOrNull { it.drawn != drawings && it.users.isEmpty() }
-      ?: shares.firstOrNull { it.drawn != drawings }
+      ?: shares.firstOrNull { it.drawn != drawings && unused(it) }
       ?: Shared().also { shares.add(it) }
     /*
       Whoever drew from it as it was is drawn again, from what it is now or
@@ -125,6 +192,21 @@ class FrostTargetView(context: Context, appContext: AppContext) : ExpoView(conte
     val users = ArrayList<View>()
     for (user in share.users) users.add(user)
     for (user in users) if (user !== glass) user.invalidate()
+    /*
+      And whoever this holds the place of as well, and draws from another, is
+      asked again, to take from this one. A scroll moves the list without
+      drawing this anew, so that nobody asks while it lasts: of the two bars
+      along the foot the first to be drawn had asked before the other was
+      known and had a picture to itself, the second made one of both, and the
+      list was played three times a frame for as long as it was scrolled, for
+      two pictures' worth of glass (23 Dec, measured). Asked after this
+      drawing, since it may have been drawn in it already, and only where it
+      will find this one: it makes none then, and nobody is asked again for it.
+    */
+    for ((other, last) in asked) {
+      if (other === glass || other in share.users || !other.isShown) continue
+      if (last.behind === behind && last.scale == scale && area.contains(last.place)) other.post { other.invalidate() }
+    }
     share.users.clear()
     share.users.add(glass)
     for (other in shares) if (other !== share) other.users.remove(glass)
@@ -132,6 +214,7 @@ class FrostTargetView(context: Context, appContext: AppContext) : ExpoView(conte
     share.drawn = drawings
     share.behind = behind
     share.scale = scale
+    share.softRadius = 0f
     val node = share.node
     node.setPosition(0, 0, ceil(area.width() / scale).toInt(), ceil(area.height() / scale).toInt())
     val record = node.beginRecording()
@@ -142,6 +225,12 @@ class FrostTargetView(context: Context, appContext: AppContext) : ExpoView(conte
     // A picture of its own, drawn once and taken from by each pane, rather than played again in each.
     node.setUseCompositingLayer(true, smooth)
     return share
+  }
+
+  /** Whether no pane in sight draws from [share]: those let go of are kept in its set until they are collected. */
+  private fun unused(share: Shared): Boolean {
+    for (user in share.users) if (user.isAttachedToWindow && user.isShown) return false
+    return true
   }
 
   /** Whether two pictures wanted are near enough to be one: side by side across, and less than a pane apart down. */
@@ -162,7 +251,21 @@ class FrostTargetView(context: Context, appContext: AppContext) : ExpoView(conte
     clipToPadding = false
   }
 
+  /** What of a list in it is off the screen, passed over: see [Culling]. */
+  private val culling = Culling(this)
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    culling.watch(true)
+  }
+
+  override fun onDetachedFromWindow() {
+    culling.watch(false)
+    super.onDetachedFromWindow()
+  }
+
   override fun dispatchDraw(canvas: Canvas) {
+    culling.see()
     val node = recorded
     if (node == null || !canvas.isHardwareAccelerated) {
       super.dispatchDraw(canvas)
@@ -200,4 +303,17 @@ class FrostTargetView(context: Context, appContext: AppContext) : ExpoView(conte
    */
   override fun clipToPaddingBox(canvas: Canvas) = Unit
 
+}
+
+/** [from], [wide] by [high], drawn into [to] at half that, as a picture of its own. */
+@RequiresApi(29)
+internal fun halve(to: RenderNode, from: RenderNode, wide: Int, high: Int, smooth: Paint): RenderNode {
+  to.setPosition(0, 0, ceil(wide / 2f).toInt(), ceil(high / 2f).toInt())
+  to.beginRecording().also {
+    it.scale(0.5f, 0.5f)
+    it.drawRenderNode(from)
+  }
+  to.endRecording()
+  to.setUseCompositingLayer(true, smooth)
+  return to
 }

@@ -15,6 +15,8 @@ export type Play = {
   startedAt: number;
   secondsPlayed: number;
   completed: boolean;
+  /** How long the song plays for, where that is not its file's length: a trimmed one. */
+  playedSec?: number;
 };
 
 /**
@@ -92,12 +94,12 @@ export function finishSession(session: Session, completed: boolean, now: number)
  * zero-length file, and halving it would make every skip past such a track a
  * play — so an unknown length falls back to the plain 30 seconds.
  */
-export function minimumSecondsFor(track: Track): number {
-  if (track.durationSec > 0 && track.durationSec < 60) return track.durationSec / 2;
+export function minimumSecondsFor(track: Track, playedSec = track.durationSec): number {
+  if (playedSec > 0 && playedSec < 60) return playedSec / 2;
   return 30;
 }
 
 /** Anything too short is dropped, so skipping through a list adds nothing. */
 export function countsAsPlay(play: Play): boolean {
-  return play.completed || play.secondsPlayed >= minimumSecondsFor(play.track);
+  return play.completed || play.secondsPlayed >= minimumSecondsFor(play.track, play.playedSec);
 }

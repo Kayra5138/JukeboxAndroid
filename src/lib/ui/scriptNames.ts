@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { readSetting, SETTINGS, writeSetting } from '../db/index.ts';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index.ts';
 import type { ScriptNames } from '../media/enriched.ts';
 import { createStore } from './store.ts';
 
@@ -23,6 +23,12 @@ export function scriptNames(): ScriptNames {
   }
   return names.get();
 }
+
+// Chosen on the computer (a sync): read again.
+whenChangedElsewhere([SETTINGS.scriptNames], () => {
+  read = false;
+  scriptNames();
+});
 
 export const watchScriptNames = names.subscribe;
 

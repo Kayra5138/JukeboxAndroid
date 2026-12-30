@@ -37,10 +37,12 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: '他の人が作りアプリに含まれているものと、その出典。行をタップするとページが開きます。',
-    uses: { aero: 'Aero の背景', sundown: 'Sundown の背景', dorfic: 'DORFic の背景', frost: 'すりガラスの背景', night: 'ナイトグラスの背景', recapType: 'まとめの書体' },
+    uses: { aero: 'Aero の背景', sundown: 'Sundown の背景', dorfic: 'DORFic の背景', frost: 'フロストの背景', night: 'ナイトの背景', rain: 'レイングラスの背景', abyss: 'ディープの背景', grove: 'フォレストの背景', amber: 'アンバーの背景', obsidian: 'オブシディアンの背景', sakura: '桜の背景', seaglass: 'アクアの背景', citrus: 'シトラスの背景', recapType: 'まとめの書体' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
     licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: '許可を得て使用' },
     edited: 'ここで編集',
+    /** Where a photograph a friend gave the app is from, its maker not named. */
+    friend: '友人の写真',
   },
   categories: {
     waiting: (count) => `${format.number(count)}件が確認待ち`,
@@ -227,12 +229,10 @@ export const settings: Strings['settings'] = {
       aurora: 'プレーヤー全体の後ろに、カバーの色の雲。それぞれ音の一部に合わせて膨らみます。',
     },
   },
+  liveTabs: { title: 'スライド中にタブを表示', note: '指が届いたタブや選択肢を、少し止まったとき、またはすぐに開きます。スマートフォンの負荷がかなり増えます。', ways: { off: 'オフ', pause: '止まったら', live: 'すぐに' } },
   still: {
     title: '装飾の動きを止める',
-    note:
-      'コマ落ちする端末向けです。ページやシートはアニメーションなしで開き、カバーはフェードインせず、レコードとビジュアライザーは止まり、ガラスはぼかしなしで描かれます。',
-    /** Under the switch: what it does to a theme of glass (`Frost`). */
-    glassNote: 'ガラスのテーマでは、バーやパネルにぼかしがかからないため、文字が読みやすいようにガラスを濃くします。',
+    note: 'アニメーションを減らし、ぼかしやガラス効果をなくします。カクつくスマートフォン向け。',
   },
   scriptNames: { title: '他の文字での名前', latin: 'ローマ字', original: 'オリジナル', note: '検索で曲名がローマ字と元の文字（日本語・中国語・韓国語）の両方で見つかったとき、ライブラリにどちらを表示するか。以前に検索した曲は、もう一度検索すると埋まります。' },
   haptics: {

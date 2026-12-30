@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -11,12 +12,23 @@ import type { Theme } from '../tokens.ts';
  * than the accent — the two are seldom side by side, and where they are the
  * difference in lightness is what tells them apart.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). Moss: green light from above, a card lifted with a moss-green edge. */
+const DEPTH: Depth = {
+  glows: ['radial-gradient(circle at 30% 0%, #2f5a3a40 0%, #2f5a3a00 55%)'],
+  foot: '#0b140f',
+  lift: 'raised',
+  shade: '#00000059',
+  light: '0d',
+  edge: '#7ccb8f26',
+  mark: ['#7ccb8f2e', '#7ccb8f00'],
+};
+
 export const forest: Theme = {
   id: 'forest',
   nameKey: 'forest',
   group: 'flatDark',
   base: 'dark',
-  colours: {
+  colours: withDepth({
     bg: '#101a14',
     bar: '#142019',
     surface: '#18261d',
@@ -54,5 +66,5 @@ export const forest: Theme = {
     onSelected: '#e4efe6',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

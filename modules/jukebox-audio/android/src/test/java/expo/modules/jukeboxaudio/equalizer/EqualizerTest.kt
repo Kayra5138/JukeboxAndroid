@@ -5,6 +5,7 @@ import androidx.media3.common.audio.AudioProcessor
 import expo.modules.jukeboxaudio.equalizer.Parametric.Band
 import expo.modules.jukeboxaudio.equalizer.Parametric.Curve
 import expo.modules.jukeboxaudio.equalizer.Parametric.Type
+import expo.modules.jukeboxaudio.loudness.PlayingStream
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -59,7 +60,7 @@ private fun decibels(ratio: Double): Double = 20.0 * log10(ratio)
 
 /** One player's equalizer, as the sink would set it up. */
 private class Line(val rate: Int = 48_000, channels: Int = 2, encoding: Int = C.ENCODING_PCM_16BIT) {
-  val processor = EqualizerProcessor().apply {
+  val processor = EqualizerProcessor(PlayingStream()).apply {
     configure(AudioProcessor.AudioFormat(rate, channels, encoding))
     flush()
   }

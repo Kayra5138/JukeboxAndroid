@@ -1,6 +1,8 @@
+import { usePlayedFor } from '../../lib/library/trims';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { CARD_GAP, ICON, PAGE, SHELF_COVER, SPACE, TYPE, lineFor } from '../../lib/theme/measures';
 import { FadingScroll } from '../FadingScroll';
+import { Far } from '../Far';
 import { PressRing, type PressRingFor } from '../PressMenu';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -65,6 +67,7 @@ export const Shelves = memo(function Shelves({
 }) {
   const styles = useStyles();
   const t = useT();
+  const playedFor = usePlayedFor();
   const [listens, setListens] = useState<ReturnType<typeof shelfListens> | null>(null);
   /*
     The shelves scrolled so far, which have all their covers up. The rest
@@ -132,7 +135,8 @@ export const Shelves = memo(function Shelves({
         its buttons at the heading's right, which say whose they are.
       */}
       {shelves.map((shelf) => (
-        <View key={shelf.key} style={styles.shelf}>
+        // Left out of the drawing while the songs under the shelves are scrolled through.
+        <Far key={shelf.key} style={styles.shelf}>
           <View style={styles.heading}>
             <ShelfSign shelfKey={shelf.key} />
             <View style={styles.named}>
@@ -140,7 +144,7 @@ export const Shelves = memo(function Shelves({
                 {shelf.name}
               </Text>
               <Text style={styles.held} numberOfLines={1}>
-                {heldIn(shelf.tracks, t)}
+                {heldIn(shelf.tracks, t, playedFor)}
               </Text>
             </View>
             <ShelfButtons shelf={shelf} onPlay={onPlay} />
@@ -171,7 +175,7 @@ export const Shelves = memo(function Shelves({
               </PressRing>
             ))}
           </FadingScroll>
-        </View>
+        </Far>
       ))}
       <Text style={styles.all}>{t.library.screen.shelf.all}</Text>
     </View>
@@ -179,8 +183,8 @@ export const Shelves = memo(function Shelves({
 });
 
 /** How much a shelf holds: so many songs, so long. */
-function heldIn(tracks: readonly EnrichedTrack[], t: ReturnType<typeof useT>): string {
-  const total = tracks.reduce((sum, track) => sum + (track.durationSec ?? 0), 0);
+function heldIn(tracks: readonly EnrichedTrack[], t: ReturnType<typeof useT>, playedFor: ReturnType<typeof usePlayedFor>): string {
+  const total = playedFor(tracks);
   return t.common.tracks(tracks.length) + (total > 0 ? ` · ${formatDuration(total, t)}` : '');
 }
 

@@ -5,6 +5,7 @@ import {
   lookUpGeneral,
   lookUpTags,
   numberComplaint,
+  recordCoverUrl,
   typedPlace,
   typedYear,
   withLookupTags,
@@ -18,6 +19,8 @@ import { track } from './support.ts';
 
 const song = track({ title: 'Love the Way You Lie', artist: 'Eminem, Rihanna' });
 
+const RELEASE_GROUP = 'rg-recovery';
+
 function recording(fields: Partial<MusicBrainzMatch> = {}): MusicBrainzMatch {
   return {
     title: 'Love the Way You Lie',
@@ -25,6 +28,7 @@ function recording(fields: Partial<MusicBrainzMatch> = {}): MusicBrainzMatch {
     genres: ['hip hop', 'pop rap'],
     year: 2010,
     oneArtist: false,
+    release: { groupId: RELEASE_GROUP, title: 'Recovery' },
     ...fields,
   } as MusicBrainzMatch;
 }
@@ -84,6 +88,8 @@ describe('looking up who a track is', () => {
       discNumber: 1,
       artworkUrl: 'https://example.test/cover.jpg',
       credit: { text: 'Eminem feat. Rihanna', oneArtist: false },
+      // MusicBrainz's release group, for a cover where no catalogue sold one.
+      releaseGroup: RELEASE_GROUP,
     });
   });
 
@@ -122,7 +128,24 @@ describe('looking up who a track is', () => {
   it('stops at once when told to', async () => {
     const stopped = catalogues(abortError(), listing());
     await assert.rejects(lookUpGeneral(song, undefined, stopped));
-    assert.deepEqual(stopped.asked, ['musicbrainz']);
+  });
+
+  it('asks both at once, and says what Apple had while MusicBrainz is still on its way', async () => {
+    let answer: (match: MusicBrainzMatch | null) => void = () => {};
+    const slow = {
+      ...catalogues(null, listing()),
+      musicbrainz: () => new Promise<MusicBrainzMatch | null>((resolve) => (answer = resolve)),
+    };
+    const early: string[][] = [];
+    const looking = lookUpGeneral(song, undefined, slow, (found) => early.push(found.sources));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // Apple has answered and been told; MusicBrainz has been asked and not yet answered.
+    assert.deepEqual(slow.asked, ['itunes']);
+    assert.deepEqual(early, [['itunes']]);
+    answer(recording());
+    const found = await looking;
+    assert.deepEqual(found?.sources, ['musicbrainz', 'itunes']);
+    assert.equal(found?.album, 'Recovery');
   });
 });
 
@@ -226,5 +249,15 @@ describe('numbers typed into a field', () => {
     assert.equal(numberComplaint('abcd', 'year', tr), 'Bu bir yıl değil.');
     assert.equal(numberComplaint('0', 'place', tr), '1 ya da daha büyük bir tam sayı gir.');
     assert.equal(numberComplaint('1994', 'year', tr), null);
+  });
+});
+
+describe('a record’s cover for a song whose lookup found none', () => {
+  it('is Apple’s album first, and the Cover Art Archive’s front of the release group after', async () => {
+    const sold = async () => 'https://apple/album.jpg';
+    const none = async () => null;
+    assert.equal(await recordCoverUrl('Hybrid Theory', 'Linkin Park', 12, 'rg-1', undefined, sold), 'https://apple/album.jpg');
+    assert.equal(await recordCoverUrl('Hybrid Theory', 'Linkin Park', 12, 'rg-1', undefined, none), 'https://coverartarchive.org/release-group/rg-1/front-500');
+    assert.equal(await recordCoverUrl(null, 'Linkin Park', 1, null, undefined, sold), null);
   });
 });

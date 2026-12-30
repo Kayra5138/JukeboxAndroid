@@ -3,6 +3,8 @@ package expo.modules.jukeboxaudio.effects
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import expo.modules.jukeboxaudio.loudness.Joins
+import expo.modules.jukeboxaudio.loudness.PlayingStream
 import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.cos
@@ -25,7 +27,7 @@ import kotlin.math.sin
  * worth having them share one pass over the buffer.
  */
 @UnstableApi
-class EffectsProcessor : BaseAudioProcessor() {
+class EffectsProcessor(stream: PlayingStream) : BaseAudioProcessor() {
   /**
    * Always in the pipeline, even with every effect off.
    *
@@ -81,7 +83,17 @@ class EffectsProcessor : BaseAudioProcessor() {
   private var roomOn = false
   private val heard = FloatArray(2)
 
+  private val joins = Joins(stream)
+
+  /** The format everything below was built for. */
+  private var builtFor: AudioProcessor.AudioFormat? = null
+
+  override fun onQueueEndOfStream() = joins.ended()
+
   override fun onFlush() {
+    // One song running into the next: the room, the voices and the crossfeed carry on into it as they were.
+    if (joins.carriesOn() && inputAudioFormat == builtFor) return
+    builtFor = inputAudioFormat
     val rate = inputAudioFormat.sampleRate
     crossDelay = ((rate * 0.00027f).toInt()).coerceAtLeast(1)
     crossLeft = FloatArray(crossDelay)

@@ -1,9 +1,10 @@
 import { Switch, View } from 'react-native';
 import { Text } from '../../../components/settings/Find';
+import { TAB_SLIDES, tabSlide } from '../../../lib/ui/slideAlong';
 
 import { Slider } from '../../../components/Fader';
 import { Segmented } from '../../../components/Segmented';
-import { SettingsPage, SwitchRow, useRows } from '../../../components/settings/rows';
+import { Rule, SettingsPage, SwitchRow, useRows } from '../../../components/settings/rows';
 import { useT } from '../../../lib/i18n/index';
 import { RECOMMENDED_STRENGTH, STRONGEST } from '../../../lib/ui/hapticsPlan';
 import { switchColours, useColours } from '../../../lib/theme/index';
@@ -47,12 +48,28 @@ export default function HapticsSettingsScreen() {
   const said = t.settings.haptics;
   /** Held where everything that holds still is watching, so it changes the moment it is turned. */
   const still = useStillChosen();
+  const slide = tabSlide.useChoice();
 
   return (
     <SettingsPage>
       <View style={styles.card}>
-        {/* What it does to glass said under it as well: the bars lose their blur for a thicker film (30 Nov, Kayra). */}
-        <SwitchRow title={t.settings.still.title} hint={`${t.settings.still.note} ${t.settings.still.glassNote}`} value={still} onChange={setStillChosen} />
+        {/* Said in a line, which is read, rather than in a paragraph, which is not (4 Dec, Kayra). */}
+        <SwitchRow title={t.settings.still.title} hint={t.settings.still.note} value={still} onChange={setStillChosen} />
+        <Rule />
+        {/* The bars slid along, each tab or choice shown when the finger stops on it or as it comes to it (4 Dec, Kayra): off unless chosen, and what it costs said in its line. */}
+        <View style={styles.row}>
+          <Text style={styles.title}>{t.settings.liveTabs.title}</Text>
+          <Segmented
+            role="radio"
+            variant="chips"
+            size="compact"
+            wrap
+            options={TAB_SLIDES.map((way) => ({ value: way, label: t.settings.liveTabs.ways[way] }))}
+            value={slide}
+            onChange={tabSlide.set}
+          />
+          <Text style={styles.muted}>{t.settings.liveTabs.note}</Text>
+        </View>
       </View>
       <View style={[styles.card, styles.sectionAfter]}>
         <View style={styles.row}>

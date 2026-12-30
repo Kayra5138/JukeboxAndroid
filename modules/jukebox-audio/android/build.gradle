@@ -333,6 +333,8 @@ dependencies {
   // Reads the colours out of a cover, for the recap cards to be drawn in.
   implementation 'androidx.palette:palette:1.0.0'
   implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+  // The pairing QR read with the phone's camera, in the app and without Google's services (Settings › Sync; Apache-2.0).
+  implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
 
   def media3Version = "1.9.0"
   implementation "androidx.media3:media3-exoplayer:$media3Version"
@@ -344,8 +346,8 @@ dependencies {
 // embedded version. This is the copy every install starts with and can go
 // back to; a newer release is fetched on the phone only when its owner asks
 // for it, and is kept only while it is newer than this one: ExtractorUpdate.kt.
-def extractorVersion = '2026.10.26'
-def extractorSha256 = 'e51e69e89489f199530f13d32a4342da3ddb2cf34842f364603a066db05afbf3'
+def extractorVersion = '2026.12.12'
+def extractorSha256 = '64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf'
 def extractorAssets = layout.buildDirectory.dir('generated/youtubeAssets')
 def prepareYoutubeExtractor = tasks.register('prepareYoutubeExtractor') {
   inputs.property('version', extractorVersion)

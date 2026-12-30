@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { readSetting, SETTINGS, writeSetting } from '../db/index.ts';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index.ts';
 import { createStore } from '../ui/store.ts';
 import { similarSourceFrom, tapModeFrom, type SimilarSource, type TapMode } from './tap.ts';
 
@@ -29,6 +29,12 @@ export function tapChoice(): TapChoice {
   }
   return choice.get();
 }
+
+// Chosen on the computer (a sync): read again.
+whenChangedElsewhere([SETTINGS.onTap, SETTINGS.onTapEverywhere, SETTINGS.onTapSimilar], () => {
+  read = false;
+  tapChoice();
+});
 
 export const watchTapChoice = choice.subscribe;
 

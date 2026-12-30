@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -17,12 +18,24 @@ import type { Theme } from '../tokens.ts';
  * Good news is an olive rather than a green, and bad news a brick: the
  * colours an old printer would have had.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). An old book: paper lit in its middle, thin lines of brown ink, and no shade at all. */
+const DEPTH: Depth = {
+  glows: ['radial-gradient(ellipse at 50% 40%, #fff8ea73 0%, #fff8ea00 70%)'],
+  foot: '#efe4cd',
+  lift: 'flat',
+  shade: '#00000000',
+  edge: '#8d4e1833',
+  mark: ['#8d4e1826', '#8d4e1800'],
+  // Lit as by a warm lamp, the blue taken out of everything, covers and all (8 Dec, Kayra: "a theme without blue light", A of three).
+  warmth: 3000,
+};
+
 export const sepia: Theme = {
   id: 'sepia',
   nameKey: 'sepia',
-  group: 'flatLight',
+  group: 'special',
   base: 'light',
-  colours: {
+  colours: withDepth({
     bg: '#f1e6d2',
     bar: '#f6ecda',
     surface: '#faf2e2',
@@ -33,22 +46,22 @@ export const sepia: Theme = {
     text: '#4b3a28',
     textSecondary: '#5c4a36',
     textMuted: '#6b5842',
-    textFaint: '#76634c',
+    textFaint: '#6e5b45',
     textDisabled: '#a08d72',
 
     primary: '#4b3a28',
     onPrimary: '#faf2e2',
 
-    accent: '#8d4e18',
+    accent: '#7f4614',
     onAccent: '#faf2e2',
     accentMuted: '#d9b58f',
     accentSoft: '#f0dcc0',
 
-    danger: '#a3372a',
+    danger: '#983225',
     dangerSoft: '#f3d9cc',
-    success: '#4a6b2a',
+    success: '#436127',
     successSoft: '#e2e4c2',
-    warning: '#7d5a10',
+    warning: '#77550f',
 
     scrim: '#2b201566',
     pressed: '#4b3a2812',
@@ -60,5 +73,5 @@ export const sepia: Theme = {
     onSelected: '#4b3a28',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

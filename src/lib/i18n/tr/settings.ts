@@ -37,10 +37,12 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Başkalarının yapıp uygulamada yer alanlar ve her birinin kaynağı. Satıra dokununca sayfası açılır.',
-    uses: { aero: 'Aero’nun arka planı', sundown: 'Sundown’un arka planı', dorfic: 'DORFic’in arka planı', frost: 'Buzlu cam’ın arka planı', night: 'Gece camı’nın arka planı', recapType: 'Özetin yazı tipi' },
+    uses: { aero: 'Aero’nun arka planı', sundown: 'Sundown’un arka planı', dorfic: 'DORFic’in arka planı', frost: 'Buzlu’nun arka planı', night: 'Gece’nin arka planı', rain: 'Yağmurlu cam’ın arka planı', abyss: 'Derin’in arka planı', grove: 'Orman’ın arka planı', amber: 'Kehribar’ın arka planı', obsidian: 'Obsidyen’in arka planı', sakura: 'Sakura’nın arka planı', seaglass: 'Aqua’nın arka planı', citrus: 'Narenciye’nin arka planı', recapType: 'Özetin yazı tipi' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
     licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'İzinle' },
     edited: 'burada düzenlendi',
+    /** Where a photograph a friend gave the app is from, its maker not named. */
+    friend: 'Bir arkadaşın fotoğrafı',
   },
   categories: {
     waiting: (count) => `${format.number(count)} karar bekliyor`,
@@ -227,12 +229,10 @@ export const settings: Strings['settings'] = {
       aurora: 'Tüm oynatıcının arkasında kapağın kendi renklerinden bulutlar, her biri sesin bir kısmıyla büyür.',
     },
   },
+  liveTabs: { title: 'Kaydırırken sekmeleri göster', note: 'Parmağın geldiği sekme ya da seçenek, kısa bir duraksamadan sonra ya da hemen açılır. Telefonu çok daha fazla yorar.', ways: { off: 'Kapalı', pause: 'Durunca', live: 'Hemen' } },
   still: {
     title: 'Animasyonları azalt',
-    note:
-      'Kare atlayan telefonlar için. Sayfalar ve pencereler animasyonsuz açılır, kapaklar solarak gelmez, plak ve görselleştiriciler durur, cam bulanıklık olmadan çizilir.',
-    /** Under the switch: what it does to a theme of glass (`Frost`). */
-    glassNote: 'Cam temalarda barlar ve panolar bulanıklaşmaz; yazıları kolay okunsun diye camları daha kalın bir filmle kaplanır.',
+    note: 'Daha az animasyon, bulanıklık ve cam efekti yok: takılan telefonlar için.',
   },
   scriptNames: { title: 'Diğer yazılardaki adlar', latin: 'Latin harfleri', original: 'Orijinal', note: 'Bir arama şarkının adını hem kendi yazısıyla (Japonca, Çince, Korece) hem Latin harfleriyle bulduysa kütüphanenin hangisini göstereceği. Bu eklenmeden önce aranmış şarkılar yeniden arandığında dolar.' },
   haptics: {

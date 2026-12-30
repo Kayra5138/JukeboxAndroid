@@ -1,3 +1,5 @@
+import { useTrim } from '../lib/library/trims';
+import { playedSec } from '../lib/media/trim';
 import { memo } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { Artwork } from './Artwork';
@@ -21,7 +23,8 @@ export function useTrackRowHeight(): number {
   return trackRowHeight(useWindowDimensions().fontScale);
 }
 
-function formatDuration(seconds: number): string {
+/** A song's length as a row says it: 3:07, or 2:37:15 for an hour and more. */
+export function formatDuration(seconds: number): string {
   if (seconds <= 0) return '';
   const total = Math.round(seconds);
   const minutes = Math.floor(total / 60);
@@ -76,6 +79,7 @@ export const TrackRow = memo(function TrackRow({
   const tagged = track.tags.slice(0, 2).join(' · ');
   // A tape says how far in it is, under its cover, and how long is left, where a song says how long it is.
   const place = useTapePlace(track.id);
+  const trim = useTrim(track.id);
   const tape = place != null && isTape(track) ? place : null;
   const progress = progressOf(tape);
   const begun = progress != null && tape != null;
@@ -83,7 +87,7 @@ export const TrackRow = memo(function TrackRow({
     ? t.library.tapes.played
     : begun
       ? t.library.tapes.heard(Math.floor(tape.positionSec / 60), Math.max(1, Math.round(tape.durationSec / 60)))
-      : formatDuration(track.durationSec);
+      : formatDuration(playedSec(track.durationSec, trim));
   // And under it, for one part way through, how long is left of it.
   const left = begun ? t.library.tapes.left(Math.max(1, Math.round((tape.durationSec - tape.positionSec) / 60))) : null;
 

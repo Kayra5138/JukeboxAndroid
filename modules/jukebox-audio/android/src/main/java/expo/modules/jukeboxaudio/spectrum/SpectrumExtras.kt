@@ -61,7 +61,7 @@ class Waterfall {
     for (band in 0 until SpectrumAnalyzer.BANDS) {
       val value = bands[band]
       if (value > 0.02f) any = true
-      // Nothing for quiet, then up through the heat of the scale below, white for the loudest.
+      // Nothing for quiet, then up through the cover's colour, dark to light ([tint]), nearly white for the loudest.
       column[SpectrumAnalyzer.BANDS - 1 - band] = heatOf(value)
     }
     picture.setPixels(column, 0, 1, next, 0, 1, SpectrumAnalyzer.BANDS)
@@ -148,14 +148,29 @@ class Waterfall {
    * nothing through deep violet, red and amber to white, so that loud and
    * quiet read apart over any cover, whatever its colours or the theme's.
    */
+  /*
+    The scale quiet to loud, in the colour every other motion takes from the
+    cover (`motionColourOf` in Spectrum.tsx; 11 Dec, Kayra: the spectrogram
+    in the cover's colour too, where it had a heat of its own, purple through
+    orange to white): that colour darkened for the quiet, itself in the
+    middle, lightened towards white for the loudest. A column already written
+    keeps its colour, and goes by in a few seconds.
+  */
+  private var heat = scaleOf(Color.WHITE)
+
+  /** The colour the scale is made from: the one the bars and the line are drawn in. */
+  fun tint(colour: Int) {
+    heat = scaleOf(colour)
+  }
+
   private fun heatOf(value: Float): Int {
     val v = value.coerceIn(0f, 1f)
     val alpha = (255 * min(1f, v * 1.8f)).toInt()
-    val at = v * (HEAT.size - 1)
-    val low = at.toInt().coerceAtMost(HEAT.size - 2)
+    val at = v * (heat.size - 1)
+    val low = at.toInt().coerceAtMost(heat.size - 2)
     val share = at - low
-    val a = HEAT[low]
-    val b = HEAT[low + 1]
+    val a = heat[low]
+    val b = heat[low + 1]
     fun mix(of: (Int) -> Int) = (of(a) + (of(b) - of(a)) * share).toInt()
     return Color.argb(alpha, mix(Color::red), mix(Color::green), mix(Color::blue))
   }
@@ -187,15 +202,16 @@ class Waterfall {
     /** How many rings the mesh round a record is cut into, out from the label. */
     const val RINGS = 4
     const val STEP_SECONDS = 1f / 32
-    /** The scale of heat, quiet to loud. */
-    val HEAT = intArrayOf(
-      Color.rgb(40, 10, 90),
-      Color.rgb(120, 28, 150),
-      Color.rgb(220, 60, 80),
-      Color.rgb(250, 160, 40),
-      Color.rgb(255, 235, 150),
-      Color.rgb(255, 255, 255)
-    )
+    /** Quiet to loud from [colour]: its dark, its dim, itself, and on towards white. */
+    fun scaleOf(colour: Int): IntArray {
+      fun shade(by: Float) = Color.rgb((Color.red(colour) * by).toInt(), (Color.green(colour) * by).toInt(), (Color.blue(colour) * by).toInt())
+      fun light(by: Float) = Color.rgb(
+        (Color.red(colour) + (255 - Color.red(colour)) * by).toInt(),
+        (Color.green(colour) + (255 - Color.green(colour)) * by).toInt(),
+        (Color.blue(colour) + (255 - Color.blue(colour)) * by).toInt()
+      )
+      return intArrayOf(shade(0.3f), shade(0.6f), colour, light(0.3f), light(0.6f), light(0.88f))
+    }
   }
 }
 

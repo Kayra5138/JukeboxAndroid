@@ -271,6 +271,8 @@ declare class JukeboxAudioModule extends NativeModule<JukeboxAudioEvents & Sleep
    * notification working next/previous buttons and lets shuffle and repeat be
    * ExoPlayer's problem rather than ours.
    */
+  /** The same, [startMs] into the song it starts at; an older player has it not. */
+  setQueueAtAsync?(tracks: QueueItem[], startIndex: number, autoPlay: boolean, startMs: number): Promise<void>;
   setQueueAsync(tracks: QueueItem[], startIndex: number, autoPlay: boolean): Promise<void>;
   playAsync(): Promise<void>;
   pauseAsync(): Promise<void>;
@@ -296,6 +298,12 @@ declare class JukeboxAudioModule extends NativeModule<JukeboxAudioEvents & Sleep
   bringTapePlacesAsync?(places: Record<string, { positionSec: number; durationSec: number; at: number; finished: boolean }>, replace: boolean): Promise<void>;
   /** The sound files the app was started to open, or was shared, once; none otherwise. */
   takeOpenedAudio?(): string[];
+  /** Words shared to the app that started it, or null: see `SharedText.kt`. */
+  takeSharedText?(): string | null;
+  /** Whether YouTube Music's and Spotify's song links come to the app when tapped, by address; null before Android 12: see `ForeignLinks.kt`. */
+  foreignLinksOpen?(): Record<string, boolean> | null;
+  /** The app's "Open by default" screen, where those addresses are added. Answers whether it was opened. */
+  openLinkSettings?(): boolean;
   /** A sound file opened with the app, made ready to play: the media store's id where it has one, an address to play, and what it says it is. */
   readOpenedAudioAsync?(address: string): Promise<{
     mediaId: string | null;
@@ -576,7 +584,13 @@ declare class JukeboxAudioModule extends NativeModule<JukeboxAudioEvents & Sleep
    * [hue in degrees, chroma, share], most telling first (`CoverHues.kt`).
    * Absent on a build from before them.
    */
-  coverReadingAsync?(path: string): Promise<{ stops: string[]; main?: string | null; hues?: number[][] } | null>;
+  coverReadingAsync?(path: string): Promise<{
+    stops: string[];
+    main?: string | null;
+    hues?: number[][];
+    /** The colour the cover shows most of, for the player's motions; null for a cover all but colourless (`CoverHues.dominant`). */
+    dominant?: string | null;
+  } | null>;
   /**
    * The phone's own palette, the one Android 12 and later make from the
    * wallpaper, for the theme that follows it.

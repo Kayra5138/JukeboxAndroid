@@ -38,22 +38,21 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 @OptIn(UnstableApi::class)
 class FadingRenderersFactory(
   context: Context,
-  private val fade: FadeGainProvider,
-  /**
-   * The one track this player will ever play, where that is known.
-   *
-   * The crossfade's second player says; the main one does not, and finds out
-   * from its renderer as it goes. See [PlayingStream].
-   */
-  only: String? = null
+  private val fade: FadeGainProvider
 ) : DefaultRenderersFactory(context) {
   /**
    * Which track this player's samples belong to, shared between the renderer
-   * that knows and the processor that needs to: the loudness of a track is
-   * corrected by a gain of its own, and two players in a crossfade are on
-   * two different tracks.
+   * that knows and the processors that need to: the loudness of a track is
+   * corrected by a gain of its own, and the crossfade mixes one song into
+   * another and has to know where each begins.
    */
-  private val stream = PlayingStream(only)
+  private val stream = PlayingStream().also { stream -> fade.seeks = { stream.resets } }
+
+  /** The crossfade made on one output (see [MixInProcessor]). */
+  private val mix = MixInProcessor(stream)
+
+  /** What is heard moved a little, for playing together with the computer (see [NudgeProcessor]). */
+  internal val nudge = NudgeProcessor()
 
   /*
     Float output is deliberately left off, and why is worth keeping.
@@ -73,16 +72,17 @@ class FadingRenderersFactory(
     a 24-bit file, the fader was dropped out of the pipeline without a word. So
     were Sonic, which is what speed and pitch are, and the silence skipper.
 
-    A fade that is not applied does not merely fail to fade. The crossfade
-    works by opening a second player on the *same* track a splice behind the
-    first and taking one down as the other comes up; with neither gain applied
-    both run at full scale, and what comes out is two copies of the same audio
-    a few hundred milliseconds apart, summed. That is a comb filter, and it
-    sounds like one. It was the noise on hi-res FLACs, and it was nothing else.
+    A fade that is not applied does not merely fail to fade. When the
+    crossfade was made with a second player on the *same* track a splice
+    behind the first, neither gain applied left both at full scale, and what
+    came out was two copies of the same audio a few hundred milliseconds
+    apart, summed: a comb filter, the noise on hi-res FLACs. The crossfade is
+    mixed in this chain now (`MixIn.kt`), which reads sixteen-bit samples
+    and would be left out the same way.
 
     Eight bits of depth nobody can hear, against a crossfade and a speed
     control that both work, is not a trade worth making. Wanting float output
-    back means making the fade stop being an AudioProcessor first.
+    back means making the fade and the mix stop being AudioProcessors first.
   */
 
   override fun buildAudioSink(
@@ -104,7 +104,7 @@ class FadingRenderersFactory(
       */
       .setEnableAudioTrackPlaybackParams(true)
       .setAudioProcessorChain(
-        FadeLastChain(LoudnessProcessor(stream), EqualizerProcessor(), GainProcessor(fade))
+        FadeLastChain(LoudnessProcessor(stream), mix, nudge, EqualizerProcessor(stream), GainProcessor(fade), EffectsProcessor(stream))
       )
       .build()
 
@@ -170,8 +170,20 @@ class FadingRenderersFactory(
 @OptIn(UnstableApi::class)
 private class FadeLastChain(
   private val loudness: AudioProcessor,
+  /** The next song mixed in, after its loudness and the old one's are put right and before the tone. */
+  private val mix: MixInProcessor,
+  /** Played together, moved to where the computer is: after the mix, so a nudge moves the whole of what is heard. */
+  private val nudge: NudgeProcessor,
   private val equalizer: AudioProcessor,
-  private val fade: AudioProcessor
+  private val fade: AudioProcessor,
+  /**
+   * One for the life of the sink, as the others are. The sink asks for the
+   * processors again at every song it is configured for, gapless joins
+   * included, and one made new there was a room emptied at every join: the
+   * reverb's whole tail gone at once and building up again over the next
+   * song's first second, heard as a dip and a rise (21 Dec, Kayra).
+   */
+  private val effects: AudioProcessor
 ) : AudioProcessorChain {
   private val stock = DefaultAudioSink.DefaultAudioProcessorChain()
 
@@ -211,7 +223,7 @@ private class FadeLastChain(
     needs of it.
   */
   override fun getAudioProcessors(): Array<AudioProcessor> =
-    stock.audioProcessors + loudness + equalizer + fade + EffectsProcessor()
+    stock.audioProcessors + loudness + mix + nudge + equalizer + fade + effects
 
   override fun applyPlaybackParameters(parameters: PlaybackParameters): PlaybackParameters =
     stock.applyPlaybackParameters(parameters)
@@ -221,5 +233,11 @@ private class FadeLastChain(
 
   override fun getMediaDuration(playoutDuration: Long): Long = stock.getMediaDuration(playoutDuration)
 
-  override fun getSkippedOutputFrameCount(): Long = stock.skippedOutputFrameCount
+  /*
+    What the silence skipper left out, and the frames of a song already heard
+    in a crossfade dropped at its join: both played no time. And a nudge's,
+    which can be less than nothing: frames played twice took time and moved
+    the song on by none.
+  */
+  override fun getSkippedOutputFrameCount(): Long = stock.skippedOutputFrameCount + mix.skipped + nudge.skipped
 }

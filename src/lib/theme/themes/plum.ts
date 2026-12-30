@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -12,12 +13,22 @@ import type { Theme } from '../tokens.ts';
  * Bad news is a coral. A pink, which is where `sunset` moves its red to, would
  * here be the accent again with the blue left out.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). Velvet: a card pressed into the page rather than lifted, the chosen one two shades of plum. */
+const DEPTH: Depth = {
+  glows: ['radial-gradient(circle at 85% 5%, #5a2a7a33 0%, #5a2a7a00 50%)'],
+  foot: '#140d19',
+  lift: 'sunken',
+  shade: '#06030a99',
+  edge: '#c77dff1f',
+  mark: ['#c77dff40', '#c77dff0d'],
+};
+
 export const plum: Theme = {
   id: 'plum',
   nameKey: 'plum',
   group: 'flatDark',
   base: 'dark',
-  colours: {
+  colours: withDepth({
     bg: '#1a1220',
     bar: '#1f1626',
     surface: '#251a2e',
@@ -55,5 +66,5 @@ export const plum: Theme = {
     onSelected: '#f1e8f5',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

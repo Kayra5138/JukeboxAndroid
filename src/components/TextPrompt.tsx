@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LEADING, SPACE, TYPE } from '../lib/theme/measures';
+import { LEADING, SPACE, TYPE, lineFor } from '../lib/theme/measures';
 import { DialogCard } from './Dialog';
 import { Field } from './FormScroll';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
@@ -12,8 +12,17 @@ import { useT } from '../lib/i18n/index';
 import { makeStyles } from '../lib/theme/index';
 import { haptic } from '../lib/ui/haptics';
 
+/** A second line asked with the first, under a name of its own. */
+type Line = {
+  name: string;
+  placeholder: string;
+  initial?: string;
+  /** Under the box, for what the answer has to be. */
+  hint?: string;
+};
+
 /**
- * Asks for one line of text.
+ * Asks for one line of text, or with [also] for two together.
  *
  * Was the tag prompt, generalised when lists needed naming and renaming: the
  * dialog was never about tags, only its wording was.
@@ -41,7 +50,18 @@ type Prompt = {
   secret?: boolean;
   /** For an answer that may be left empty, as a note is: the button is live with nothing typed. */
   optional?: boolean;
-  onSubmit: (value: string) => void;
+  /**
+   * A second line asked on the same page, both answered at once, where one
+   * is no use without the other: a computer's pairing code and its address
+   * (9 Dec, Kayra: one question after the other went round in a circle).
+   * The first box then has a name of its own, [name], over it. Page only.
+   */
+  also?: Line;
+  /** The first box's name, over it, where there is a second. */
+  name?: string;
+  /** The most the first box takes, for an answer of a known length: a code. */
+  maxLength?: number;
+  onSubmit: (value: string, also: string) => void;
   onClose: () => void;
 };
 
@@ -74,24 +94,30 @@ function PromptFields({
   keyboardType,
   secret,
   optional = false,
+  also,
+  name,
+  maxLength,
   onSubmit,
   onClose,
 }: Omit<Prompt, 'visible'>) {
   const [value, setValue] = useState(initial);
+  const [second, setSecond] = useState(also?.initial ?? '');
   const t = useT();
   const styles = useStyles();
   const rows = useRows();
+  const next = useRef<TextInput>(null);
+  const answered = (optional || value.trim().length > 0) && (!also || second.trim().length > 0);
   const submit = () => {
-    const cleaned = value.trim();
-    if (cleaned.length === 0 && !optional) {
+    if (!answered) {
       haptic('results', 'reject');
       return;
     }
-    onSubmit(cleaned);
+    onSubmit(value.trim(), second.trim());
   };
   return (
     <>
       <View style={[rows.card, styles.onPage]}>
+        {also && name ? <Text style={styles.name}>{name}</Text> : null}
         <Field
           // A page and not a window still appearing: the keyboard comes up with it.
           autoFocus
@@ -102,21 +128,43 @@ function PromptFields({
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType={keyboardType}
+          maxLength={maxLength}
           secureTextEntry={secret}
           autoComplete={secret ? 'off' : undefined}
           importantForAutofill={secret ? 'no' : undefined}
           selectTextOnFocus
-          returnKeyType="done"
-          onSubmitEditing={submit}
+          returnKeyType={also ? 'next' : 'done'}
+          // With a second box the keyboard's key goes on to it, and stays up.
+          submitBehavior={also ? 'submit' : undefined}
+          onSubmitEditing={also ? () => next.current?.focus() : submit}
         />
+        {also && hint ? <Text style={styles.under}>{hint}</Text> : null}
+        {also ? (
+          <>
+            <Text style={styles.name}>{also.name}</Text>
+            <Field
+              ref={next}
+              value={second}
+              onChangeText={setSecond}
+              placeholder={also.placeholder}
+              accessibilityLabel={also.name}
+              autoCapitalize="none"
+              autoCorrect={false}
+              selectTextOnFocus
+              returnKeyType="done"
+              onSubmitEditing={submit}
+            />
+            {also.hint ? <Text style={styles.under}>{also.hint}</Text> : null}
+          </>
+        ) : null}
         <CardAnswers
           answers={[
             { label: t.common.cancel, kind: 'quiet', onPress: onClose },
-            { label: confirmLabel ?? t.common.save, disabled: !optional && !value.trim(), onPress: submit },
+            { label: confirmLabel ?? t.common.save, disabled: !answered, onPress: submit },
           ]}
         />
       </View>
-      {hint ? <Text style={rows.aside}>{hint}</Text> : null}
+      {hint && !also ? <Text style={rows.aside}>{hint}</Text> : null}
     </>
   );
 }
@@ -170,7 +218,7 @@ function PromptCard({
       haptic('results', 'reject');
       return;
     }
-    onSubmit(cleaned);
+    onSubmit(cleaned, '');
   };
 
   // The cross and the back gesture are the ways out; the answer at its foot is only the one that does it (24 Nov, Kayra).
@@ -209,6 +257,9 @@ function PromptCard({
 const useStyles = makeStyles((c) => StyleSheet.create({
   // Pulled up towards the heading it belongs to, against the sheet's own gap.
   hint: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.hint, marginTop: -SPACE.s },
+  // Two boxes on a page: each one's name over it, and what it wants under it, close to it against the card's gap.
+  name: { color: c.textMuted, fontSize: TYPE.label, lineHeight: lineFor(TYPE.label), marginBottom: -SPACE.s },
+  under: { color: c.textMuted, fontSize: TYPE.hint, lineHeight: LEADING.hint, marginTop: -SPACE.s },
   // On a page: the field and its buttons in a card of Settings, with room inside it.
   onPage: { padding: SPACE.l, gap: SPACE.m },
 }));

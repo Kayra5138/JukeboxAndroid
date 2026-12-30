@@ -64,7 +64,7 @@ async function throughModels(lines: string[], target: string): Promise<Translati
     `segmentsOf`. A song half in Japanese and half in English used to be
     whichever its first dozen lines were, all the way through.
   */
-  const known = segmentsOf(lines).filter((segment) => segment.language != null);
+  const known = (await segmentsOf(lines)).filter((segment) => segment.language != null);
   if (known.length === 0) return { kind: 'unsupported', language: null };
 
   const foreign = known.filter((segment) => !sameLanguage(segment.language!, target));

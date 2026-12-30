@@ -55,8 +55,6 @@ export function LibraryWelcome({ tracks, confirmed }: { tracks: number; confirme
     away: asked for from Settings, it has just made the offer stand again.
   */
   const welcoming = useWelcomeShown();
-  /** How many songs the library holds more than once. Kept with the library, so nothing is counted here. */
-  const copies = useCopies().length;
 
   // Read in an effect and not while drawing: it is the database, twice.
   useEffect(() => {
@@ -145,25 +143,40 @@ export function LibraryWelcome({ tracks, confirmed }: { tracks: number; confirme
     once the device has said what the library holds, so that a song
     deleted on a computer since the last run is not counted.
   */
-  if (confirmed && !welcoming && copies > 0) {
-    return (
-      <Pressable
-        android_ripple={pressed}
-        accessibilityRole="button"
-        accessibilityLabel={t.library.copies.some(copies)}
-        accessibilityHint={t.library.copies.reviewHint}
-        hitSlop={PROGRESS_SLOP}
-        style={styles.copies}
-        onPress={() => router.push('/duplicates')}>
-        <Text style={styles.copiesText} numberOfLines={2}>
-          {t.library.copies.some(copies)}
-          {' · '}
-          <Text style={styles.copiesLink}>{t.library.copies.review}</Text>
-        </Text>
-      </Pressable>
-    );
-  }
+  if (confirmed && !welcoming) return <CopiesLine />;
   return null;
+}
+
+/**
+ * How many songs the library holds more than once, where there are any.
+ *
+ * Apart from what is above, so that the library is gone through for copies
+ * only once this line is what there is to say: asked for up there, it was
+ * done before the first page of the app could be drawn.
+ */
+function CopiesLine() {
+  const t = useT();
+  const styles = useStyles();
+  const pressed = usePressed();
+  const router = useRouter();
+  const copies = useCopies().length;
+  if (copies === 0) return null;
+  return (
+    <Pressable
+      android_ripple={pressed}
+      accessibilityRole="button"
+      accessibilityLabel={t.library.copies.some(copies)}
+      accessibilityHint={t.library.copies.reviewHint}
+      hitSlop={PROGRESS_SLOP}
+      style={styles.copies}
+      onPress={() => router.push('/duplicates')}>
+      <Text style={styles.copiesText} numberOfLines={2}>
+        {t.library.copies.some(copies)}
+        {' · '}
+        <Text style={styles.copiesLink}>{t.library.copies.review}</Text>
+      </Text>
+    </Pressable>
+  );
 }
 
 /**

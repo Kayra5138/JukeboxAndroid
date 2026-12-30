@@ -6,7 +6,8 @@ import type { Mark } from '../lib/media/selection';
 import { useHoldsCurrent } from '../lib/player/current';
 import { ROW_COVER } from '../lib/theme/measures';
 import type { Track } from '../lib/types';
-import { MediaRow } from './MediaRow';
+import { MediaRow, RowControl, type RowSize } from './MediaRow';
+import { Chevron } from './settings/rows';
 import { PlaylistCover } from './PlaylistCover';
 import { trackRowHeight } from './TrackRow';
 import { ArtistLinks } from './NameLinks';
@@ -53,6 +54,11 @@ export const BrowseRow = memo(function BrowseRow({
   shared,
   mark,
   held,
+  open,
+  onFold,
+  onFoldAll,
+  size = 'normal',
+  coverSize = ROW_COVER,
   onPress,
   onLongPress,
 }: {
@@ -80,6 +86,19 @@ export const BrowseRow = memo(function BrowseRow({
    * is not the choosing it is for an artist or a folder.
    */
   held?: string;
+  /**
+   * Whether its songs are laid out under it, where they can be folded away
+   * (the albums list, 17 Dec): an arrow at its end, apart from the row, which
+   * a press on the row does not reach; the row itself still opens the record.
+   */
+  open?: boolean;
+  onFold?: (id: string) => void;
+  /** The arrow held: every record folded or opened, not this one alone (22 Dec, Kayra). */
+  onFoldAll?: (id: string) => void;
+  /** Taller, with a bigger cover and its name a heading's: a record over its songs. */
+  size?: RowSize;
+  /** Nought where its cover is drawn apart from it, large beside the row and its songs. */
+  coverSize?: number;
   onPress: (id: string) => void;
   onLongPress?: (id: string) => void;
 }) {
@@ -89,7 +108,9 @@ export const BrowseRow = memo(function BrowseRow({
   const playing = useHoldsCurrent(tracks);
   return (
     <MediaRow
-      lead={<PlaylistCover tracks={tracks} chosen={null} sleeve={cover} size={ROW_COVER} />}
+      size={size}
+      heads={onFold != null}
+      lead={coverSize > 0 ? <PlaylistCover tracks={tracks} chosen={null} sleeve={cover} size={coverSize} /> : undefined}
       title={title}
       subtitle={
         <>
@@ -104,6 +125,14 @@ export const BrowseRow = memo(function BrowseRow({
         </>
       }
       playing={playing}
+      trailing={
+        onFold ? (
+          <RowControl accessibilityLabel={open ? t.library.row.foldSongs : t.library.row.unfoldSongs} onPress={() => onFold(id)}
+            onLongPress={onFoldAll && (() => onFoldAll(id))}>
+            <Chevron turned={open ? 'up' : 'down'} large />
+          </RowControl>
+        ) : undefined
+      }
       check={mark}
       selected={mark === true}
       shared={shared}

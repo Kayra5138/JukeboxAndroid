@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -13,12 +14,15 @@ import type { Theme } from '../tokens.ts';
  * white; this one clears 4.5:1 against the page, a card and a chip alike, as
  * does every level of text meant to be read.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). Clean and classic: a card lifted off an off-white page by a soft neutral shade (Material's way). */
+export const DEPTH: Depth = { lift: 'raised', shade: '#1a1a2e1f', edge: '#0000000f', foot: '#ececf0', mark: ['#1a62c226', '#1a62c200'] };
+
 export const light: Theme = {
   id: 'light',
   nameKey: 'light',
   group: 'flatLight',
   base: 'light',
-  colours: {
+  colours: withDepth({
     bg: '#f4f4f6',
     bar: '#fbfbfc',
     surface: '#ffffff',
@@ -56,5 +60,5 @@ export const light: Theme = {
     onSelected: '#18181b',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

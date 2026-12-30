@@ -16,7 +16,6 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import expo.modules.jukeboxaudio.transitions.Crossfades
 
 /** Keys under which a queue entry's own fields ride along in the media metadata. */
 private const val EXTRA_URI = "jukebox.uri"
@@ -138,18 +137,13 @@ class PlayerController(
             All three mean the previous track reached its end; anything else is
             a skip. REPEAT is what arrives when a single track loops, and
             counting it as a skip meant an hour of one song on repeat recorded
-            every play as unfinished.
-
-            A crossfade arrives as a seek, because that is how it is done —
-            the player is moved on early so a second one can carry the tail.
-            Indistinguishable from the listener pressing next without the mark
-            the crossfader leaves, and every crossfaded track would be filed as
-            skipped. Asked last, so an ordinary ending never consumes it.
+            every play as unfinished. A crossfaded song ends of its own accord
+            too: the next is mixed into it and the player moves on when it
+            runs out (see `transitions/MixIn.kt`).
           */
           "completedPrevious" to (
             reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
-              reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT ||
-              Crossfades.justHandedOver()
+              reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
           ),
           // A queue can be loaded without being started, and that transition
           // arrives looking exactly like one that begins playing. History has
@@ -361,7 +355,8 @@ class PlayerController(
     player.prepareIfIdle()
   }
 
-  fun setQueue(tracks: List<Map<String, Any?>>, startIndex: Int, autoPlay: Boolean) {
+  /** [startMs] into the song it starts at: set with the queue and not sought after it, which a song still being opened did not hear (11 Dec). */
+  fun setQueue(tracks: List<Map<String, Any?>>, startIndex: Int, autoPlay: Boolean, startMs: Long = 0L) {
     // Made here, on the caller's thread, and not on the main one: each may read the downloads' record for its cover, and a queue can be the whole library.
     val items = tracks.map(::toMediaItem)
     /*
@@ -376,8 +371,8 @@ class PlayerController(
       it, so that a place in the queue is the same place on both sides.
     */
     val head = startIndex.coerceAtLeast(0) + HEAD_AFTER
-    if (items.size < head + TAIL_AT_LEAST) setItems(items, startIndex, autoPlay, emptyList())
-    else setItems(items.subList(0, head), startIndex, autoPlay, items.subList(head, items.size))
+    if (items.size < head + TAIL_AT_LEAST) setItems(items, startIndex, autoPlay, emptyList(), startMs)
+    else setItems(items.subList(0, head), startIndex, autoPlay, items.subList(head, items.size), startMs)
   }
 
   /** The rest of a long queue, given to the player a moment after its start: see [setQueue]. */
@@ -398,7 +393,7 @@ class PlayerController(
     player.addMediaItems(rest)
   }
 
-  private fun setItems(items: List<MediaItem>, startIndex: Int, autoPlay: Boolean, later: List<MediaItem>) = withPlayer { player ->
+  private fun setItems(items: List<MediaItem>, startIndex: Int, autoPlay: Boolean, later: List<MediaItem>, startMs: Long = 0L) = withPlayer { player ->
     // Whatever was still to come of the last queue is not part of this one.
     tail = emptyList()
     mainHandler.removeCallbacks(giveTail)
@@ -408,7 +403,7 @@ class PlayerController(
     }
     // An index past the end throws IllegalSeekPositionException, on the main
     // thread, so a queue that shrank between the two sides would be fatal.
-    player.setMediaItems(items, startIndex.coerceIn(0, items.size - 1), 0L)
+    player.setMediaItems(items, startIndex.coerceIn(0, items.size - 1), startMs.coerceAtLeast(0L))
     player.prepare()
     player.playWhenReady = autoPlay
     if (later.isNotEmpty()) {
@@ -504,6 +499,8 @@ class PlayerController(
         "index" to player.currentMediaItemIndex,
         "positionSec" to player.currentPosition / 1000.0,
         "durationSec" to player.duration.takeIf { it > 0 }?.div(1000.0),
+        // How far into its file the song begins: nought unless it is trimmed.
+        "startsAtSec" to (expo.modules.jukeboxaudio.transitions.TrimWatches.running?.startMs() ?: 0L) / 1000.0,
         "shuffle" to player.shuffleModeEnabled,
         "speed" to player.playbackParameters.speed.toDouble(),
         "pitch" to player.playbackParameters.pitch.toDouble(),
@@ -662,6 +659,7 @@ class PlayerController(
       putInt(EXTRA_TRACK_NUMBER, (track["trackNumber"] as? Number)?.toInt() ?: -1)
       // Played on from where it was left: see [TapeKeeper].
       putBoolean(EXTRA_TAPE, track["tape"] == true)
+      if (track["whole"] == true) putBoolean(expo.modules.jukeboxaudio.transitions.EXTRA_WHOLE, true)
     }
 
     val metadata = MediaMetadata.Builder()
@@ -683,12 +681,7 @@ class PlayerController(
           turn one up and none for a track whose lookup did not, which from
           the outside looks like nothing in particular. Asked in the same
           order the app asks, both have one.
-        */
-        val artwork = (track["artworkUri"] as? String)?.takeIf { it.isNotBlank() }
-          ?: (track["id"] as? String)?.let {
-            expo.modules.jukeboxaudio.downloads.DownloadStore.artwork(context, it)
-          }
-        /*
+
           And at an address somebody else can open.
 
           Those covers are files in the app's own folder, and a `file://`
@@ -699,12 +692,16 @@ class PlayerController(
           empty square. So a track of the library is given the address the
           car's browse screens already use for it, which is the same cover
           found in the same order, through the one door that is open to
-          others. Anything that is not a library track keeps what it had.
+          others. Anything that is not a library track keeps what it had, and
+          only that is looked for here: finding it reads through every download
+          there has been, once for each song of a queue being built.
         */
         val id = track["id"] as? String
         if (id?.toLongOrNull() != null) {
           setArtworkUri(expo.modules.jukeboxaudio.auto.CoverProvider.uriFor(context, id))
         } else {
+          val artwork = (track["artworkUri"] as? String)?.takeIf { it.isNotBlank() }
+            ?: id?.let { expo.modules.jukeboxaudio.downloads.DownloadStore.artwork(context, it) }
           artwork?.let { setArtworkUri(Uri.parse(it)) }
         }
       }

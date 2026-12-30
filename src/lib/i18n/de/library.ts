@@ -66,6 +66,7 @@ export const library: Strings['library'] = {
     /** The tapes view's filter: all of it, or one of its parts. */
     filter: { all: 'Alle', series: 'Gefolgt', books: 'Bücher', tapes: 'Kassetten' },
     seriesLine: (count, fresh) => `${format.number(count)} ${oneOrMany(count, 'Folge', 'Folgen')}${fresh > 0 ? ` · ${format.number(fresh)} neu` : ''}`,
+    shelfFresh: (fresh) => `${format.number(fresh)} neu`,
     seriesNone: 'Noch keine Folgen geladen',
     /** A folder of several tapes as one row: how many parts, and how many of them not begun. */
     bookLine: (count, fresh) => `${format.number(count)} Teile${fresh > 0 ? ` · ${format.number(fresh)} nicht begonnen` : ''}`,
@@ -110,7 +111,7 @@ export const library: Strings['library'] = {
     sortHint: 'Ändert die Reihenfolge der Bibliothek',
     lookSwitch: 'Wechselt zur anderen Darstellung dieser Ansicht',
     view: 'Ansicht',
-    looks: { list: 'Liste', shelves: 'Regale', rack: 'Regal', map: 'Karte' },
+    looks: { list: 'Liste', shelves: 'Regale', rack: 'Regal', map: 'Karte', tree: 'Baum', bookcase: 'Bücherregal' },
     shelf: { added: 'Kürzlich hinzugefügt', around: (hour: string) => `Gegen ${hour.replace(/:00$/, '')} Uhr`, repeat: 'Diesen Monat in Dauerschleife', while: 'Länger nicht gehört', never: 'Nie gespielt', all: 'Alle Titel', play: (name: string) => `${name} abspielen`, shuffle: (name: string) => `${name} zufällig abspielen`, queue: (name: string) => `${name} zur Warteschlange hinzufügen` },
     artistMap: { drawing: 'Die Karte wird gezeichnet…', shuffle: 'Ihre Songs zufällig abspielen', open: 'Öffnen', with: 'Mit', lasso: 'Künstler einkreisen und zufällig abspielen', lassoHint: 'Kreise die Künstler ein, die du mischen willst', lassoChosen: 'Eingekreist', putBackAll: 'Von Hand verschobene Künstler zurücksetzen', movedByHand: 'Von Hand verschoben', putBack: 'Zurücksetzen' },
     groupSortShort: { name: 'A–Z', tracks: 'Titel', played: 'Beliebt', added: 'Neueste' },
@@ -122,6 +123,10 @@ export const library: Strings['library'] = {
     },
 
     selectTracks: 'Titel auswählen',
+
+    foldAll: 'Alle Alben einklappen',
+
+    unfoldAll: 'Alle Alben ausklappen',
     stopSelecting: 'Auswahl beenden',
     selected: (count) => `${format.number(count)} Titel ausgewählt`,
     addToList: 'Zur Liste',
@@ -136,6 +141,7 @@ export const library: Strings['library'] = {
     needsAccess: 'Jukebox braucht Zugriff auf die Audiodateien auf diesem Gerät.',
     nothingIn: (folder) => `Nichts in ${folder}.`,
     shuffleAll: 'Alle zufällig',
+    shuffleSelected: 'Auswahl zufällig',
     playsEverythingBelow: 'Jukebox spielt alles unterhalb dieses Ordners ab, Unterordner eingeschlossen.',
     chooseFolderInSettings: 'Wähle deinen Bibliotheksordner in den Einstellungen.',
 
@@ -146,6 +152,8 @@ export const library: Strings['library'] = {
 
   row: {
     opensTracks: 'Öffnet die Titel',
+    foldSongs: 'Titel ausblenden',
+    unfoldSongs: 'Titel einblenden',
     selectsTracks: 'Wählt alle Titel darin aus',
     select: 'Titel darin auswählen',
   },
@@ -266,6 +274,12 @@ export const library: Strings['library'] = {
     takeOutQueue: { label: 'Aus der Warteschlange entfernen', hint: 'Aus dem, was als Nächstes läuft' },
     takeOutList: { label: 'Aus dieser Liste entfernen', hint: 'Der Titel bleibt in deiner Bibliothek' },
     tiles: { label: 'Piano Tiles spielen', hint: 'Tasten fallen im Takt dieses Titels' },
+    dj: { label: 'DJ-Deck', hint: 'Zwei Decks, ein Mixer und Effekte' },
+    trim: { label: 'Zuschneiden', hint: 'Wo der Titel beginnt und endet' },
+    computer: { label: 'Auf dem Computer', hint: 'Dort abspielen oder in die Warteschlange dort' },
+    nextThere: { label: 'Als Nächstes auf dem Computer', hint: 'Direkt nach dem, was dort läuft' },
+    playThere: { label: 'Auf dem Computer abspielen', hint: 'Startet dort; dieses Telefon spielt weiter' },
+    queueThere: { label: 'Zur Warteschlange des Computers', hint: 'Ans Ende dessen, was dort läuft' },
     details: {
       label: 'Details ansehen & bearbeiten',
       hint: 'Namen, Cover, Tags und Songtext, jeweils zum Nachschlagen',

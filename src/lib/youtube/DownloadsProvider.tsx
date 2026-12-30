@@ -9,6 +9,8 @@ import { registerYouTubePlaylist, syncYouTubePlaylists } from '../db/youtubePlay
 import { settleHistoryFetches } from '../history/fetching';
 import { describeTrack } from '../media/import';
 import { fileUnderAlbum } from '../album/index';
+import { placementOf } from '../album/placement';
+import { afterPlaced, placedBefore, writePlaced } from '../filetags/auto';
 import { strings } from '../i18n/index';
 import { armFinder, awaitsFinding, kickFinder } from './finder';
 import { arrivedSignature, filingKey, jobsSignature } from './signature';
@@ -287,6 +289,7 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
   const filed = useRef(new Set<string>());
   useEffect(() => {
     let wrote = false;
+    const placed: string[] = [];
     for (const job of jobs) {
       const key = filingKey(job);
       if (job.status !== 'done' || job.described || !job.trackId || filed.current.has(key)) continue;
@@ -294,10 +297,27 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
       const filedNow = fileQuietly(job.trackId, job.video);
       // The database would not take it. Asked again at the next reading.
       if (filedNow === null) filed.current.delete(key);
-      else if (filedNow) wrote = true;
+      else if (filedNow) {
+        wrote = true;
+        placed.push(job.trackId);
+      }
     }
     if (wrote) setRevision((value) => value + 1);
+    // And the record into the file itself, once the library has it (`filetags/auto.ts`; 13 Dec, Kayra).
+    if (placed.length > 0) afterPlaced(placed);
   }, [jobs]);
+  /*
+    The downloads filed under a record before their files took its details,
+    given them once: every one still in the queue's history. And whatever
+    waited for its file when the app was last closed, tried again.
+  */
+  useEffect(() => {
+    const before = all.filter((job) => job.status === 'done' && job.trackId && placementOf(job.video)).map((job) => job.trackId!);
+    if (all.length > 0) placedBefore(before);
+  }, [all]);
+  useEffect(() => {
+    void writePlaced();
+  }, []);
 
   // Identification is secondary to saving the audio. It may be interrupted and
   // retried after reopening the app; it never turns a successful download red.

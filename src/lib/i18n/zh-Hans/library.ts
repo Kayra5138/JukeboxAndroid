@@ -65,6 +65,7 @@ export const library: Strings['library'] = {
     /** The tapes view's filter: all of it, or one of its parts. */
     filter: { all: '全部', series: '关注中', books: '图书', tapes: '磁带' },
     seriesLine: (count, fresh) => `${format.number(count)} 集${fresh > 0 ? ` · ${format.number(fresh)} 集未听` : ''}`,
+    shelfFresh: (fresh) => `${format.number(fresh)} 集未听`,
     seriesNone: '尚未下载任何单集',
     /** A folder of several tapes as one row: how many parts, and how many of them not begun. */
     bookLine: (count, fresh) => `${format.number(count)} 个部分${fresh > 0 ? ` · ${format.number(fresh)} 个未开始` : ''}`,
@@ -104,7 +105,7 @@ export const library: Strings['library'] = {
     sortHint: '更改音乐库的排列顺序',
     lookSwitch: '将此视图切换为另一种显示方式',
     view: '视图',
-    looks: { list: '列表', shelves: '书架', rack: '唱片架', map: '地图' },
+    looks: { list: '列表', shelves: '书架', rack: '唱片架', map: '地图', tree: '树状', bookcase: '书柜' },
     shelf: { added: '最近添加', around: (hour: string) => `${hour} 前后`, repeat: '本月单曲循环', while: '许久未听', never: '从未播放', all: '全部歌曲', play: (name: string) => `播放${name}`, shuffle: (name: string) => `随机播放${name}`, queue: (name: string) => `将${name}加入播放队列` },
     artistMap: { drawing: '正在绘制地图…', shuffle: '随机播放其歌曲', open: '打开', with: '合作', lasso: '圈选艺人并随机播放', lassoHint: '圈出要随机播放的艺人', lassoChosen: '已圈选', putBackAll: '将手动移动的艺人放回原处', movedByHand: '手动移动', putBack: '放回' },
     groupSortShort: { name: '名称', tracks: '歌曲数', played: '播放量', added: '最新' },
@@ -116,6 +117,10 @@ export const library: Strings['library'] = {
     },
 
     selectTracks: '选择歌曲',
+
+    foldAll: '收起所有专辑',
+
+    unfoldAll: '展开所有专辑',
     stopSelecting: '退出选择',
     selected: (count) => `已选择 ${format.number(count)} 首歌曲`,
     addToList: '添加到歌单',
@@ -130,6 +135,7 @@ export const library: Strings['library'] = {
     needsAccess: 'Jukebox 需要访问此设备上的音频文件。',
     nothingIn: (folder) => `${folder} 中没有内容。`,
     shuffleAll: '全部随机播放',
+    shuffleSelected: '随机播放所选',
     playsEverythingBelow: 'Jukebox 会播放该文件夹下的所有内容，包括子文件夹。',
     chooseFolderInSettings: '请在“设置”中选择音乐库文件夹。',
 
@@ -140,6 +146,8 @@ export const library: Strings['library'] = {
 
   row: {
     opensTracks: '打开其中的歌曲',
+    foldSongs: '隐藏其中的歌曲',
+    unfoldSongs: '显示其中的歌曲',
     selectsTracks: '选择其中的全部歌曲',
     select: '选择其中的歌曲',
   },
@@ -256,6 +264,12 @@ export const library: Strings['library'] = {
     takeOutQueue: { label: '从队列移除', hint: '从接下来播放的歌曲中' },
     takeOutList: { label: '从此列表移除', hint: '歌曲仍保留在资料库中' },
     tiles: { label: '玩钢琴块', hint: '琴键随这首歌的节奏落下' },
+    dj: { label: 'DJ 唱盘', hint: '两个唱盘、混音器和效果' },
+    trim: { label: '裁剪', hint: '从哪里开始，到哪里结束' },
+    computer: { label: '在电脑上', hint: '在电脑上播放，或加入电脑的队列' },
+    nextThere: { label: '在电脑上接着播放', hint: '紧接在电脑正在播放的内容之后' },
+    playThere: { label: '在电脑上播放', hint: '在电脑上开始；这部手机继续播放' },
+    queueThere: { label: '加入电脑的队列', hint: '加到电脑播放内容的末尾' },
     details: {
       label: '查看和编辑信息',
       hint: '名称、封面、标签和歌词，均可在线查询',

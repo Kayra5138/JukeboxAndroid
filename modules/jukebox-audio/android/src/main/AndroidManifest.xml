@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
   <!-- Reading audio other apps created. Granular media permissions replaced the
        storage one in Android 13, hence the ceiling on the older permission. -->
   <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
@@ -12,6 +13,11 @@
   <uses-permission android:name="android.permission.INTERNET" />
 
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+  <!-- A desktop's "here I am" heard on the network while the app is in front
+       (sync/SyncHello.kt): some phones' Wi-Fi drops broadcasts for an app that
+       has not asked. A normal permission, granted at install. -->
+  <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
   <!-- Attaching an equalizer to the player's audio session. A normal
        permission: granted at install, nothing to ask the user for. -->
@@ -28,6 +34,16 @@
   <uses-permission android:name="android.permission.VIBRATE" />
 
   <application>
+    <!--
+      The camera's QR reader for pairing with a computer (sync). ZXing's own
+      declaration holds it sideways; here it turns with the phone, as the
+      phone is set to.
+    -->
+    <activity
+      android:name="com.journeyapps.barcodescanner.CaptureActivity"
+      android:screenOrientation="fullUser"
+      tools:replace="android:screenOrientation" />
+
     <!--
       Tells Android Auto this app is worth offering in a car, and what kind of
       app it is. Without it the service below is never asked anything.

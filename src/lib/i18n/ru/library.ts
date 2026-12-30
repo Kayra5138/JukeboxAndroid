@@ -71,6 +71,7 @@ export const library: Strings['library'] = {
     /** The tapes view's filter: all of it, or one of its parts. */
     filter: { all: 'Все', series: 'Подписки', books: 'Книги', tapes: 'Кассеты' },
     seriesLine: (count, fresh) => `${counted(count, 'выпуск', 'выпуска', 'выпусков')}${fresh > 0 ? ` · новых: ${format.number(fresh)}` : ''}`,
+    shelfFresh: (fresh) => `новых: ${format.number(fresh)}`,
     seriesNone: 'Выпуски ещё не скачаны',
     /** A folder of several tapes as one row: how many parts, and how many of them not begun. */
     bookLine: (count, fresh) => `${counted(count, 'часть', 'части', 'частей')}${fresh > 0 ? ` · не начато: ${format.number(fresh)}` : ''}`,
@@ -112,7 +113,7 @@ export const library: Strings['library'] = {
     sortHint: 'Меняет порядок в медиатеке',
     lookSwitch: 'Переключает этот раздел на другой вид',
     view: 'Вид',
-    looks: { list: 'Список', shelves: 'Полки', rack: 'Стойка', map: 'Карта' },
+    looks: { list: 'Список', shelves: 'Полки', rack: 'Стойка', map: 'Карта', tree: 'Дерево', bookcase: 'Книжный шкаф' },
     shelf: { added: 'Недавно добавленные', around: (hour: string) => `Около ${hour}`, repeat: 'На повторе в этом месяце', while: 'Давно не слушали', never: 'Ни разу не играли', all: 'Все песни', play: (name: string) => `Включить: ${name}`, shuffle: (name: string) => `Перемешать: ${name}`, queue: (name: string) => `В очередь: ${name}` },
     artistMap: { drawing: 'Рисуем карту…', shuffle: 'Перемешать песни', open: 'Открыть', with: 'Вместе с', lasso: 'Обвести исполнителей и перемешать', lassoHint: 'Обведите исполнителей, которых перемешать', lassoChosen: 'Обведённые', putBackAll: 'Вернуть на место перемещённых исполнителей', movedByHand: 'Перемещены вручную', putBack: 'Вернуть' },
     groupSortShort: { name: 'А–Я', tracks: 'Треки', played: 'Топ', added: 'Новые' },
@@ -124,6 +125,10 @@ export const library: Strings['library'] = {
     },
 
     selectTracks: 'Выбрать треки',
+
+    foldAll: 'Свернуть все альбомы',
+
+    unfoldAll: 'Развернуть все альбомы',
     stopSelecting: 'Закончить выбор',
     /* A label and a figure, so that «выбран» never has to agree with the count. */
     selected: (count) => `Выбрано: ${tracks(count)}`,
@@ -139,6 +144,7 @@ export const library: Strings['library'] = {
     needsAccess: 'Приложению Jukebox нужен доступ к аудиофайлам на этом устройстве.',
     nothingIn: (folder) => `Папка пуста: ${folder}`,
     shuffleAll: 'Перемешать всё',
+    shuffleSelected: 'Перемешать выбранные',
     playsEverythingBelow: 'Jukebox играет всё, что лежит в этой папке, включая вложенные папки.',
     chooseFolderInSettings: 'Выбери папку медиатеки в настройках.',
 
@@ -149,6 +155,8 @@ export const library: Strings['library'] = {
 
   row: {
     opensTracks: 'Открывает треки',
+    foldSongs: 'Скрыть треки',
+    unfoldSongs: 'Показать треки',
     selectsTracks: 'Выбирает все треки',
     select: 'Выбрать треки',
   },
@@ -269,6 +277,12 @@ export const library: Strings['library'] = {
     takeOutQueue: { label: 'Убрать из очереди', hint: 'Из того, что играет дальше' },
     takeOutList: { label: 'Убрать из этого списка', hint: 'Трек останется в медиатеке' },
     tiles: { label: 'Играть в Piano Tiles', hint: 'Клавиши падают в такт этой песне' },
+    dj: { label: 'DJ-дека', hint: 'Две деки, микшер и эффекты' },
+    trim: { label: 'Обрезать', hint: 'Где начинается и где заканчивается' },
+    computer: { label: 'На компьютере', hint: 'Включить там или добавить в очередь там' },
+    nextThere: { label: 'Следующим на компьютере', hint: 'Сразу после того, что там играет' },
+    playThere: { label: 'Включить на компьютере', hint: 'Запускается там; телефон продолжает играть' },
+    queueThere: { label: 'В очередь компьютера', hint: 'В конец того, что там играет' },
     details: {
       label: 'Сведения о треке',
       hint: 'Посмотреть и изменить названия, обложку, теги и текст — для каждого есть поиск',

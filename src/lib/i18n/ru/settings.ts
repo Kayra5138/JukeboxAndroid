@@ -38,10 +38,12 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Сделано другими и входит в приложение, с источником. Строка открывает его страницу.',
-    uses: { aero: 'Фон Aero', sundown: 'Фон Sundown', dorfic: 'Фон DORFic', frost: 'Фон «Матовое стекло»', night: 'Фон «Ночное стекло»', recapType: 'Шрифт итогов' },
+    uses: { aero: 'Фон Aero', sundown: 'Фон Sundown', dorfic: 'Фон DORFic', frost: 'Фон «Матовая»', night: 'Фон «Ночь»', rain: 'Фон «Дождливое стекло»', abyss: 'Фон «Глубина»', grove: 'Фон «Лес»', amber: 'Фон «Янтарь»', obsidian: 'Фон «Обсидиан»', sakura: 'Фон «Сакура»', seaglass: 'Фон «Аква»', citrus: 'Фон «Цитрус»', recapType: 'Шрифт итогов' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
     licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'С разрешения' },
     edited: 'изменено здесь',
+    /** Where a photograph a friend gave the app is from, its maker not named. */
+    friend: 'Фотография друга',
   },
   categories: {
     /* Kept as a label and a figure, so that the count never has to agree with a verb. */
@@ -229,12 +231,10 @@ export const settings: Strings['settings'] = {
       aurora: 'Облака цветов обложки позади всего плеера, каждое растёт с частью звука.',
     },
   },
+  liveTabs: { title: 'Показывать вкладки при скольжении', note: 'Открывает вкладку или вариант под пальцем — после короткой паузы или сразу. Сильно нагружает телефон.', ways: { off: 'Выкл.', pause: 'После паузы', live: 'Сразу' } },
   still: {
     title: 'Без украшений',
-    note:
-      'Для телефона, который не успевает за анимацией. Страницы и окна открываются без анимации, обложки не проявляются постепенно, пластинка и визуализации стоят на месте, а стекло рисуется без размытия.',
-    /** Under the switch: what it does to a theme of glass (`Frost`). */
-    glassNote: 'В стеклянной теме у панелей нет размытия, поэтому их стекло делается плотнее, чтобы текст оставался легко читаемым.',
+    note: 'Меньше анимации, без размытия и эффектов стекла — для телефонов, которые подтормаживают.',
   },
   scriptNames: { title: 'Названия в других письменностях', latin: 'Латиница', original: 'Оригинал', note: 'Если поиск нашёл название песни и латиницей, и в её собственной письменности (японской, китайской, корейской), какое показывает медиатека. Песни, найденные раньше, дополнятся при следующем поиске.' },
   haptics: {

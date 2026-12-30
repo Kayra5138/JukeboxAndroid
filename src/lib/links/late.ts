@@ -1,3 +1,4 @@
+import { foreignLink } from '../share/foreign.ts';
 import { songOfLink } from '../share/song.ts';
 
 /**
@@ -16,6 +17,21 @@ export function pageOfLink(url: string | null | undefined): string | null {
   const rest = parsed[2]!;
   if (rest === '' || rest.startsWith('?')) return null;
   return `/${rest}`;
+}
+
+/**
+ * The page a link the app was opened with names, where the router did not
+ * go there by itself; null where it did, or where the link is no page.
+ * [here] is the path the router is at, without what it asks. The router
+ * waits for the link only a moment (see `LateLink.tsx`), so it may have
+ * started at the library instead.
+ */
+export function missedPage(url: string | null | undefined, here: string | null | undefined): string | null {
+  const page = pageOfLink(url);
+  if (!page) return null;
+  const path = fromOutside(page);
+  const head = path.split('?')[0]!;
+  return head === here ? null : path;
 }
 
 /**
@@ -86,9 +102,12 @@ export function hostOf(address: string): string {
 /**
  * The page for a song sent as a link (`share/song.ts`): the part of the
  * link after its `#`, which says what the song is, handed to the page to
- * read. Null for any other link, and for one whose song cannot be read.
+ * read; or a link of YouTube's or Spotify's, handed over whole. Null for
+ * any other link, and for one whose song cannot be read.
  */
 export function sharedPage(url: string): string | null {
+  // A song on YouTube Music or Spotify, opened as one of the app's own is (`share/foreign.ts`): which song it is, the page asks them.
+  if (foreignLink(url)) return `/shared?from=${encodeURIComponent(url.trim())}`;
   if (!songOfLink(url)) return null;
   const code = url.slice(url.indexOf('#') + 1).trim();
   return `/shared?song=${encodeURIComponent(code)}`;

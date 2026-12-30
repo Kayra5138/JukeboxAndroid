@@ -48,6 +48,8 @@ function idIn(filename: string): string | null {
 
 /** For each video the library has, the track that is it. */
 export function ownedVideos(videos: readonly OwnedVideo[], tracks: readonly OwnedTrack[]): Map<string, string> {
+  // Search asks with nothing found yet, as it is first drawn; the library is not gone through for that.
+  if (videos.length === 0) return new Map();
   const byId = new Map<string, string>();
   const byName = new Map<string, OwnedTrack[]>();
   const file = (key: string, track: OwnedTrack) => {

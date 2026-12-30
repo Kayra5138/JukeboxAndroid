@@ -103,7 +103,6 @@ export const sound: Strings['sound'] = {
       note:
         'Due brani a metà volume, insieme, non suonano forti quanto uno solo a volume pieno. Questa curva mantiene il livello durante la sovrapposizione; quella lineare cala al centro.',
     },
-    fewer: 'Meno impostazioni',
     more: 'Altre transizioni',
     reset: 'Ripristina predefiniti',
     seconds: (written) => `${written} s`,

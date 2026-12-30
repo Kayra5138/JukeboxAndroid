@@ -135,6 +135,13 @@ export const search: Strings['search'] = {
 
   playlist: 'Oynatma listesi',
   backToResults: 'Sonuçlara dön',
+  about: {
+    video: 'Video',
+    length: 'Süre',
+    views: 'İzlenme',
+    published: 'Yayın tarihi',
+    open: 'Hakkında her şeyi göster',
+  },
   openPlaylistLabel: (title) => `Oynatma listesini aç: ${title}`,
   downloadLabel: (title) => `İndir: ${title}`,
   adding: 'Ekleniyor…',

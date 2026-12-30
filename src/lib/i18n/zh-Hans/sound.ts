@@ -95,7 +95,6 @@ export const sound: Strings['sound'] = {
       title: '等功率曲线',
       note: '两首各为一半音量的歌曲叠加起来并不等于原来一半的响度。这条曲线能在重叠期间保持音量稳定；直线曲线则会在中间出现凹陷。',
     },
-    fewer: '收起设置',
     more: '其他过渡',
     reset: '恢复默认',
     seconds: (written) => `${written} 秒`,

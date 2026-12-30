@@ -114,4 +114,13 @@ class TransitionSettingsTest {
     assertEquals(1_200L, trackMs(1_200, 0f))
     assertEquals(1_200L, trackMs(1_200, Float.POSITIVE_INFINITY))
   }
+
+  @Test
+  fun `a next song shorter than the overlap and a body is not faded into`() {
+    val settings = TransitionSettings(enabled = true, autoMs = 8_000L)
+    fun next(ms: Long) = crossfadeStartMs(settings, 200_000L, true, null, null, nextDurationMs = ms)
+    assertEquals(null, next(12_999L))
+    assertEquals(192_000L, next(13_000L))
+    assertEquals(192_000L, next(0L))
+  }
 }

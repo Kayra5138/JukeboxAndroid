@@ -55,6 +55,7 @@ export const details: Strings['details'] = {
     lookUpHint:
       '下に入力されているタイトルとアーティストで検索し、見つかった情報（名前、アルバム、年、収録順、ジャケット）を入力します。',
     nothingFound: 'このタイトルとアーティストでは何も見つかりませんでした。',
+    stillAsking: 'Apple で見つかりました。残りを MusicBrainz に問い合わせています…',
     found: (sources, withCover) =>
       `${sources.join('と')}で見つかりました${withCover ? '（ジャケットを含む）' : ''}。内容を確認して保存してください。`,
 

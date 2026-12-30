@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -15,12 +16,15 @@ import type { Theme } from '../tokens.ts';
  * excuse; and a finger is answered a little more strongly, because a faint
  * wash over black is fainter than the same wash over grey.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). All black, kind to the battery: a card only a thin grey line, the chosen one glowing in the accent. */
+const DEPTH: Depth = { lift: 'flat', shade: '#00000000', edge: '#ffffff1f', mark: ['#7ab8ff40', '#7ab8ff0d'] };
+
 export const black: Theme = {
   id: 'black',
   nameKey: 'black',
-  group: 'flatDark',
+  group: 'special',
   base: 'dark',
-  colours: {
+  colours: withDepth({
     bg: '#000000',
     bar: '#000000',
     surface: '#0e0e0e',
@@ -58,5 +62,5 @@ export const black: Theme = {
     onSelected: '#ededed',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

@@ -273,6 +273,8 @@ export function readdress(database: BackupDb, moves: Pair[], stays: (id: string)
     ['playlist_tracks', 'track_id'],
     ['playlists', 'cover_track_id'],
     ['shared_covers', 'track_id'],
+    // The part of it that is played.
+    ['song_trims', 'track_id'],
     // A tape's marks go with it to its new name. Where it was left is the player's, and stays with the old.
     ['tape_marks', 'track_id'],
     // And the time it was listened to, which the recap counts.
@@ -288,11 +290,11 @@ export function readdress(database: BackupDb, moves: Pair[], stays: (id: string)
       );
     }
     for (const from of moving) {
-      if (table === 'shared_covers') {
-        // A cover the record gave the song goes with it, unless the new id
-        // was given one of its own already, which stays.
-        database.run(`UPDATE OR IGNORE shared_covers SET track_id = ? WHERE track_id = ?`, to.get(from)!, between(from));
-        database.run(`DELETE FROM shared_covers WHERE track_id = ?`, between(from));
+      if (table === 'shared_covers' || table === 'song_trims') {
+        // A cover the record gave the song goes with it, and its trim, unless
+        // the new id was given one of its own already, which stays.
+        database.run(`UPDATE OR IGNORE ${table} SET track_id = ? WHERE track_id = ?`, to.get(from)!, between(from));
+        database.run(`DELETE FROM ${table} WHERE track_id = ?`, between(from));
         continue;
       }
       if (table !== 'playlist_tracks') {

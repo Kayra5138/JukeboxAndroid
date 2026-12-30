@@ -38,10 +38,12 @@ export const settings: Strings['settings'] = {
   /** Settings › Credits: what the app carries that others made, and where from (`about/credits.ts`). */
   credits: {
     note: 'Hecho por otros e incluido en la app, con su origen. Una fila abre su página.',
-    uses: { aero: 'Fondo de Aero', sundown: 'Fondo de Sundown', dorfic: 'Fondo de DORFic', frost: 'Fondo de Cristal esmerilado', night: 'Fondo de Cristal nocturno', recapType: 'Tipografía del resumen' },
+    uses: { aero: 'Fondo de Aero', sundown: 'Fondo de Sundown', dorfic: 'Fondo de DORFic', frost: 'Fondo de Esmerilado', night: 'Fondo de Noche', rain: 'Fondo de Cristal de lluvia', abyss: 'Fondo de Profundo', grove: 'Fondo de Bosque', amber: 'Fondo de Ámbar', obsidian: 'Fondo de Obsidiana', sakura: 'Fondo de Sakura', seaglass: 'Fondo de Aqua', citrus: 'Fondo de Cítricos', recapType: 'Tipografía del resumen' },
     /** How each is licensed, beside its name: CC0 as it is called everywhere, a permission in words. */
     licences: { CC0: 'CC0', OFL: 'SIL OFL 1.1', permission: 'Con permiso' },
     edited: 'editado aquí',
+    /** Where a photograph a friend gave the app is from, its maker not named. */
+    friend: 'La foto de un amigo',
   },
   categories: {
     waiting: (count) => `${format.number(count)} por decidir`,
@@ -228,12 +230,10 @@ export const settings: Strings['settings'] = {
       aurora: 'Nubes con los colores de la portada detrás de todo el reproductor; cada una crece con una parte del sonido.',
     },
   },
+  liveTabs: { title: 'Mostrar pestañas al deslizar', note: 'Abre la pestaña u opción a la que llega el dedo, tras una breve pausa o al instante. Exige mucho más al teléfono.', ways: { off: 'Desactivado', pause: 'Tras una pausa', live: 'Al instante' } },
   still: {
     title: 'Sin animaciones decorativas',
-    note:
-      'Para teléfonos que pierden fotogramas. Las páginas y ventanas se abren sin animación, las portadas no aparecen con fundido, el disco y las visualizaciones se quedan quietos, y el cristal se dibuja sin desenfoque.',
-    /** Under the switch: what it does to a theme of glass (`Frost`). */
-    glassNote: 'En un tema de cristal, las barras y los paneles no tienen desenfoque, así que su cristal se pone más denso para que su texto se lea bien.',
+    note: 'Menos animaciones, sin desenfoque ni efectos de cristal, para teléfonos que se traban.',
   },
   scriptNames: { title: 'Nombres en otras escrituras', latin: 'Letras latinas', original: 'Original', note: 'Si una búsqueda encontró el nombre de una canción en letras latinas y en su propia escritura (japonés, chino, coreano), cuál muestra la biblioteca. Las canciones buscadas antes se completan al buscarlas de nuevo.' },
   haptics: {

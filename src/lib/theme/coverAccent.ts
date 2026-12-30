@@ -1,4 +1,4 @@
-import { contrast, fromLch, inkOn, mix, readableOn, toLch } from './colour.ts';
+import { contrast, fromLch, inkOn, luminance, mix, readableOn, toLch } from './colour.ts';
 import type { CoverHue, Palette } from './tokens.ts';
 
 /** The four tokens that are the accent: the colour, what is written on it, and its two quieter fills. */
@@ -133,4 +133,54 @@ export function accentReads(accent: Accent, neutrals: Palette): boolean {
     contrast(accent.accent, neutrals.surface) >= 4.5 &&
     contrast(neutrals.text, accent.accentSoft) >= 4.5
   );
+}
+
+/**
+ * How much of the cover's colour each neutral of a cover theme takes, by
+ * night and by day, as chroma in OKLCH: a touch on the page, a little more as
+ * a surface rises, most on the lines and the chosen one (8 Dec, Kayra: only
+ * the accent moving left most of the theme plain; "not a rainbow, but a
+ * change that is seen"). Each keeps its own lightness, so that nothing on it
+ * reads any less; the writing stays as it was.
+ */
+const TINTS: Record<'dark' | 'light', Partial<Record<keyof Palette, number>>> = {
+  dark: { bg: 0.022, bar: 0.026, surface: 0.03, surfaceRaised: 0.034, border: 0.04, borderStrong: 0.045, selected: 0.05, switchTrack: 0.04 },
+  light: { bg: 0.018, bar: 0.016, surface: 0.01, surfaceRaised: 0.02, border: 0.03, borderStrong: 0.035, selected: 0.04, switchTrack: 0.03 },
+};
+
+/**
+ * [neutrals] turned toward the hue of [cover] as `TINTS` has it, or null
+ * where the cover has no colour to turn them to.
+ */
+export function neutralsFrom(cover: string | null | undefined, neutrals: Palette, base: 'dark' | 'light'): Palette | null {
+  if (!cover) return null;
+  const from = toLch(cover);
+  if (from.c < GREY) return null;
+  const turned: Palette = { ...neutrals };
+  for (const [token, chroma] of Object.entries(TINTS[base]) as [keyof Palette, number][]) {
+    const was = neutrals[token];
+    if (typeof was !== 'string' || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(was)) continue;
+    (turned[token] as string) = turnedTo(was.slice(0, 7), Math.max(toLch(was.slice(0, 7)).c, chroma), from.h) + was.slice(7);
+  }
+  return turned;
+}
+
+/**
+ * [colour] at [chroma] of hue [hue], as light as it was to a contrast
+ * check (its luminance), not only to the eye: at the same OKLCH lightness a
+ * red is darker by luminance than a grey, and writing over it read a little
+ * less (8 Dec, measured: 4.39:1 where the grey gave 4.5).
+ */
+function turnedTo(colour: string, chroma: number, hue: number): string {
+  const want = luminance(colour);
+  let low = 0;
+  let high = 1;
+  let made = colour;
+  for (let step = 0; step < 24; step++) {
+    const l = (low + high) / 2;
+    made = fromLch({ l, c: chroma, h: hue });
+    if (luminance(made) < want) low = l;
+    else high = l;
+  }
+  return made;
 }

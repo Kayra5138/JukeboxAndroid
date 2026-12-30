@@ -181,7 +181,7 @@ export function remapTables(
     out.set_aside.push({ ...row, key: id });
   }
 
-  for (const name of ['track_metadata', 'track_tags', 'track_lyrics', 'lyric_translations', 'tape_marks'] as const) {
+  for (const name of ['track_metadata', 'track_tags', 'track_lyrics', 'lyric_translations', 'tape_marks', 'song_trims'] as const) {
     for (const row of tables[name]) {
       const id = to.get(row.track_id as string);
       if (!id) {
@@ -379,6 +379,8 @@ function mergeKeyed(here: Tables, there: Tables): Omit<Tables, 'playlists' | 'pl
     podcasts: oneOfEach(here.podcasts, there.podcasts, (row) => row.feed_url as string, (mine) => mine),
     // Set aside on either side is set aside: the same thing on both is one row, from whenever it was here.
     set_aside: oneOfEach(here.set_aside, there.set_aside, (row) => `${row.kind}\u0000${row.key}`, (mine) => mine),
+    // A song trimmed on both sides is played as it is here.
+    song_trims: oneOfEach(here.song_trims, there.song_trims, (row) => row.track_id as string, (mine) => mine),
     // A mark is one place in one tape: the same place on both, to the millisecond, is one mark, its note the one here.
     // Two marks a moment apart are two, each with its own note.
     tape_marks: oneOfEach(

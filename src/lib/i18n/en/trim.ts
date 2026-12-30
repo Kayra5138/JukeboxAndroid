@@ -1,0 +1,20 @@
+/** The card that trims a song: where it starts and where it ends (28 Dec). The button names are read out, their marks shown. */
+export const trim = {
+  title: 'Trim',
+  start: 'Start',
+  end: 'End',
+  startEarlier: 'Start a little earlier',
+  startLater: 'Start a little later',
+  endEarlier: 'End a little earlier',
+  endLater: 'End a little later',
+  startHere: 'Start here',
+  endHere: 'End here',
+  play: 'Play',
+  stop: 'Stop',
+  how: 'Hold an end and move it: you hear it as you go. Tap the song to play from there.',
+  findSilence: 'Find the silence',
+  noSilence: 'No silence to take off at either end.',
+  reset: 'Reset',
+  plays: (length: string) => `Plays for ${length}`,
+  note: 'The file is not changed. A song playing now follows from its next start.',
+};

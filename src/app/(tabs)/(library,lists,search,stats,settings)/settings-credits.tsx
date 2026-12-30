@@ -26,10 +26,11 @@ export default function CreditsScreen() {
             <LinkRow
               title={said.uses[credit.use]}
               value={said.licences[credit.licence]}
-              hint={[credit.work ? `“${credit.work}”` : null, credit.by, credit.from, credit.changed ? said.edited : null]
+              hint={[credit.work ? `“${credit.work}”` : null, credit.by, credit.from ?? said.friend, credit.changed ? said.edited : null]
                 .filter(Boolean)
                 .join(' · ')}
-              onPress={() => openLink(credit.url)}
+              // A row with a page to open; a friend's photograph has none, and is only said.
+              onPress={credit.url ? () => openLink(credit.url as string) : undefined}
             />
           </View>
         ))}

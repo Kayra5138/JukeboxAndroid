@@ -110,7 +110,6 @@ export const sound = {
       note:
         'Two tracks at half volume are not half as loud together. This curve holds the level across an overlap; the straight one sags in the middle.',
     },
-    fewer: 'Fewer settings',
     more: 'Other transitions',
     reset: 'Reset to defaults',
     /** [written] is the figure, already in the language's own decimals: `2.5`. */

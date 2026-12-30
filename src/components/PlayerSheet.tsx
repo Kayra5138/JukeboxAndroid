@@ -1,4 +1,4 @@
-import { use, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import { coverAtStep, ROUND, SPACE, TOUCH, TYPE, lineFor } from '../lib/theme/measures';
 import { PlayerPanel } from './PlayerSettings';
 import { BlurArea, usePublishPlayerTarget } from './Frosted';
@@ -14,6 +14,9 @@ import { roomTaken, Spectrum, SpectrumStage, type Place } from './Spectrum';
 import { FlyingWords, VinylFace, WaveTitle } from './PlayerFun';
 import { useSpinner } from '../lib/ui/spinner';
 import { offerUndo } from '../lib/ui/undo';
+import { linkedNow } from '../lib/sync/live';
+import { ComputerCard } from './sync/ComputerCard';
+import { Scrubber } from './Scrubber';
 import { useListButtonWanted } from '../lib/ui/listButton';
 import { Image } from './Picture';
 import { useRouter } from 'expo-router';
@@ -33,6 +36,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   JumpIcon,
+  ComputerIcon,
   LyricsIcon,
   ListAddIcon,
   NextIcon,
@@ -65,7 +69,6 @@ import { albumKey } from '../lib/media/albums';
 import { foldForMatch } from '../lib/metadata/text';
 import { useLyrics } from '../lib/lyrics/useLyrics';
 import { jumpTo, stepFrom } from '../lib/player/jump';
-import { scrubbing } from '../lib/player/scrub';
 import { OverPlayer, useCoveredPlayer } from '../lib/player/overPlayer';
 import { tapeJumpsFor } from '../lib/tapes/settings';
 import JukeboxAudio from '../../modules/jukebox-audio/index';
@@ -157,12 +160,12 @@ const RECORD_LIMIT_MS = 11000;
 /** How long a press of pause holds what moves with the music still before the player has said it stopped. */
 const STOPPING_MS = 1500;
 
-/** How far the repeat button turns at a press, and how much a press adds to the record's speed in turns a second, by how far into a run it is. */
+/** How many times round the repeat button goes at a press, always whole so that it stops upright, and how much a press adds to the record's speed in turns a second, by how far into a run it is. */
 const RECORD_TURNS: Record<Mood, { button: number; record: number }> = {
-  one: { button: 0.5, record: 0 },
+  one: { button: 1, record: 0 },
   flurry: { button: 1, record: 0.25 },
   storm: { button: 1, record: 0.35 },
-  frenzy: { button: 1.5, record: 0.45 },
+  frenzy: { button: 2, record: 0.45 },
   glory: { button: 2, record: 0.6 },
 };
 
@@ -211,27 +214,6 @@ const SHAKE: Record<Mood, { queue: number; screen: number }> = {
 
 /** The two points that take the round buttons under the transport from 44 to 48. */
 const MODE_SLOP = 2;
-
-const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
-
-function formatTime(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
-  const total = Math.floor(seconds);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
-
-/** How often the time under the finger is redrawn while scrubbing. */
-const LABEL_INTERVAL_MS = 100;
-
-/*
-  The bar is drawn three points thick in a strip twenty-odd tall, and that
-  strip was all a finger had to land on. Reaching further above and below
-  makes it a finger's height to aim at without moving anything on screen.
-*/
-const SCRUB_SLOP = { top: 13, bottom: 13 };
-
-/** What a screen reader may ask of the bar: a step on and a step back. */
-const ADJUST = [{ name: 'increment' }, { name: 'decrement' }];
 
 /** A speed as the tape's button shows it: `1×`, `1.2×`, `1.75×`. */
 function speedLabel(speed: number): string {
@@ -288,274 +270,6 @@ function TapeWhole({ parts, at }: { parts: readonly Track[]; at: number }) {
     ? `${t.common.hours(Math.floor(minutes / 60))} ${t.common.minutes(minutes % 60)}`
     : t.common.minutes(Math.max(1, minutes));
   return <Text style={styles.tapeWhole} numberOfLines={1}>{t.player.tape.book(percent, left)}</Text>;
-}
-
-/**
- * The progress bar, and the way to move through a track.
- *
- * Follows the same rule as Media3's own PlayerControlView: while the finger is
- * down only the display moves, and the song is moved once, when it lifts.
- * Seeking as the finger travels sounds like the track stopping and starting,
- * because that is what it is — every seek is a jump to another part of the
- * file and a buffer refilled from nothing.
- *
- * The bar is driven by an animated value rather than by state. State meant a
- * React render per touch event, sixty a second, each re-measuring a percentage
- * width; an animated value is written to the view without a render at all.
- */
-function Scrubber({
-  positionSec,
-  durationSec,
-  step,
-  onSeek,
-  remaining = false,
-  marks,
-  chapters,
-  middle,
-}: {
-  /** Between the two times: the sleep timer counting down, where one is set. */
-  middle?: ReactNode;
-  positionSec: number;
-  durationSec: number;
-  /** Places marked in it, in seconds, shown as ticks on the bar: a tape's. */
-  marks?: readonly number[];
-  /** Where its chapters begin, in seconds, shown as fine breaks in the bar: a tape's. */
-  chapters?: readonly number[];
-  /** What is left at the right end, for a tape, rather than how long it is. */
-  remaining?: boolean;
-  /** How far one swipe of a screen reader moves, in seconds: the player's own jump. */
-  step: number;
-  onSeek: (seconds: number) => void;
-}) {
-  const styles = useStyles();
-  const t = useT();
-  const [width, setWidth] = useState(0);
-  /** The time under the finger, or null when nobody is scrubbing. */
-  const [scrubbed, setScrubbed] = useState<number | null>(null);
-
-  const widthRef = useRef(0);
-  const durationRef = useRef(0);
-  // Kept for the gesture, which is made once; after the drawing, so that the drawing reads no ref.
-  useEffect(() => {
-    widthRef.current = width;
-    durationRef.current = durationSec;
-  }, [width, durationSec]);
-
-  /** 0 to 1, the share of the track behind the playhead. */
-  const [filled] = useState(() => new Animated.Value(0));
-  const dragging = useRef(false);
-  /** Where the bar starts in window coordinates, fixed for the whole gesture. */
-  const originX = useRef(0);
-  const lastLabel = useRef(0);
-  /**
-   * Where the finger last was, from the moment it came down. The gesture's
-   * own `moveX` is nought until the finger moves, so a tap that never moved
-   * read as a press at the very left of the screen, and sent the track back
-   * to its start.
-   */
-  const fingerX = useRef(0);
-  /** Where the last seek was aimed, until the player reports having got there. */
-  const settling = useRef<{ seconds: number; since: number } | null>(null);
-
-  /*
-    While a finger is down it owns the bar, and for a moment after it lifts it
-    still does. The position is polled, so the first reading after a seek is
-    the one taken before it — accepting that would drop the bar back to where
-    the track used to be and jump it forward again a moment later.
-
-    Given up on after a second, since a seek that never arrives must not leave
-    the bar frozen for the rest of the song.
-  */
-  useEffect(() => {
-    if (dragging.current) return;
-
-    const target = settling.current;
-    if (target) {
-      const arrived = Math.abs(positionSec - target.seconds) < 1.5;
-      if (!arrived && Date.now() - target.since < 1000) return;
-      settling.current = null;
-    }
-
-    filled.setValue(durationSec > 0 ? clamp(positionSec / durationSec) : 0);
-  }, [filled, positionSec, durationSec]);
-
-  const panResponder = useMemo(() => {
-    const move = (pageX: number) => {
-      const fraction = clamp((pageX - originX.current) / (widthRef.current || 1));
-      // Straight to the view: the bar keeps up with the finger because nothing
-      // between them has to re-render.
-      filled.setValue(fraction);
-
-      /*
-        The reading below the bar is the one thing here that needs a render, so
-        it gets a slower clock than the bar does. At a hundred milliseconds it
-        is still quicker than the eye reads a changing number, and it is ten
-        renders a second instead of sixty.
-      */
-      // And to what follows the time under the finger as it goes: see `scrub.ts`.
-      scrubbing.set(fraction * durationRef.current);
-      const now = Date.now();
-      if (now - lastLabel.current >= LABEL_INTERVAL_MS) {
-        lastLabel.current = now;
-        setScrubbed(fraction * durationRef.current);
-      }
-      return fraction;
-    };
-
-    const finish = (fraction: number) => {
-      dragging.current = false;
-      setScrubbed(null);
-      const seconds = fraction * durationRef.current;
-      settling.current = { seconds, since: Date.now() };
-      scrubbing.set(seconds);
-      scrubbing.set(null);
-      onSeek(seconds);
-    };
-
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      /*
-        A drag that began on the bar belongs to the bar. Without this the
-        player's own drag-to-dismiss asks for the gesture as soon as the finger
-        strays upwards or downwards, and the default answer is to hand it over —
-        so scrubbing started sliding the screen instead.
-      */
-      onPanResponderTerminationRequest: () => false,
-      onShouldBlockNativeResponder: () => true,
-      onPanResponderGrant: (event) => {
-        dragging.current = true;
-        /*
-          Taken once, and only here. `locationX` is measured against whichever
-          view the touch is over, so recomputing it as the finger travels means
-          that the moment it leaves the bar the origin belongs to some other
-          view and the position jumps.
-        */
-        originX.current = event.nativeEvent.pageX - event.nativeEvent.locationX;
-        lastLabel.current = 0;
-        fingerX.current = event.nativeEvent.pageX;
-        move(event.nativeEvent.pageX);
-      },
-      onPanResponderMove: (_event, gesture) => {
-        fingerX.current = gesture.moveX;
-        move(gesture.moveX);
-      },
-      onPanResponderRelease: (_event, gesture) => {
-        // Felt as the finger lets go, which is when the song moves; never
-        // while it is dragged, which would be a buzz the length of the bar.
-        haptic('player', 'tick');
-        // A tap never moved, so it ends where it began and seeks there.
-        finish(clamp((fingerX.current - originX.current) / (widthRef.current || 1)));
-      },
-      onPanResponderTerminate: () => {
-        dragging.current = false;
-        setScrubbed(null);
-        scrubbing.set(null);
-      },
-    });
-  }, [filled, onSeek]);
-
-  /*
-    Slid rather than resized. A width cannot change without laying the view out
-    again, and layout is the part that was too slow; a translation is a
-    transform, which costs nothing to move.
-  */
-  // Made again only for a new width: the bar is drawn four times a second, and the rest of what follows is held as well.
-  const slide = useMemo(() => filled.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }), [filled, width]);
-  const breaks = useMemo(
-    () =>
-      chapters && chapters.length > 1 && durationSec > 0 ? (
-        <View style={styles.marks} pointerEvents="none" importantForAccessibility="no-hide-descendants">
-          {chapters.slice(1).map((at, index) => (
-            <View key={index} style={[styles.chapterBreak, { left: `${clamp(at / durationSec) * 100}%` }]} />
-          ))}
-        </View>
-      ) : null,
-    [chapters, durationSec, styles]
-  );
-  const markViews = useMemo(
-    () =>
-      marks && marks.length > 0 && durationSec > 0 ? (
-        <View style={styles.marks} pointerEvents="none" importantForAccessibility="no-hide-descendants">
-          {marks.map((at, index) => (
-            <View key={index} style={[styles.mark, { left: `${clamp(at / durationSec) * 100}%` }]} />
-          ))}
-        </View>
-      ) : null,
-    [marks, durationSec, styles]
-  );
-
-  /*
-    For a screen reader the bar is one control that says where the track has
-    got to and moves by a step when swiped, since a finger dragging along it
-    is the one thing such a reader cannot do.
-
-    What it says is rounded down to five seconds. The position arrives four
-    times a second, and a value that changed every time would be read out
-    again and again for as long as the bar had the reader's attention.
-  */
-  const heard = scrubbed ?? Math.floor(positionSec / 5) * 5;
-  const stepTo = (direction: 1 | -1) => {
-    if (durationSec <= 0) return;
-    const seconds = Math.min(Math.max(positionSec + direction * step, 0), durationSec);
-    settling.current = { seconds, since: Date.now() };
-    filled.setValue(clamp(seconds / durationSec));
-    onSeek(seconds);
-  };
-
-  return (
-    <View>
-      <View
-        style={styles.scrubHitArea}
-        hitSlop={SCRUB_SLOP}
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={t.player.sheet.position}
-        accessibilityValue={{
-          min: 0,
-          max: Math.max(0, Math.round(durationSec)),
-          now: Math.min(Math.round(heard), Math.max(0, Math.round(durationSec))),
-          text: t.player.sheet.positionValue(formatTime(heard), formatTime(durationSec)),
-        }}
-        accessibilityActions={ADJUST}
-        onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === 'increment') stepTo(1);
-          else if (event.nativeEvent.actionName === 'decrement') stepTo(-1);
-        }}
-        {...panResponder.panHandlers}>
-        {/*
-          Never what a finger lands on, so that where it lands is measured
-          against the bar itself. The fill is slid along by however much has
-          played, and a press caught by it was measured against wherever it
-          had been slid to: early in a tape, a press near the start sent it
-          near the end.
-        */}
-        <View style={styles.scrubTrack} pointerEvents="none">
-          <Animated.View
-            style={[styles.scrubFill, { width, transform: [{ translateX: slide }] }]}
-          />
-        </View>
-        {/* Breaks in the bar where a chapter begins, finer than a mark, which is somebody's own. */}
-        {breaks}
-        {/* Over the bar and taller than it, so a mark shows on the part heard as well as on the part to come. */}
-        {markViews}
-      </View>
-      {/* Said by the bar itself to a screen reader; see above. */}
-      <View style={styles.times}>
-        <Text style={styles.time} importantForAccessibility="no">{formatTime(scrubbed ?? positionSec)}</Text>
-        {middle}
-        <Text style={styles.time} importantForAccessibility="no">
-          {/* A length not known yet (a stream, a tape still being read) is not nothing left. */}
-          {!(durationSec > 0)
-            ? '–:––'
-            : remaining
-              ? `−${formatTime(Math.max(0, durationSec - (scrubbed ?? positionSec)))}`
-              : formatTime(durationSec)}
-        </Text>
-      </View>
-    </View>
-  );
 }
 
 /*
@@ -628,8 +342,84 @@ function LiveChapter({ chapters, onPress }: { chapters: readonly Chapter[]; onPr
 
 function LiveLyrics(rest: Omit<ComponentProps<typeof LyricsView>, 'positionSec'>) {
   // Every reading: the sung line is lit by the quarter second (`watchPosition`).
-  const { positionSec } = usePlayerPosition(true, true);
-  return <LyricsView {...rest} positionSec={positionSec} />;
+  const { positionSec, startsAtSec } = usePlayerPosition(true, true);
+  // The words are timed to the recording, and a trimmed song begins further into it.
+  return <LyricsView {...rest} positionSec={positionSec + startsAtSec} onSeek={(seconds) => rest.onSeek(Math.max(0, seconds - startsAtSec))} />;
+}
+
+/**
+ * The drag on the queue's handle, up to open it and down to close it.
+ *
+ * Out here, and the one below, because the compiler will not take a component
+ * that hands what reads a ref to a responder as it draws: the whole player was
+ * left out for it, and drawn again from end to end at every press.
+ */
+function useQueueHandle(expanded: boolean, toggleQueue: (next: boolean) => void) {
+  // For the handle's drag, which is built once and would otherwise feel a
+  // drag towards where the queue already is as if it had moved it.
+  const expandedNow = useRef(expanded);
+  useEffect(() => {
+    expandedNow.current = expanded;
+  }, [expanded]);
+
+  return useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dy) > 6,
+        onPanResponderRelease: (_event, gesture) => {
+          const wanted = gesture.dy < -30 ? true : gesture.dy > 30 ? false : null;
+          if (wanted === null) return;
+          if (wanted !== expandedNow.current) haptic('choices', 'tick');
+          toggleQueue(wanted);
+        },
+      }),
+    [toggleQueue]
+  );
+}
+
+/** The drag down that puts the player away: [slide] follows the finger, and goes on to the foot of the screen or back. */
+function dismissDrag(slide: Animated.Value, height: number, onClose: () => void) {
+  // Whether the drag is far enough down to put the player away if let go,
+  // felt once on the way past and again only after coming back above it.
+  let pastClosing = false;
+  return PanResponder.create({
+    onMoveShouldSetPanResponder: (_event, gesture) =>
+      gesture.dy > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+    onPanResponderGrant: () => {
+      pastClosing = false;
+    },
+    onPanResponderMove: (_event, gesture) => {
+      if (gesture.dy > 0) slide.setValue(gesture.dy);
+      const past = gesture.dy > 120;
+      if (past !== pastClosing) {
+        pastClosing = past;
+        if (past) haptic('holds', 'tick');
+      }
+    },
+    onPanResponderRelease: (_event, gesture) => {
+      // Far enough, or thrown hard enough, counts as putting it away.
+      // The drag itself followed the finger, which is not decoration; what
+      // happens after the finger lets go is, and holds still if asked to.
+      const still = motionReduced();
+      if ((gesture.dy > 120 || gesture.vy > 0.9) && still) {
+        onClose();
+      } else if (still) {
+        slide.setValue(0);
+      } else if (gesture.dy > 120 || gesture.vy > 0.9) {
+        Animated.timing(slide, {
+          toValue: height,
+          duration: 180,
+          useNativeDriver: true,
+        }).start(onClose);
+      } else {
+        Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+      }
+    },
+    onPanResponderTerminate: () => {
+      if (motionReduced()) slide.setValue(0);
+      else Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+    },
+  });
 }
 
 /**
@@ -654,6 +444,10 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
   /** One colour, lit or not: the whole of what these buttons say about state. */
   // One setting for Favorites and the heart that fills it: see `playlists/favorites.ts`.
   const heart = useFavoritesShown();
+  // A computer linked: what plays here can be handed to it (sync, 11 Dec, Kayra).
+  const handable = useSyncExternalStore(linkedNow.subscribe, linkedNow.get);
+  // The card the computer button opens: continue there, or play on both (§7.3).
+  const [thereAsked, setThereAsked] = useState(false);
   /**
    * What the list picker did, said for a moment over the row of buttons:
    * the player has no line of its own for news, and a list gaining a song
@@ -795,23 +589,23 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
   // Off until asked for: the first translation into a language fetches a model
   // of some thirty megabytes, which is not something to spend unbidden.
   const [showTranslation, setShowTranslation] = useState(false);
-  const grow = useRef(new Animated.Value(0)).current;
+  const [grow] = useState(() => new Animated.Value(0));
   /*
     Shuffle is a thing done, not a mode left on: each press deals the queue
     again. So the button does not stay lit. It lights up for a moment and
     turns as it deals, and the list shakes once as its songs change places,
     and then the button is as it was. Nought to one, once for each press.
   */
-  const dealt = useRef(new Animated.Value(1)).current;
+  const [dealt] = useState(() => new Animated.Value(1));
   /*
     How hard the queue shakes, and the whole screen with it, by how far into a
     run of presses this one is (see `Shuffle.tsx`): once, a nudge; kept up, the
     screen itself goes, and at the height of it goes properly.
   */
-  const queueShakes = useRef(new Animated.Value(1)).current;
-  const screenShakes = useRef(new Animated.Value(0)).current;
+  const [queueShakes] = useState(() => new Animated.Value(1));
+  const [screenShakes] = useState(() => new Animated.Value(0));
   /** At the very end of a run, the songs thrown all over and, within the second, back in their places. */
-  const scatter = useRef(new Animated.Value(0)).current;
+  const [scatter] = useState(() => new Animated.Value(0));
   /** The queue and the screen shaken as hard as [mood] says: shuffle's, and the repeat button's from a storm on. */
   const shakeFor = (mood: Mood) => {
     queueShakes.setValue(SHAKE[mood].queue);
@@ -847,7 +641,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
     is the shuffle button's. Each press goes round the modes as it always does.
   */
   const repeatRun = useRef(NO_RUN);
-  const repeatTurn = useRef(new Animated.Value(0)).current;
+  const [repeatTurn] = useState(() => new Animated.Value(0));
   const [vinyl, setVinyl] = useState(false);
   const vinylOff = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The record and, at the height of a run, the screen: each press adds to how fast they turn, and they run down by themselves.
@@ -870,8 +664,13 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
     if (motionReduced()) return;
     repeatTurn.stopAnimation();
     repeatTurn.setValue(0);
+    const turned = (next.count % 2 === 0 ? -1 : 1) * RECORD_TURNS[mood].button;
+    /*
+      In one movement: it went half way and then on to upright, and the two
+      were seen as two turns (28 Dec, Kayra: put right in one).
+    */
     Animated.timing(repeatTurn, {
-      toValue: (next.count % 2 === 0 ? -1 : 1) * RECORD_TURNS[mood].button,
+      toValue: turned,
       duration: 480,
       easing: Easing.out(Easing.back(1.4)),
       useNativeDriver: true,
@@ -899,8 +698,8 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
     press opens or closes the words as it always does.
   */
   const lyricsRun = useRef(NO_RUN);
-  const lyricsWobble = useRef(new Animated.Value(0)).current;
-  const wave = useRef(new Animated.Value(0)).current;
+  const [lyricsWobble] = useState(() => new Animated.Value(0));
+  const [wave] = useState(() => new Animated.Value(0));
   const waveLoop = useRef<Animated.CompositeAnimation | null>(null);
   const waveOff = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [waving, setWaving] = useState(false);
@@ -922,10 +721,11 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
     lyricsWobble.stopAnimation();
     lyricsWobble.setValue(0);
     Animated.timing(lyricsWobble, { toValue: 1, duration: 360, useNativeDriver: true }).start();
-    if (mood === 'one' || !current) return;
     // From where the button was found to be beforehand: a run of presses is quicker than asking.
     const from = buttonAt.current;
+    // Asked at the first press too: the queue opened or closed since has moved it.
     measureButton();
+    if (mood === 'one' || !current) return;
     // The words last read for this song: closed again by the very press that let these go, they are not read now.
     const known = heardWords.current?.id === current.id ? heardWords.current.lyrics : lyrics.lyrics;
     const words = wordsOf(known, current.title, current.artist);
@@ -958,7 +758,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
     []
   );
   const flyingLayer =
-    flying.length > 0 ? <FlyingWords items={flying} origin={buttonAt.current} ink={c.text} accent={c.accent} onLanded={landed} /> : null;
+    flying.length > 0 ? <FlyingWords items={flying} ink={c.text} accent={c.accent} onLanded={landed} /> : null;
   // The cover and the name thrown off with the songs, each its own way, and back.
   const artThrown = [
     { translateX: scatter.interpolate({ inputRange: [0, 1], outputRange: [0, -70] }) },
@@ -984,16 +784,12 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
   }, [current, lyrics.lyrics]);
 
   /*
-    How tall the queue grows to. Measured from the space left below the player
-    while collapsed, plus the artwork that folds away as it opens.
-
-    Accepted only when the window itself has changed size, never in between:
-    the layouts that arrive as the queue opens and closes are stages of the
-    animation, and measuring one of those would size the queue from the
-    transition rather than from the room available.
+    How tall the queue grows to is the space left between the player and the
+    queue's handle and the artwork it takes the place of. Only the first is
+    measured: nothing is laid out differently with the queue open, so it is
+    the same whichever way it stands.
   */
-  const [queueRoom, setQueueRoom] = useState(0);
-  const measuredFor = useRef(0);
+  const [gapRoom, setGapRoom] = useState(0);
   /**
    * The box the artwork was actually given, measured rather than worked out.
    *
@@ -1027,12 +823,16 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
   }, [landscape]);
 
   /*
-    Whether the open queue's list is put up: from the moment it begins to
-    open until it has finished closing. Put up all the while at no height,
-    under the one shown in the gap, it was a second list with a dozen rows
-    and their covers made as the player opened, and drawn again with it.
+    Whether the open queue's list is to be seen: from the moment it begins to
+    open until it has finished closing. It is made the first time, and not as
+    the player opens, where it would be a second list with a dozen rows and
+    their covers for nobody. Once made it is kept, as the one in the gap is
+    while the queue is open: making one and taking the other away was most of
+    what opening and closing the queue cost (25 Dec).
   */
   const [queueUp, setQueueUp] = useState(false);
+  const [queueMade, setQueueMade] = useState(false);
+  if ((queueUp || expanded) && !queueMade) setQueueMade(true);
   const toggleQueue = useCallback(
     (next: boolean) => {
       setExpanded(next);
@@ -1047,8 +847,8 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
       Animated.timing(grow, {
         toValue: next ? 1 : 0,
         duration: 220,
-        // Height cannot be driven natively, and this runs once per gesture.
-        useNativeDriver: false,
+        // Nothing is laid out again on the way, only moved: see where `grow` is read.
+        useNativeDriver: true,
       }).start(({ finished }) => {
         if (finished && !next) setQueueUp(false);
       });
@@ -1077,26 +877,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
     // `grow` is the same value for as long as it is open.
   }, [grow]);
 
-  // For the handle's drag, which is built once and would otherwise feel a
-  // drag towards where the queue already is as if it had moved it.
-  const expandedNow = useRef(expanded);
-  useEffect(() => {
-    expandedNow.current = expanded;
-  }, [expanded]);
-
-  const queueHandle = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dy) > 6,
-        onPanResponderRelease: (_event, gesture) => {
-          const wanted = gesture.dy < -30 ? true : gesture.dy > 30 ? false : null;
-          if (wanted === null) return;
-          if (wanted !== expandedNow.current) haptic('choices', 'tick');
-          toggleQueue(wanted);
-        },
-      }),
-    [toggleQueue]
-  );
+  const queueHandle = useQueueHandle(expanded, toggleQueue);
 
   /**
    * Drag the player down to put it away.
@@ -1108,52 +889,8 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
    * only ever fired over the progress bar. Keeping the two apart means the drag
    * never has to be won from the list in the first place.
    */
-  const slide = useRef(new Animated.Value(0)).current;
-  // Whether the drag is far enough down to put the player away if let go,
-  // felt once on the way past and again only after coming back above it.
-  const pastClosing = useRef(false);
-  const dismiss = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_event, gesture) =>
-          gesture.dy > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
-        onPanResponderGrant: () => {
-          pastClosing.current = false;
-        },
-        onPanResponderMove: (_event, gesture) => {
-          if (gesture.dy > 0) slide.setValue(gesture.dy);
-          const past = gesture.dy > 120;
-          if (past !== pastClosing.current) {
-            pastClosing.current = past;
-            if (past) haptic('holds', 'tick');
-          }
-        },
-        onPanResponderRelease: (_event, gesture) => {
-          // Far enough, or thrown hard enough, counts as putting it away.
-          // The drag itself followed the finger, which is not decoration; what
-          // happens after the finger lets go is, and holds still if asked to.
-          const still = motionReduced();
-          if ((gesture.dy > 120 || gesture.vy > 0.9) && still) {
-            onClose();
-          } else if (still) {
-            slide.setValue(0);
-          } else if (gesture.dy > 120 || gesture.vy > 0.9) {
-            Animated.timing(slide, {
-              toValue: height,
-              duration: 180,
-              useNativeDriver: true,
-            }).start(onClose);
-          } else {
-            Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
-          }
-        },
-        onPanResponderTerminate: () => {
-          if (motionReduced()) slide.setValue(0);
-          else Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
-        },
-      }),
-    [height, onClose, slide]
-  );
+  const [slide] = useState(() => new Animated.Value(0));
+  const dismiss = useMemo(() => dismissDrag(slide, height, onClose), [slide, height, onClose]);
 
   /*
     The player is a layer over the navigator rather than a screen in it, so the
@@ -1268,9 +1005,30 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
     return names.length > 0 ? names : [credit];
   }, [credit]);
 
+  /*
+    Upright only. The artwork folds away as the queue is pulled over it, and an
+    animation between two heights needs both of them as numbers — which is why
+    this one figure is still worked out rather than left to the layout.
+
+    It is safe here because nothing below it is fixed: the queue is measured,
+    and it is the queue that gives way. Sideways there is no fold and nothing
+    to measure against, so the artwork simply takes what is left instead.
+  */
+  const artSize = Math.min(height * 0.3, 320);
+  // With the queue open the artwork has given up its height and the controls stand that much higher. Where they are laid out does not say so: they are only moved.
+  const folded = !landscape && expanded;
   const place =
     panel != null && band && art
-      ? panelPlace({ width, height, top: insets.top, bottom: insets.bottom, band, art, side: landscape ? side : null, tab: panel })
+      ? panelPlace({
+          width,
+          height,
+          top: insets.top,
+          bottom: insets.bottom,
+          band: folded ? { ...band, y: band.y - artSize } : band,
+          art: folded ? { ...art, height: 0 } : art,
+          side: landscape ? side : null,
+          tab: panel,
+        })
       : null;
   // The player moved out of the card's way, and back as it closes; at once while the decoration is held still.
   const shiftTo = place?.shift ?? 0;
@@ -1285,17 +1043,6 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
       </View>
     );
   }
-
-  /*
-    Upright only. The artwork folds away as the queue is pulled over it, and an
-    animation between two heights needs both of them as numbers — which is why
-    this one figure is still worked out rather than left to the layout.
-
-    It is safe here because nothing below it is fixed: the queue is measured,
-    and it is the queue that gives way. Sideways there is no fold and nothing
-    to measure against, so the artwork simply takes what is left instead.
-  */
-  const artSize = Math.min(height * 0.3, 320);
 
   /*
     A tape is played another way: see `lib/tapes`. Its parts are the tapes of
@@ -1365,7 +1112,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
   */
   const hearted = heart && current != null && !isDiscoverTrack(current.id);
   // A tape's five, and its captions where it has a video to have them from: its speed, the sleep timer, a mark, its marks and the settings.
-  const optionCount = tape ? 5 + (tapeVideo != null ? 1 : 0) : 4 + (listButton && current ? 1 : 0) + (hearted ? 1 : 0);
+  const optionCount = (tape ? 5 + (tapeVideo != null ? 1 : 0) : 4 + (listButton && current ? 1 : 0) + (hearted ? 1 : 0)) + (handable ? 1 : 0);
   /*
     Worked out on each drawing rather than kept with a hook: this is below the
     return for nothing playing, and a hook there is one more on some drawings
@@ -1426,7 +1173,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
     motion === 'none' || still ? (
       what
     ) : (
-      <Spectrum motion={motion} face={held} size={faceSize} active={moving && coverSeen} accent={c.accent} onPlace={setStagePlace} placeIn={playerRoot} trackId={current.id}>
+      <Spectrum motion={motion} face={held} size={faceSize} active={moving && coverSeen} onPlace={setStagePlace} placeIn={playerRoot} trackId={current.id}>
         {what}
       </Spectrum>
     );
@@ -1446,17 +1193,26 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
       <SpectrumStage motion={staged} place={stagePlace} active={moving} accent={c.accent} trackId={current.id} />
     ) : null;
 
-  // The fold-away only exists in the stacked layout; beside the queue the
-  // artwork has its own column and never has to give it up.
-  const artHeight = landscape
-    ? artSize
-    : grow.interpolate({ inputRange: [0, 1], outputRange: [artSize, 0] });
+  /*
+    The queue pulled up, and the artwork folding away for it: upright only,
+    since beside the queue the artwork has a column of its own.
+
+    Nothing is given another height on the way. That laid the whole player out
+    again at every frame, on this side and on Android's: some 4.7 ms of each
+    on a fast phone (25 Dec). Each part keeps the size it has and is moved.
+    What was cut shorter is a window onto what it holds: the window moves up,
+    what is in it as far down, and it stays where it is as the edge goes past.
+  */
+  const queueRoom = gapRoom + artSize;
+  const movedBy = (most: number) => [{ translateY: grow.interpolate({ inputRange: [0, 1], outputRange: [0, most] }) }];
+  const artMoved = landscape ? [] : movedBy(-artSize);
+  const artHeld = landscape ? [] : movedBy(artSize);
   const artOpacity = landscape
     ? 1
     : grow.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0] });
-  const queueHeight = grow.interpolate({ inputRange: [0, 1], outputRange: [0, queueRoom] });
-
-  const openBox = { height: queueHeight };
+  const queueMoved = movedBy(-queueRoom);
+  // The list in the gap stays under the controls, and is cut off by the queue's handle.
+  const gapHeld = movedBy(gapRoom);
 
   /*
     A song taken out of the queue, by its cross, a swipe of its row or its
@@ -1477,12 +1233,12 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
       })();
     });
   };
-  const queueListWith = (inset: number, foot = 0) => (
+  const queueListWith = (inset: number, shown = true) => (
     <Animated.View style={[styles.dealt, { opacity: dealtFade, transform: [{ translateX: dealtShake }] }]}>
     {/* An artist's name in a row leads to them, over the player (`OverPlayer`, which the names ask for themselves). */}
     <QueueList
       inset={inset}
-      foot={foot}
+      shown={shown}
       queue={queue}
       scatter={scatter}
       currentIndex={currentIndex}
@@ -1511,7 +1267,6 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
     />
     </Animated.View>
   );
-  const queueList = queueListWith(0);
 
   const panelLayer = place && panel ? (
     <PlayerPanel tab={panel} onTab={setPanel} onClose={() => setPanel(null)} place={place} behind={behind} />
@@ -1587,9 +1342,12 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
           }}
           style={[
             styles.artWrapper,
-            landscape ? styles.artWrapperWide : { height: artHeight },
-            { opacity: artOpacity },
-          ]}>
+            landscape ? styles.artWrapperWide : { height: artSize },
+            { opacity: artOpacity, transform: artMoved },
+          ]}
+          // Folded away it is still there, above the screen: not to be pressed nor read out.
+          pointerEvents={folded ? 'none' : 'auto'}
+          importantForAccessibility={folded ? 'no-hide-descendants' : 'auto'}>
           {/*
             Sideways the contents are lifted out of the flow entirely.
 
@@ -1603,7 +1361,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
           */}
           <Animated.View
             collapsable={false}
-            style={[landscape ? styles.artLayer : lyricsShown ? styles.lyricsBox : undefined, { transform: artThrown }]}>
+            style={[landscape ? styles.artLayer : lyricsShown ? styles.lyricsBox : undefined, { transform: [...artHeld, ...artThrown] }]}>
           {lyricsShown && !landscape ? (
             <View style={styles.lyricsBox}>
               <LiveLyrics
@@ -1868,6 +1626,19 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
               hearted && !(current && isTape(current)) ? (
                 <HeartButton key={`heart-${current?.id ?? 'none'}`} trackId={current?.id ?? null} size={fit.icon} on={ON} off={OFF} style={fit.button} hitSlop={fit.slop} />
               ) : null,
+              // What plays here continued on the computer, this phone pausing once it plays there.
+              handable ? (
+                <Pressable
+                  key="there"
+                  android_ripple={pressed}
+                  style={fit.button}
+                  accessibilityRole="button"
+                  hitSlop={fit.slop}
+                  accessibilityLabel={t.sync.continueThere}
+                  onPress={() => setThereAsked(true)}>
+                  <ComputerIcon size={fit.icon} color={OFF} />
+                </Pressable>
+              ) : null,
             ],
             fit.rows,
             fit.gap,
@@ -2085,7 +1856,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
         ]}
         {...dismiss.panHandlers}>
         {artPart}
-        {controlsPart}
+        {landscape ? controlsPart : <Animated.View style={[styles.controls, { transform: artMoved }]}>{controlsPart}</Animated.View>}
       </View>
   );
 
@@ -2184,6 +1955,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
         {flyingLayer}
         {markSheets}
         {menu.element}
+      <ComputerCard visible={thereAsked} onClose={() => setThereAsked(false)} />
       </Animated.View>
     );
   }
@@ -2199,27 +1971,28 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
       {playerColumn}
 
       {/* Holds the queue at the bottom of the screen until it is pulled up. */}
-      <View
-        style={styles.gap}
-        onLayout={(event) => {
-          if (measuredFor.current === height) return;
-          measuredFor.current = height;
-          const gap = event.nativeEvent.layout.height;
-          // What is left over plus what the queue is currently allowed: while
-          // collapsed that is the artwork, and while open it is the queue's own
-          // height, which the rotation has just made wrong.
-          setQueueRoom((room) => gap + (expanded ? room : artSize));
-        }}>
+      <Animated.View
+        style={[styles.gap, { transform: queueMoved }]}
+        pointerEvents={expanded ? 'none' : 'auto'}
+        importantForAccessibility={expanded ? 'no-hide-descendants' : 'auto'}
+        onLayout={(event) => setGapRoom(event.nativeEvent.layout.height)}>
         {/*
           The same list as when it is open, only with less room. It was a
           separate, simpler component before — no covers, no scrolling, no
           dragging, and polling the player twice a second to stay current. One
           list in two sizes cannot drift from itself.
         */}
-        {!expanded && <View style={StyleSheet.absoluteFill}>{queueList}</View>}
-      </View>
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: expanded ? 0 : 1, transform: gapHeld }]}>{queueListWith(0, !expanded)}</Animated.View>
+      </Animated.View>
 
-      <View style={[styles.queue, queueOver && styles.queueBare, { paddingBottom: insets.bottom }]}>
+      {/*
+        As tall as it is when open, whether it is or not, the most of it below
+        the foot of the screen: the margin takes back what its list adds, so
+        that only the handle has a place in the column. The list is within it
+        and not hung from it, or Android would not hand it a finger.
+      */}
+      <Animated.View
+        style={[styles.queue, queueOver && styles.queueBare, { paddingBottom: insets.bottom, marginBottom: -queueRoom, transform: queueMoved }]}>
         <View style={styles.queueHandle} {...queueHandle.panHandlers}>
           <Pressable
             android_ripple={pressed}
@@ -2232,8 +2005,11 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
           </Pressable>
         </View>
 
-        <Animated.View style={openBox}>{queueUp || expanded ? queueListWith(0) : null}</Animated.View>
-      </View>
+        {/* Not drawn while it is closed: its first row stood in the room kept under the handle for the phone's own bar. */}
+        <View style={{ height: queueRoom, opacity: queueUp ? 1 : 0 }} importantForAccessibility={queueUp ? 'auto' : 'no-hide-descendants'}>
+          {queueMade ? queueListWith(0, queueUp) : null}
+        </View>
+      </Animated.View>
       </View>
       {stage('over')}
       </Animated.View>
@@ -2244,6 +2020,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
       {flyingLayer}
       {markSheets}
       {menu.element}
+      <ComputerCard visible={thereAsked} onClose={() => setThereAsked(false)} />
     </Animated.View>
   );
 }
@@ -2274,6 +2051,8 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   centered: { alignItems: 'center', justifyContent: 'center' },
 
   player: { paddingHorizontal: SPACE.l, paddingBottom: SPACE.m, gap: SPACE.l },
+  // Upright, everything under the artwork, moved up together over it: spaced as the column round it is.
+  controls: { gap: SPACE.l },
   /*
     `minHeight: 0` on every one of these, not just the innermost.
 
@@ -2327,17 +2106,9 @@ const useStyles = makeStyles((c) => StyleSheet.create({
   artist: { color: c.textMuted, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small) },
   error: { color: c.danger, fontSize: TYPE.small, textAlign: 'center' },
 
-  scrubHitArea: { paddingVertical: SPACE.s, justifyContent: 'center' },
-  scrubTrack: { height: 3, borderRadius: 2, backgroundColor: c.borderStrong, overflow: 'hidden' },
-  scrubFill: { height: 3, backgroundColor: c.text },
-  marks: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'center' },
-  chapterBreak: { position: 'absolute', width: 2, height: 7, marginLeft: -1, backgroundColor: c.bg, opacity: 0.85 },
   chapter: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, marginBottom: SPACE.xxs, minHeight: TOUCH.row },
   chapterText: { flex: 1, color: c.textSecondary, fontSize: TYPE.small, lineHeight: lineFor(TYPE.small) },
   chapterChevron: { color: c.textMuted, fontSize: 18 },
-  mark: { position: 'absolute', width: 3, height: 11, marginLeft: -1.5, borderRadius: 1.5, backgroundColor: c.accent },
-  times: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACE.s },
-  time: { color: c.textFaint, fontSize: TYPE.label, lineHeight: lineFor(TYPE.label), fontVariant: ['tabular-nums'] },
   // How far into the whole of a tape in parts, under its bar.
   tapeWhole: { color: c.textMuted, fontSize: TYPE.hint, textAlign: 'center', marginTop: SPACE.xs },
   // The speed, as a word in a ring where the other buttons are icons.

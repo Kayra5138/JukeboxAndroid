@@ -67,7 +67,7 @@ export function TabbedCard<Tab extends string>({
         in it to inside its own border, and a border of its own left a line
         round the glass that showed the player sharp through it.
       */}
-      {frosted && behind ? <Frost target={behind} /> : null}
+      {frosted && behind ? <Frost target={behind} alone /> : null}
       <CardPagesOf value={pages}>
         {/* Its small cards in it, over what it shows, rather than windows of their own over the player (`Floating`). */}
         <InWindow value={false}>

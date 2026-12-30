@@ -1,12 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { SPACE, TYPE, ROUND, lineFor } from '../../lib/theme/measures';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BarGlass, useSceneTarget } from '../Frosted';
+import { BarPane, useBarPaneHalo } from '../BarPane';
+import { useMiniFloats } from '../../lib/ui/floatingBars';
+import { FLOATING_MARGIN } from '../../lib/ui/miniPlayer';
 
 import { PauseIcon } from '../Icons';
 import { Image } from '../Picture';
 import { Pressable } from '../Pressable';
-import { useDiscoverActions } from '../../lib/discover/DiscoverProvider';
 import type { DiscoverPreview } from '../../lib/discover/view';
 import { useT } from '../../lib/i18n/index';
 import { makeStyles, outlineWidth, usePressed } from '../../lib/theme/index';
@@ -26,31 +27,41 @@ import { makeStyles, outlineWidth, usePressed } from '../../lib/theme/index';
  */
 export function PreviewBar({
   preview,
+  onStop,
   column = false,
   width,
 }: {
   preview: DiscoverPreview;
+  /** Stops it: a Discover song's, or one heard while the song is fetched (`useHeardPreview`). */
+  onStop: () => void;
   column?: boolean;
   /** How wide the panel is when it stands down the side: the width of the bar it stands in for. */
   width?: number;
 }) {
-  const { play } = useDiscoverActions();
   const insets = useSafeAreaInsets();
   const t = useT();
   const styles = useStyles();
   const pressed = usePressed();
   const said = t.discover.preview;
-  // As the bar it stands in for: what scrolls under it, out of focus. See `Frosted`.
-  const target = useSceneTarget();
+  // Floating where the bar it stands in for floats, and drawn as it is (`BarPane`): one kind of bar along the foot (11 Dec, Kayra).
+  const floating = useMiniFloats();
+  const halo = useBarPaneHalo();
+  const writing = column ? null : halo;
   return (
-    <View
-      style={[
-        column ? styles.column : styles.bar,
-        column && { width, paddingTop: insets.top + 14, paddingBottom: insets.bottom + 14, paddingRight: SPACE.m + insets.right },
-      ]}
-      accessibilityLiveRegion="polite">
-      {/* Its back, every bar's (`BarGlass`): along the foot over the pages, down the side the frame's colour. */}
-      <BarGlass over={!column} target={column ? null : target} edge="top" />
+    <BarPane
+      alone
+      column={column}
+      accessibilityLiveRegion="polite"
+      style={
+        column
+          ? [
+              styles.column,
+              floating
+                ? { width, marginTop: FLOATING_MARGIN, marginBottom: FLOATING_MARGIN, marginRight: insets.right + FLOATING_MARGIN, paddingTop: 14, paddingBottom: 14 }
+                : [styles.columnEdge, { width, paddingTop: insets.top + 14, paddingBottom: insets.bottom + 14, paddingRight: SPACE.m + insets.right }],
+            ]
+          : null
+      }>
       {preview.coverUrl ? (
         <Image source={{ uri: preview.coverUrl }} style={column ? styles.artWide : styles.art} contentFit="cover" />
       ) : (
@@ -59,11 +70,11 @@ export function PreviewBar({
       <View style={column ? styles.columnText : styles.text}>
         <View style={styles.heading}>
           <Text style={styles.label}>{t.format.upper(said.label)}</Text>
-          <Text style={styles.title} numberOfLines={column ? 2 : 1}>
+          <Text style={[styles.title, writing]} numberOfLines={column ? 2 : 1}>
             {preview.title}
           </Text>
         </View>
-        <Text style={styles.note} numberOfLines={column ? 3 : 1}>
+        <Text style={[styles.note, writing]} numberOfLines={column ? 3 : 1}>
           {[preview.artist, said.note].filter(Boolean).join(' · ')}
         </Text>
       </View>
@@ -75,35 +86,24 @@ export function PreviewBar({
         hitSlop={2}
         accessibilityRole="button"
         accessibilityLabel={said.stop}
-        onPress={() => play(preview.id)}>
+        onPress={onStop}>
         <PauseIcon size={24} />
       </Pressable>
-    </View>
+    </BarPane>
   );
 }
 
 const useStyles = makeStyles((c) => StyleSheet.create({
-  // The measures of the bar it stands in for, so that the screen above it does not move when one gives way to the other.
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.s,
-    borderTopWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
-    borderTopColor: c.border,
-    // Its back is `BarGlass`'s, as every bar's is.
-    paddingHorizontal: SPACE.m,
-    paddingVertical: SPACE.s,
-  },
   column: {
     // As long as the panel's room, as the bar of what is playing is (`NowPlayingBar`).
     flexGrow: 1,
     justifyContent: 'center',
-    borderLeftWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)),
-    borderLeftColor: c.border,
     paddingHorizontal: SPACE.m,
     paddingTop: SPACE.m,
     gap: SPACE.s,
   },
+  // Down the side and not floating, its edge against the pages.
+  columnEdge: { borderLeftWidth: Math.max(StyleSheet.hairlineWidth, outlineWidth(c)), borderLeftColor: c.border },
   art: { width: 40, height: 40, borderRadius: c.radius.cover },
   artWide: { width: '100%', aspectRatio: 1, borderRadius: c.radius.cover },
   artEmpty: { backgroundColor: c.surfaceRaised },

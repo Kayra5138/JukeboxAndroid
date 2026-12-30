@@ -25,60 +25,60 @@ const ROMAJI_VERSE = [
 ];
 
 describe('segmentsOf', () => {
-  it('reads a song in one language as one pile', () => {
-    const segments = segmentsOf(JAPANESE);
+  it('reads a song in one language as one pile', async () => {
+    const segments = await segmentsOf(JAPANESE);
     assert.equal(segments.length, 1);
     assert.equal(segments[0]!.language, 'ja');
     assert.deepEqual(segments[0]!.indexes, [0, 1, 2, 3]);
   });
 
-  it('gives each half of a two-language song its own answer', () => {
+  it('gives each half of a two-language song its own answer', async () => {
     // Verse, hook, verse: the order they are sung in, which is not the order
     // the piles come back in.
     const lines = [JAPANESE[0]!, JAPANESE[1]!, ...ENGLISH, JAPANESE[2]!, JAPANESE[3]!];
-    const byLanguage = new Map(segmentsOf(lines).map((entry) => [entry.language, entry.indexes]));
+    const byLanguage = new Map((await segmentsOf(lines)).map((entry) => [entry.language, entry.indexes]));
 
     assert.deepEqual(byLanguage.get('ja'), [0, 1, 7, 8]);
     assert.deepEqual(byLanguage.get('en'), [2, 3, 4, 5, 6]);
   });
 
-  it('does not depend on which language the song opens with', () => {
+  it('does not depend on which language the song opens with', async () => {
     // The old rule asked the first dozen lines and believed them for the rest.
     const lines = [...ENGLISH, ...ENGLISH, ...ENGLISH, ...JAPANESE];
-    const languages = segmentsOf(lines).map((entry) => entry.language);
+    const languages = (await segmentsOf(lines)).map((entry) => entry.language);
     assert.deepEqual(languages.sort(), ['en', 'ja']);
   });
 
-  it('files a line of two scripts under the one that is not Latin', () => {
+  it('files a line of two scripts under the one that is not Latin', async () => {
     const lines = [...JAPANESE, '愛してる baby tonight'];
-    const segments = segmentsOf(lines);
+    const segments = await segmentsOf(lines);
     assert.equal(segments.length, 1);
     assert.deepEqual(segments[0]!.indexes, [0, 1, 2, 3, 4]);
   });
 
-  it('leaves a few words of a second language as they were sung', () => {
+  it('leaves a few words of a second language as they were sung', async () => {
     // Too little to be asked about. Whatever the identifier made of `oh baby`
     // would be acted on, and it is not worth a model to find out.
     const lines = [...JAPANESE, 'Oh baby', 'La la la'];
-    const segments = segmentsOf(lines);
+    const segments = await segmentsOf(lines);
     assert.equal(segments[0]!.language, 'ja');
     assert.equal(segments[1]!.language, null);
     assert.deepEqual(segments[1]!.indexes, [4, 5]);
   });
 
-  it('belongs no line without letters to anything', () => {
+  it('belongs no line without letters to anything', async () => {
     const lines = ['', '♪', JAPANESE[0]!, '...', JAPANESE[1]!, JAPANESE[2]!];
-    assert.deepEqual(segmentsOf(lines)[0]!.indexes, [2, 4, 5]);
+    assert.deepEqual((await segmentsOf(lines))[0]!.indexes, [2, 4, 5]);
   });
 
-  it('knows romanised Japanese for what it is', () => {
-    const segments = segmentsOf(ROMAJI_VERSE);
+  it('knows romanised Japanese for what it is', async () => {
+    const segments = await segmentsOf(ROMAJI_VERSE);
     assert.equal(segments[0]!.language, ROMAJI);
   });
 
-  it('still knows it with an English hook in the same letters', () => {
+  it('still knows it with an English hook in the same letters', async () => {
     const lines = [...ROMAJI_VERSE, ...ROMAJI_VERSE, 'Hold on to me tonight', ...ROMAJI_VERSE];
-    assert.equal(segmentsOf(lines)[0]!.language, ROMAJI);
+    assert.equal((await segmentsOf(lines))[0]!.language, ROMAJI);
   });
 });
 

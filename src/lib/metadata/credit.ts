@@ -1,4 +1,4 @@
-import { foldForMatch } from './text.ts';
+import { foldForMatch, remembered } from './text.ts';
 
 /**
  * Taking a credit apart into the artists in it.
@@ -150,10 +150,20 @@ function soften(piece: string, verdict: Verdict | undefined): string[] {
  * first one met, so `Taku Iwasaki, LotusJuice, Taku Iwasaki` -- which is what
  * a downloader writes when it copies a list out of a page three times -- is
  * two artists and not three.
+ *
+ * Remembered where nobody's word on it is asked: the library is gone through
+ * by its artists several times as the app starts, and most of its songs share
+ * a credit with others.
  */
-export function splitCredit(credit: string | null | undefined, verdict?: Verdict): string[] {
+export function splitCredit(credit: string | null | undefined, verdict?: Verdict): readonly string[] {
   const whole = (credit ?? '').trim();
   if (!whole) return [];
+  return verdict ? namesOf(whole, verdict) : remembered(credits, whole, namesOf);
+}
+
+const credits = new Map<string, readonly string[]>();
+
+function namesOf(whole: string, verdict?: Verdict): string[] {
   if (isOne(whole, verdict) === true) return [whole];
 
   const names: string[] = [];
@@ -340,6 +350,13 @@ const BRACKET_KINDS = 10;
  * whole: better an untidy search than a name taken for packaging.
  */
 export function withoutPackaging(title: string): string {
+  return remembered(unpacked, title, unpack);
+}
+
+/** Remembered, as the folded names are (`text.ts`): the search for copies, for lost histories and for videos already here each ask it of every song. */
+const unpacked = new Map<string, string>();
+
+function unpack(title: string): string {
   let cleaned = title
     // `M/V` is `MV`.
     .replace(/\bm\s*\/\s*v\b/gi, 'MV')

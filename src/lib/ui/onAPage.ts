@@ -98,12 +98,41 @@ export function notePage(token: string, onTop: boolean, remove: () => void): voi
 }
 
 /**
- * How the page for [token] is to be closed: gone back from, where it is in
- * front, or taken out from under the page a choice on it opened, which a
- * going back would have closed in its place.
+ * How the page for [token] is to be closed: by the page itself, which goes
+ * back where it is in front and is taken out from under the page a choice
+ * on it opened, which a going back would have closed in its place; gone
+ * back from where the page has not said yet.
  */
 export function closingOf(token: string): 'back' | (() => void) {
-  const entry = held.get(token);
-  if (!entry || entry.onTop !== false || !entry.remove) return 'back';
-  return entry.remove;
+  return held.get(token)?.remove ?? 'back';
+}
+
+/*
+  Pages being closed, each until it has been taken off the stack. A page
+  opened in the same moment as another closes (the next question, as the
+  computer's address after its code) waits for that one to have gone before it
+  goes on: opened first, the one closing was taken out from under it by
+  setting the stack afresh, and the one opened came back after it was closed
+  itself, again and again (9 Dec, Kayra; 11 Dec).
+*/
+const closing = new Set<Promise<void>>();
+
+/** A page's closing, from now until [done] is called, for a page opening meanwhile to wait for. */
+export function closingStarted(): () => void {
+  let done = () => {};
+  const going = new Promise<void>((resolve) => {
+    done = resolve;
+  });
+  closing.add(going);
+  void going.then(() => closing.delete(going));
+  return done;
+}
+
+/**
+ * Once every page closing has gone off the stack: those that begin closing in
+ * the same pass of effects as this is asked included, whichever of the two
+ * comes first in the tree, by looking a moment later.
+ */
+export function whenPagesClosed(): Promise<void> {
+  return Promise.resolve().then(() => (closing.size === 0 ? undefined : Promise.all([...closing]).then(() => {})));
 }

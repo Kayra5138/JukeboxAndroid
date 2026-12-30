@@ -6,7 +6,7 @@ import { drawn, drawnPair, poolFrom, poolToSetting, withTheme } from '../shuffle
 
 describe('a different theme each time', () => {
   it('reads its list back as it was written, in the picker’s order whatever order it was ticked in', () => {
-    assert.deepEqual(poolFrom(poolToSetting(['plum', 'light', 'glass'])), ['light', 'plum', 'glass']);
+    assert.deepEqual(poolFrom(poolToSetting(['plum', 'light', 'glass'])), ['glass', 'light', 'plum']);
     assert.equal(poolToSetting(['plum', 'light']), 'light,plum');
   });
 

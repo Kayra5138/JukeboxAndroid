@@ -68,6 +68,7 @@ export const library: Strings['library'] = {
     /** The tapes view's filter: all of it, or one of its parts. */
     filter: { all: 'Tout', series: 'Abonnements', books: 'Livres', tapes: 'Cassettes' },
     seriesLine: (count, fresh) => `${format.number(count)} ${one(count, 'épisode', 'épisodes')}${fresh > 0 ? ` · ${format.number(fresh)} ${one(fresh, 'nouveau', 'nouveaux')}` : ''}`,
+    shelfFresh: (fresh) => `${format.number(fresh)} ${one(fresh, 'nouveau', 'nouveaux')}`,
     seriesNone: 'Aucun épisode téléchargé pour l’instant',
     /** A folder of several tapes as one row: how many parts, and how many of them not begun. */
     bookLine: (count, fresh) => `${format.number(count)} parties${fresh > 0 ? ` · ${format.number(fresh)} pas commencées` : ''}`,
@@ -108,7 +109,7 @@ export const library: Strings['library'] = {
     sortHint: 'Change l’ordre de la bibliothèque',
     lookSwitch: 'Passe cette vue à son autre affichage',
     view: 'Vue',
-    looks: { list: 'Liste', shelves: 'Rayons', rack: 'Bac', map: 'Carte' },
+    looks: { list: 'Liste', shelves: 'Rayons', rack: 'Bac', map: 'Carte', tree: 'Arbre', bookcase: 'Bibliothèque' },
     shelf: { added: 'Ajoutés récemment', around: (hour: string) => `Vers ${hour}`, repeat: 'En boucle ce mois-ci', while: 'Pas écoutés depuis un moment', never: 'Jamais écoutés', all: 'Tous les titres', play: (name: string) => `Lire ${name}`, shuffle: (name: string) => `Lire ${name} en aléatoire`, queue: (name: string) => `Ajouter ${name} à la file d’attente` },
     artistMap: { drawing: 'Dessin de la carte…', shuffle: 'Lire ses titres au hasard', open: 'Ouvrir', with: 'Avec', lasso: 'Entourer des artistes pour les lire au hasard', lassoHint: 'Entoure les artistes à lire au hasard', lassoChosen: 'Entourés', putBackAll: 'Remettre en place les artistes déplacés à la main', movedByHand: 'Déplacés à la main', putBack: 'Remettre' },
     groupSortShort: { name: 'A–Z', tracks: 'Titres', played: 'Écoutes', added: 'Récents' },
@@ -120,6 +121,10 @@ export const library: Strings['library'] = {
     },
 
     selectTracks: 'Sélectionner des titres',
+
+    foldAll: 'Replier tous les albums',
+
+    unfoldAll: 'Déplier tous les albums',
     stopSelecting: 'Arrêter la sélection',
     selected: (count) =>
       `${format.number(count)} ${one(count, 'titre sélectionné', 'titres sélectionnés')}`,
@@ -136,6 +141,7 @@ export const library: Strings['library'] = {
     needsAccess: 'Jukebox a besoin d’accéder aux fichiers audio de cet appareil.',
     nothingIn: (folder) => `Rien dans ${folder}.`,
     shuffleAll: 'Tout mélanger',
+    shuffleSelected: 'Lecture aléatoire de la sélection',
     playsEverythingBelow: 'Jukebox lit tout ce qui se trouve dans ce dossier, sous-dossiers compris.',
     chooseFolderInSettings: 'Choisis le dossier de ta bibliothèque dans Paramètres.',
 
@@ -146,6 +152,8 @@ export const library: Strings['library'] = {
 
   row: {
     opensTracks: 'Ouvre ses titres',
+    foldSongs: 'Masquer ses titres',
+    unfoldSongs: 'Afficher ses titres',
     selectsTracks: 'Sélectionne tous ses titres',
     select: 'Sélectionner ses titres',
   },
@@ -267,6 +275,12 @@ export const library: Strings['library'] = {
     takeOutQueue: { label: 'Retirer de la file', hint: 'De ce qui joue ensuite' },
     takeOutList: { label: 'Retirer de cette liste', hint: 'Le titre reste dans votre bibliothèque' },
     tiles: { label: 'Jouer aux piano tiles', hint: 'Des touches qui tombent en rythme avec ce morceau' },
+    dj: { label: 'Platine DJ', hint: 'Deux platines, une table de mixage et des effets' },
+    trim: { label: 'Rogner', hint: 'Où il commence et où il finit' },
+    computer: { label: 'Sur l’ordinateur', hint: 'Le lire là-bas, ou l’ajouter à la file là-bas' },
+    nextThere: { label: 'Lire ensuite sur l’ordinateur', hint: 'Juste après ce qui y joue' },
+    playThere: { label: 'Lire sur l’ordinateur', hint: 'Le lance là-bas ; ce téléphone continue' },
+    queueThere: { label: 'Ajouter à la file de l’ordinateur', hint: 'À la fin de ce qui y joue' },
     details: {
       label: 'Voir et modifier les infos',
       hint: 'Noms, pochette, tags et paroles, avec une recherche pour chacun',

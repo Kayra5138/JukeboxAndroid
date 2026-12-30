@@ -1,5 +1,3 @@
-import { franc } from 'franc';
-
 import { languageOf } from './languages.ts';
 
 /**
@@ -17,6 +15,10 @@ import { languageOf } from './languages.ts';
  * The first two matter little — the models are near enough that the English
  * comes out much the same — and all of them need a sample to work on at all,
  * which is why the caller passes several lines rather than one.
+ *
+ * Fetched when a set of lyrics is first asked about and not with the app: it
+ * unpacks the tables of a hundred and more languages the moment it is loaded,
+ * which every opening of the app paid for and most never used.
  */
 
 /** `franc`'s answer when the sample is too short or it cannot tell. */
@@ -29,7 +31,8 @@ const UNDETERMINED = 'und';
  * a guess in a language nothing here can translate — deliberately, because the
  * caller can do nothing different about any of them.
  */
-export function identifyLanguage(text: string): string | null {
+export async function identifyLanguage(text: string): Promise<string | null> {
+  const { franc } = await import('franc');
   const guess = franc(text);
   if (guess === UNDETERMINED) return null;
   return languageOf(guess, text);

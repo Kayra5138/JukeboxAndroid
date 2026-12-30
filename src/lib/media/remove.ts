@@ -1,3 +1,4 @@
+import { trimsChanged } from '../library/trims';
 import JukeboxAudio from '../../../modules/jukebox-audio/index.ts';
 import { db } from '../db/index.ts';
 import { dropFromEveryList } from '../db/playlists.ts';
@@ -54,7 +55,7 @@ export function forgetTracks(trackIds: readonly string[]): void {
   // ever visits them again to notice.
   database.withTransactionSync(() => {
     // A tape's marks too: places in a recording that is no longer there to go back to.
-    for (const table of ['track_metadata', 'track_tags', 'track_lyrics', 'lyric_translations', 'shared_covers', 'tape_marks']) {
+    for (const table of ['track_metadata', 'track_tags', 'track_lyrics', 'lyric_translations', 'shared_covers', 'tape_marks', 'song_trims']) {
       database.runSync(`DELETE FROM ${table} WHERE track_id IN (SELECT value FROM json_each(?))`, ids);
     }
     dropFromEveryList([...trackIds]);
@@ -63,4 +64,5 @@ export function forgetTracks(trackIds: readonly string[]): void {
     forgetErased([...trackIds]);
   });
   marksChanged();
+  trimsChanged();
 }

@@ -51,7 +51,7 @@ export function Snack({
       accessibilityLiveRegion={bad ? 'assertive' : 'polite'}
       accessibilityRole={bad ? 'alert' : undefined}
       style={[styles.snack, frosted && styles.glass, rise]}>
-      {frosted && behind ? <Frost target={behind} /> : null}
+      {frosted && behind ? <Frost target={behind} alone /> : null}
       {icon}
       <Text style={[styles.text, bad && styles.bad]} numberOfLines={1}>
         {text}

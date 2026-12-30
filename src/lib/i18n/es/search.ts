@@ -136,6 +136,13 @@ export const search: Strings['search'] = {
 
   playlist: 'Playlist',
   backToResults: 'Volver a los resultados',
+  about: {
+    video: 'Vídeo',
+    length: 'Duración',
+    views: 'Visualizaciones',
+    published: 'Publicado',
+    open: 'Mostrar todo sobre él',
+  },
   openPlaylistLabel: (title) => `Abrir la playlist ${title}`,
   downloadLabel: (title) => `Descargar ${title}`,
   adding: 'Añadiendo…',

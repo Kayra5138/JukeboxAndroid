@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { readSetting, SETTINGS, writeSetting } from '../db/index';
+import { readSetting, SETTINGS, whenChangedElsewhere, writeSetting } from '../db/index';
 import { createStore } from './store';
 
 /**
@@ -26,6 +26,12 @@ const current = (): boolean => {
   }
   return shown.get();
 };
+
+// Turned on the computer (a sync): read again.
+whenChangedElsewhere([SETTINGS.moreButton], () => {
+  loaded = false;
+  current();
+});
 
 export function useMoreButtonShown(): boolean {
   return useSyncExternalStore(shown.subscribe, current);

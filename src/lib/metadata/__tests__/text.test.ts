@@ -10,6 +10,15 @@ const matches = (query: string, candidate: Parameters<typeof matchScore>[1]) =>
   matchScore(query, candidate) >= MIN_SCORE;
 
 describe('foldForMatch', () => {
+  it('folds plain English by its short way to what the long way makes of it', () => {
+    // An accent anywhere in a string sends the whole of it the long way.
+    for (let code = 0; code < 128; code += 1) {
+      const text = `A${String.fromCharCode(code)}b  C-${String.fromCharCode(code)}`;
+      assert.equal(`${foldForMatch(text)} e`, foldForMatch(`${text} é`), `character ${code}`);
+      assert.equal(`${canonicalLabel(`${text}x`)} é`, canonicalLabel(`${text}x é`), `character ${code}`);
+    }
+  });
+
   it('folds Turkish letters that NFD leaves alone', () => {
     assert.equal(foldForMatch('Şımarık'), 'simarik');
     assert.equal(foldForMatch('Güneş'), 'gunes');

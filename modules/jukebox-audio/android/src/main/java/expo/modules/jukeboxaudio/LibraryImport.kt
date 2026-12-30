@@ -42,6 +42,38 @@ object LibraryImport {
       input.use { pump(it, output, -1L, TAPE_MAX_BYTES) }
     }
 
+  /**
+   * A song received from a paired computer (sync), checked whole, put at the
+   * same place under the library as it had there (docs/sync-protocol.md
+   * §8.1): where a file of that name is there already, one of the same size
+   * is the same song and nothing is written; otherwise it goes beside it as
+   * `name (2).ext`, then `(3)`, never over it. Answers the song's id.
+   */
+  fun fromSync(context: Context, file: File, folder: String, filename: String): String {
+    val root = File(context.cacheDir, "sync-in").canonicalFile
+    require(file.canonicalFile.toPath().startsWith(root.toPath()))
+    val relative = folder.trim('/') + "/"
+    val wanted = safeName(filename)
+    val stem = wanted.substringBeforeLast('.')
+    val extension = wanted.substringAfterLast('.')
+    var name = wanted
+    for (n in 2..999) {
+      val there = context.contentResolver.query(
+        COLLECTION,
+        arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.SIZE),
+        "${MediaStore.Audio.Media.RELATIVE_PATH} = ? AND ${MediaStore.Audio.Media.DISPLAY_NAME} = ?",
+        arrayOf(relative, name),
+        null
+      )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getLong(1) else null }
+      if (there == null) break
+      if (there.second == file.length()) return there.first.toString()
+      name = "$stem ($n).$extension"
+    }
+    return store(context, folder, name) { output ->
+      file.inputStream().use { pump(it, output, file.length(), TAPE_MAX_BYTES) }
+    }
+  }
+
   /** Buffer for the copy; a network read rarely fills more than this. */
   private const val CHUNK = 64 * 1024
 

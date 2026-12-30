@@ -122,7 +122,8 @@ object Parametric {
   fun curve(): Curve {
     // Flat while the record is played plain (`PlainPlay`), walked to and back from as any change of curve is.
     if (expo.modules.jukeboxaudio.PlainPlay.on) return PLAIN
-    val now = current
+    // Not the music's curve under a tape (`Tapes.playing`): only the clearer voice it may ask for of its own.
+    val now = if (expo.modules.jukeboxaudio.Tapes.playing) PLAIN else current
     if (!voice) return now
     return Curve(enabled = true, bands = (if (now.enabled) now.bands else emptyList()) + VOICE, preampDb = if (now.enabled) now.preampDb else null)
   }

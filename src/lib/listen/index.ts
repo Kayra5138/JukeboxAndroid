@@ -9,7 +9,7 @@ import { carried } from '../youtube/carried.ts';
 import { downloads } from '../youtube/native.ts';
 import type { DownloadJob, YouTubeVideo } from '../youtube/types.ts';
 import { noteKept } from './kept.ts';
-import { previewWhileWaiting } from './preview.ts';
+import { previewWhileWaiting, stopPreview } from './preview.ts';
 import { listenDue, LISTEN_PREFIX, listenJobOf } from './rules.ts';
 
 export { isListened, LISTEN_PREFIX } from './rules.ts';
@@ -31,15 +31,34 @@ export { isListened, LISTEN_PREFIX } from './rules.ts';
  * The video being waited for to play, by its job: one at a time, the latest
  * asked for. [cover] is the video's own picture, for the player to show
  * until the phone has it as a file; [previewing] is that a preview of it
- * plays meanwhile.
+ * plays meanwhile, which the bar of what is playing then names by [title]
+ * and [artist] (`useHeardPreview`).
  */
-export const listening = createStore<{ jobId: string; videoId: string; cover: string; previewing?: boolean } | null>(null);
+export const listening = createStore<{
+  jobId: string;
+  videoId: string;
+  cover: string;
+  title: string;
+  artist: string;
+  previewing?: boolean;
+} | null>(null);
 
-/** [video] listened to: fetched first, to be played the moment it is in, a preview of it meanwhile where one is found. Answers with its job. */
-export async function listenTo(video: YouTubeVideo): Promise<string> {
+/**
+ * [video] listened to: fetched first, to be played the moment it is in, a
+ * preview of it meanwhile where one is found. Answers with its job. [named]
+ * is the song as whoever asked knows it, where that is better than what the
+ * video is called: a song shared from Spotify, say.
+ */
+export async function listenTo(video: YouTubeVideo, named?: { title: string; artist: string | null }): Promise<string> {
   if (!downloads?.listenAsync) throw new Error('unavailable');
   const jobId = await downloads.listenAsync(carried(video), 'original', libraryRoot());
-  listening.set({ jobId, videoId: video.id, cover: coverOf(video) });
+  listening.set({
+    jobId,
+    videoId: video.id,
+    cover: coverOf(video),
+    title: named?.title || video.title,
+    artist: named?.artist || video.channel,
+  });
   void previewWhileWaiting(
     video,
     () => listening.get()?.jobId === jobId,
@@ -54,6 +73,13 @@ export async function listenTo(video: YouTubeVideo): Promise<string> {
 /** The picture the phone keeps for a song listened to, as an address: the one the video was found with, or else YouTube's own. */
 function coverOf(video: YouTubeVideo): string {
   return video.thumbnail?.startsWith('https://') ? video.thumbnail : `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+}
+
+/** The preview played while a song is fetched, stopped; the song goes on being fetched and plays when it is in. */
+export function stopListenPreview(): void {
+  const waiting = listening.get();
+  if (waiting) listening.set({ ...waiting, previewing: false });
+  void stopPreview();
 }
 
 /** Waiting for nothing to play any more: another thing was started meanwhile, or it has been played. */

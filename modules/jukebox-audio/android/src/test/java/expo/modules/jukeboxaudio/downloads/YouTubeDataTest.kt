@@ -38,6 +38,18 @@ class YouTubeDataTest {
     assertNull(YouTubeData.video(JSONObject(video.toString()).put("live_status", "is_upcoming")))
   }
 
+  @Test fun whatElseASearchTellsIsKeptWhereItSaidIt() {
+    val bare = YouTubeData.video(JSONObject().put("id", id).put("title", "Track"))!!
+    listOf("views", "published", "channelUrl", "description").forEach { assertTrue(it, !bare.has(it)) }
+    val full = YouTubeData.video(JSONObject().put("id", id).put("title", "Track").put("view_count", 1234)
+      .put("upload_date", "20240102").put("channel_url", "https://www.youtube.com/channel/UC1").put("description", "  Words  "))!!
+    assertEquals(1234L, full.getLong("views"))
+    assertEquals(1704153600000L, full.getLong("published"))
+    assertEquals("https://www.youtube.com/channel/UC1", full.getString("channelUrl"))
+    assertEquals("Words", full.getString("description"))
+    assertEquals(5000L, YouTubeData.video(JSONObject().put("id", id).put("timestamp", 5).put("upload_date", "20240102"))!!.getLong("published"))
+  }
+
   @Test fun deduplicatesAndIgnoresNonVideoResults() {
     val video = JSONObject().put("id", id).put("title", "Track")
     val response = JSONObject().put("entries", JSONArray().put(video).put(video).put(JSONObject().put("id", "PL123")))

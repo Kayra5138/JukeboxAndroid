@@ -18,6 +18,9 @@ import { markTape } from '../lib/tapes/places';
 import { seriesOf } from '../lib/podcasts/series';
 import { folderKey } from '../lib/media/folders';
 import { useShare } from './share/ShareMenu';
+import { TrimCard } from './TrimCard';
+import { OnComputerCard, type OnComputer } from './sync/OnComputer';
+import { isTape } from '../lib/tapes/tape';
 
 /** For a row of a record's own page, where "go to album" would lead to itself. */
 export const WITHOUT_ALBUM: readonly TrackAction[] = ['album'];
@@ -95,6 +98,8 @@ export function useTrackMenu({
   hooks.current = { onChanged, onAdded, leave };
   // Asks how a song goes, where it can go more than one way: see `ShareMenu`.
   const { share, element: sharing } = useShare({ onFailed: onAdded });
+  const [onComputer, setOnComputer] = useState<OnComputer | null>(null);
+  const [trimming, setTrimming] = useState<Track | null>(null);
 
   // Stable, because rows are memoised and are handed this directly.
   const open = useCallback(
@@ -166,6 +171,8 @@ export function useTrackMenu({
       }
       else if (action === 'playSimilar') void playQueue([track], 0, { similar: true });
       else if (action === 'playOnly') void playQueue([track], 0);
+      // Everything of the computer's in a card of its own.
+      else if (action === 'computer') setOnComputer({ title: track.title, detail: track.artist || null, cover: track, tracks: [track], tape: isTape(track) });
       else if (action === 'delete') {
         void erase([track.id]).then((gone) => {
           // Files gone from the phone, which nothing brings back: felt with weight (28 Nov, Kayra).
@@ -189,6 +196,10 @@ export function useTrackMenu({
         // one on the row that was pressed -- tags corrected by hand included.
         goTo(() => router.push({ pathname: '/tiles', params: { track: track.id, title: track.title } }));
       }
+      else if (action === 'dj') {
+        goTo(() => router.push({ pathname: '/dj', params: { track: track.id } }));
+      }
+      else if (action === 'trim') setTrimming(track);
       else if (action === 'playFromStart') {
         // Its place forgotten first, so the player puts it on from the top; the one playing is sent there where it is (see `TapeKeeper.marked`).
         void markTape(track.id, false, track.durationSec).then(async () => {
@@ -260,6 +271,8 @@ export function useTrackMenu({
         }}
       />
       {sharing}
+      <TrimCard track={trimming} onClose={() => setTrimming(null)} />
+      <OnComputerCard what={onComputer} onClose={() => setOnComputer(null)} />
     </>
   );
 

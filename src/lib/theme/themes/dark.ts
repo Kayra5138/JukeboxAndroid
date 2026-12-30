@@ -1,3 +1,4 @@
+import { withDepth, type Depth } from '../flatDepth.ts';
 import type { Theme } from '../tokens.ts';
 
 /**
@@ -13,12 +14,15 @@ import type { Theme } from '../tokens.ts';
  * kept so that this theme is that app, and the test beside the registry says
  * which levels it is and holds the rest to the guideline.
  */
+/** Its own depth (8 Dec, Kayra: each flat theme its own; see `withDepth`). Plain: surfaces lighter as they rise, no shade, a thread of light along each card's top. */
+export const DEPTH: Depth = { lift: 'flat', shade: '#00000000', light: '14', edge: '#ffffff0f', foot: '#0d0d0d', mark: ['#7ab8ff2e', '#7ab8ff00'] };
+
 export const dark: Theme = {
   id: 'dark',
   nameKey: 'dark',
   group: 'flatDark',
   base: 'dark',
-  colours: {
+  colours: withDepth({
     bg: '#121212',
     bar: '#171717',
     surface: '#1c1c1c',
@@ -56,5 +60,5 @@ export const dark: Theme = {
     onSelected: '#ededed',
 
     outline: '#00000000',
-  },
+  }, DEPTH),
 };

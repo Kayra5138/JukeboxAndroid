@@ -63,6 +63,7 @@ export const details: Strings['details'] = {
     lookUpHint:
       'Ищет по названию и исполнителю в том виде, как они написаны ниже, и заполняет то, что найдёт: названия, альбом, год, место в альбоме и обложку.',
     nothingFound: 'По этому названию и исполнителю ничего не найдено.',
+    stillAsking: 'Найдено в Apple. MusicBrainz ещё отвечает на остальное…',
     found: (sources, withCover) =>
       `${sources.length > 1 ? 'Источники' : 'Источник'}: ${sources.join(' и ')}${
         withCover ? ', обложка тоже найдена' : ''

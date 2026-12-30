@@ -869,6 +869,70 @@ const HISTORY_VIDEOS = `
   );
 `;
 
+/**
+ * The sync with Jukebox on a computer (docs/sync-protocol.md §5.3): the change
+ * log both devices keep, what each has seen of the other's, and which song
+ * here a shared song id stands for. The text is the protocol's, word for
+ * word: the desktop makes the same tables from it and its test holds them to
+ * this.
+ */
+export const SYNC_TABLES = `
+  CREATE TABLE IF NOT EXISTS sync_log (
+    device  TEXT    NOT NULL,
+    seq     INTEGER NOT NULL,
+    ms      INTEGER NOT NULL,
+    counter INTEGER NOT NULL,
+    kind    TEXT    NOT NULL,
+    key     TEXT    NOT NULL,
+    value   TEXT,
+    applied INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (device, seq)
+  );
+  CREATE INDEX IF NOT EXISTS sync_log_kind_key ON sync_log (kind, key);
+  CREATE TABLE IF NOT EXISTS sync_seen (
+    device TEXT PRIMARY KEY NOT NULL,
+    seq    INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS sync_songs (
+    sid      TEXT PRIMARY KEY NOT NULL,
+    track_id TEXT,
+    size     INTEGER,
+    dur_s    INTEGER,
+    tail     TEXT
+  );
+  CREATE INDEX IF NOT EXISTS sync_songs_track ON sync_songs (track_id);
+`;
+
+/**
+ * The sync's shared ids against this phone's own rows (docs/sync-protocol.md
+ * §5.3): a list's, a tape mark's, and which computers the first meeting has
+ * been seeded for. Apart from the first sync tables, which were already on
+ * phones when it was added; the two together are the protocol's text.
+ */
+export const SYNC_IDS = `
+  CREATE TABLE IF NOT EXISTS sync_ids (kind TEXT NOT NULL, gid TEXT NOT NULL, local TEXT NOT NULL, PRIMARY KEY (kind, gid));
+  CREATE INDEX IF NOT EXISTS sync_ids_local ON sync_ids (kind, local);
+`;
+
+/**
+ * What arrived from the computer and waits to be made real, found without
+ * reading the whole log at every sync: this phone's own, not the protocol's.
+ */
+const SYNC_WAITING = `
+  CREATE INDEX IF NOT EXISTS sync_log_waiting ON sync_log (applied, kind);
+`;
+
+/** The part of a song that is played (28 Dec, Kayra): the protocol's own text, §5.4, in milliseconds of the file. */
+const SONG_TRIMS = `
+  CREATE TABLE IF NOT EXISTS song_trims (
+    track_id TEXT PRIMARY KEY NOT NULL,
+    from_ms  INTEGER NOT NULL,
+    to_ms    INTEGER
+  );
+  -- One the other device sent before this table was here may have been put by as seen to.
+  UPDATE sync_log SET applied = 0 WHERE kind = 'song.trim';
+`;
+
 export const MIGRATIONS: string[] = [
   LEGACY_DATA,
   LYRICS_UNREACHABLE,
@@ -914,6 +978,10 @@ export const MIGRATIONS: string[] = [
   LIST_ORIGIN_AND_PLACE,
   TAPE_LISTENS,
   HISTORY_VIDEOS,
+  SYNC_TABLES,
+  SYNC_IDS,
+  SYNC_WAITING,
+  SONG_TRIMS,
 ];
 
 /**

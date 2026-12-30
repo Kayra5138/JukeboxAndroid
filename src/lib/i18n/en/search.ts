@@ -150,6 +150,15 @@ export const search = {
   playlist: 'Playlist',
   /** Over the songs of a list opened from the results, and what the back key does there. */
   backToResults: 'Back to results',
+  /** The card a hold on a found video's row opens: everything known of it (`VideoAbout`). */
+  about: {
+    video: 'Video',
+    length: 'Length',
+    views: 'Views',
+    published: 'Published',
+    /** What a hold does, to a screen reader. */
+    open: 'Show everything about it',
+  },
   openPlaylistLabel: (title: string) => `Open playlist ${title}`,
   downloadLabel: (title: string) => `Download ${title}`,
   adding: 'Adding…',

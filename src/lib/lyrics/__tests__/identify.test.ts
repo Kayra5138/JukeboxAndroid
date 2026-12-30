@@ -22,32 +22,32 @@ const VERSES = {
 
 describe('identifyLanguage', () => {
   for (const [tag, verse] of Object.entries(VERSES)) {
-    it(`reads ${tag}`, () => {
-      assert.equal(identifyLanguage(verse), tag);
+    it(`reads ${tag}`, async () => {
+      assert.equal(await identifyLanguage(verse), tag);
     });
   }
 
-  it('says nothing rather than guessing at a fragment', () => {
+  it('says nothing rather than guessing at a fragment', async () => {
     // Below what the identifier will commit to, which is the honest answer:
     // three words are not enough to tell one language from another.
-    assert.equal(identifyLanguage('oh oh'), null);
+    assert.equal(await identifyLanguage('oh oh'), null);
   });
 
-  it('refuses a language nothing here can translate', () => {
+  it('refuses a language nothing here can translate', async () => {
     /*
       Esperanto is identified perfectly well and has no model, and the two
       failures have to look the same to the caller — otherwise a language that
       was recognised but cannot be translated would be handed to the engine as
       if it could be.
     */
-    assert.equal(identifyLanguage('La mondo estas bela kaj la vivo estas mallonga sed ni kantas'), null);
+    assert.equal(await identifyLanguage('La mondo estas bela kaj la vivo estas mallonga sed ni kantas'), null);
   });
 
-  it('tells the two Chinese scripts apart', () => {
+  it('tells the two Chinese scripts apart', async () => {
     // One writing system, one answer from the identifier, and two models. The
     // characters simplification changed are what separates them.
-    assert.equal(identifyLanguage('今天天气很好我们去哪里都可以'), 'zh-Hans');
-    assert.equal(identifyLanguage('今天天氣很好我們去哪裡都可以'), 'zh-Hant');
+    assert.equal(await identifyLanguage('今天天气很好我们去哪里都可以'), 'zh-Hans');
+    assert.equal(await identifyLanguage('今天天氣很好我們去哪裡都可以'), 'zh-Hant');
   });
 
   it('answers only in tags a model exists for', () => {

@@ -193,6 +193,9 @@ export const HEAD_COVER = 96;
 /** The cover in a row of a list: one size for every list. */
 export const ROW_COVER = 46;
 
+/** A record's cover over its songs in the albums list, bigger than a row's: it heads them (21 Dec, Kayra). */
+export const ALBUM_COVER = 64;
+
 /** And in a close-set row, where many are to be seen at once: the queue, a picker (19 November 2026). */
 export const ROW_COVER_COMPACT = 36;
 
