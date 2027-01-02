@@ -138,10 +138,10 @@ export default function SyncSettingsScreen() {
             // One block of ten, as the computer shows it (9 Dec, Kayra); a dash or spaces typed are still dropped.
             placeholder="XXXXXXXXXX"
             maxLength={10}
+            // The example is under the box and not in it: in the glass themes one in it read as an address already typed (31 Dec).
             also={{
               name: t.sync.addressHeading,
               hint: t.sync.addressHint,
-              placeholder: '192.168.0.10:47123',
               initial: asking?.what === 'code' ? asking.address : '',
             }}
             confirmLabel={t.sync.pair}
@@ -156,7 +156,6 @@ export default function SyncSettingsScreen() {
             visible={asking?.what === 'moved'}
             heading={t.sync.addressHeading}
             hint={t.sync.addressHint}
-            placeholder="192.168.0.10:47123"
             initial={asking?.what === 'moved' ? asking.now : ''}
             onSubmit={(address) => {
               if (asking?.what !== 'moved') return;

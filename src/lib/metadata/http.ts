@@ -161,6 +161,20 @@ export function after(ms: number, then: () => void): () => void {
   return scheduler(ms, then);
 }
 
+/** Runs [then] every [ms] milliseconds, kept as [after] keeps a wait, where `setInterval` stands still behind the screen. Answers a way to call it off. */
+export function repeating(ms: number, then: () => void): () => void {
+  let cancel = () => {};
+  const next = () => {
+    cancel = after(ms, () => {
+      // The next one set first, so that [then] may call it off.
+      next();
+      then();
+    });
+  };
+  next();
+  return () => cancel();
+}
+
 /** Wait, unless the caller stops first — in which case fail. */
 export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {

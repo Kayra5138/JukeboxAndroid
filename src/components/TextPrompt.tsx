@@ -15,7 +15,8 @@ import { haptic } from '../lib/ui/haptics';
 /** A second line asked with the first, under a name of its own. */
 type Line = {
   name: string;
-  placeholder: string;
+  /** Left out where an example could be taken for something typed; [hint] gives it then. */
+  placeholder?: string;
   initial?: string;
   /** Under the box, for what the answer has to be. */
   hint?: string;
@@ -32,7 +33,8 @@ type Prompt = {
   heading: string;
   /** A line under the heading, for what the answer has to be: a range, a unit. */
   hint?: string;
-  placeholder: string;
+  /** Left out where an example could be taken for something typed; [hint] gives it then. */
+  placeholder?: string;
   /** What the button that accepts says. Save, unless it is something else that is being done. */
   confirmLabel?: string;
   /** What the field starts with, for renaming something rather than naming it. */

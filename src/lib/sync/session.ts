@@ -5,7 +5,7 @@ import { rowsWritten, settingsChangedElsewhere } from '../db/index';
 import { afterSynced } from '../filetags/auto';
 import { libraryState, readLibrary, refreshLibrary, subscribeLibrary } from '../library/index';
 import { trimsChanged } from '../library/trims';
-import { after } from '../metadata/http';
+import { after, repeating } from '../metadata/http';
 import { listsChanged } from '../playlists/listEvents';
 import { schedulePodcasts } from '../podcasts/background';
 import { dropWaiting } from '../podcasts/refresh';
@@ -250,8 +250,9 @@ async function syncOnce(id: string): Promise<number> {
   const send = (frame: object) => native.syncSendAsync(JSON.stringify(frame));
   const began = Date.now();
   const state = { heardEven: false, sentEven: false, written: 0, finishing: false };
-  let settling: ReturnType<typeof setTimeout> | null = null;
-  let every: ReturnType<typeof setInterval> | null = null;
+  // Waits of `metadata/http.ts`, here and below, and no plain timers: those stand still with the screen off, while music keeps the link open (2 Jan).
+  let notSettling: (() => void) | null = null;
+  let stopSending: (() => void) | null = null;
 
   const open: Link = {
     id,
@@ -262,8 +263,8 @@ async function syncOnce(id: string): Promise<number> {
     close: () => {
       if (open.closed) return;
       open.closed = true;
-      if (settling) clearTimeout(settling);
-      if (every) clearInterval(every);
+      notSettling?.();
+      stopSending?.();
       frames.remove();
       states.remove();
       if (link === open) link = null;
@@ -326,16 +327,16 @@ async function syncOnce(id: string): Promise<number> {
 
   /** What arrived on the open link made real, a moment after the last of a burst. */
   const settleSoon = () => {
-    if (settling) clearTimeout(settling);
-    settling = setTimeout(() => {
-      settling = null;
+    notSettling?.();
+    notSettling = after(SETTLE_MS, () => {
+      notSettling = null;
       if (running || open.closed) return settleSoon();
       void store
         .applyWaiting()
         .then(() => applyThere(store))
         .then(() => bringNew(id))
         .catch((error: unknown) => console.warn('What the computer sent could not be made real.', error));
-    }, SETTLE_MS);
+    });
   };
 
   const heard = async (frame: { t?: string; v?: Vector; ops?: Entry[]; from?: number; sid?: string; hash?: string }) => {
@@ -433,31 +434,31 @@ async function syncOnce(id: string): Promise<number> {
   void bringNew(id);
   const stopLive = startLive(id, send, () => open.sendMissing());
   // Songs come into the library while the link is open: named and sent a moment later, for the computer to bring (§8.2b).
-  let named: ReturnType<typeof setTimeout> | null = null;
+  let notNaming: (() => void) | null = null;
   const library = subscribeLibrary(() => {
-    if (named) clearTimeout(named);
-    named = setTimeout(() => {
+    notNaming?.();
+    notNaming = after(SETTLE_MS * 4, () => {
       if (running || open.closed) return;
       void store
         .nameNew(metWith(id))
         .then((count) => (count > 0 ? open.sendMissing() : undefined))
         .catch(() => {});
-    }, SETTLE_MS * 4);
+    });
   });
   const leave = open.close;
   open.close = () => {
     stopLive();
     library();
-    if (named) clearTimeout(named);
+    notNaming?.();
     leave();
   };
   // What changed here, logged and sent now and then while the link is open.
-  every = setInterval(() => {
+  stopSending = repeating(LIVE_EVERY_MS, () => {
     if (running || open.closed) return;
     void logIfChanged(store, id)
       .then(() => open.sendMissing())
       .catch((error: unknown) => console.warn('What changed here could not be sent.', error));
-  }, LIVE_EVERY_MS);
+  });
   return state.written;
 }
 
@@ -469,7 +470,7 @@ async function syncOnce(id: string): Promise<number> {
 JukeboxAudio.addListener('onPlaybackStateChange', (event: { isPlaying: boolean }) => {
   playing = event.isPlaying;
   // Paused by a hand-over: let go of once it is done, not before where it paused has gone.
-  if (handingOver()) setTimeout(() => !keepsOpen() && link?.close(), 6_000);
+  if (handingOver()) after(6_000, () => !keepsOpen() && link?.close());
   else if (!keepsOpen()) link?.close();
   else if (lost && !linked()) void tryAgain();
 });
@@ -489,19 +490,19 @@ const AGAIN_FIRST_MS = 10_000;
 const AGAIN_MOST_MS = 60_000;
 let lost: string | null = null;
 let againIn = AGAIN_FIRST_MS;
-let againTimer: ReturnType<typeof setTimeout> | null = null;
+let notAgain: (() => void) | null = null;
 
 function againSoon(id: string): void {
   lost = id;
-  if (againTimer) clearTimeout(againTimer);
-  againTimer = setTimeout(() => void tryAgain(), againIn);
+  notAgain?.();
+  notAgain = after(againIn, () => void tryAgain());
   againIn = Math.min(againIn * 2, AGAIN_MOST_MS);
 }
 
 async function tryAgain(): Promise<void> {
   const id = lost;
-  if (againTimer) clearTimeout(againTimer);
-  againTimer = null;
+  notAgain?.();
+  notAgain = null;
   if (!id || linked() || !keepsOpen()) return;
   if (running) return againSoon(id);
   try {

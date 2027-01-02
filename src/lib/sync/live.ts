@@ -4,6 +4,7 @@ import { placeInSong, trimOf } from '../library/trims';
 import { artworkFor } from '../media/artwork';
 import { findTrack } from '../media/library';
 import { trimWithin, type Trim } from '../media/trim';
+import { after, repeating, sleep } from '../metadata/http';
 import { queueNow } from '../player/current';
 import { remotePlayer } from '../player/remote';
 import type { Track } from '../types';
@@ -20,6 +21,11 @@ import { syncNative } from './native';
  * pausing (Kayra, 9 Dec). Over here, the computer's shows as a strip over the
  * bar of what is playing ("Continue here"), and the player's options carry
  * "Continue on the computer".
+ *
+ * Every wait here is one of `metadata/http.ts`'s, and none a plain timer: a
+ * timer of JavaScript's own stands still with the screen off, which is how
+ * music is mostly played, and a start held then was never done with, so that
+ * the two were no longer kept in step until the app was opened (2 Jan).
  */
 
 /** What the computer says it plays (§7.2). */
@@ -158,16 +164,16 @@ export function startLive(id: string, send: Send, sendMissing: () => Promise<voi
   endBoth();
   // The two clocks measured, eight times as the link opens and once every ten seconds after (§7.1).
   samples.length = 0;
-  for (let at = 0; at < 8; at++) setTimeout(() => void ping(), at * 150);
-  const pinging = setInterval(() => void ping(), 10_000);
-  let soon: ReturnType<typeof setTimeout> | null = null;
+  for (let at = 0; at < 8; at++) after(at * 150, () => void ping());
+  const stopPinging = repeating(10_000, () => void ping());
+  let notSoon: (() => void) | null = null;
   const changed = () => {
-    if (soon) clearTimeout(soon);
-    soon = setTimeout(() => {
+    notSoon?.();
+    notSoon = after(300, () => {
       void sayNow();
       // On both devices, the computer told too; not of a start held, which is said with its moment.
       if (bothNow.get() && !held) void sayLinked();
-    }, 300);
+    });
   };
   const track = JukeboxAudio.addListener('onTrackChange', changed);
   const state = JukeboxAudio.addListener('onPlaybackStateChange', changed);
@@ -176,16 +182,16 @@ export function startLive(id: string, send: Send, sendMissing: () => Promise<voi
   // A start held on both devices, its moment to be set (§7.4).
   const starts = syncNative?.addListener('onLinkedHeld', (event) => void startHeld(event.positionMs));
   const queue = queueNow.subscribe(changed);
-  const every = setInterval(() => {
+  const stopSaying = repeating(EVERY_MS, () => {
     void JukeboxAudio.getStatusAsync()
       .then((status) => (status.isPlaying ? sayNow() : undefined))
       .catch(() => {});
-  }, EVERY_MS);
+  });
   changed();
   return () => {
-    if (soon) clearTimeout(soon);
-    clearInterval(every);
-    clearInterval(pinging);
+    notSoon?.();
+    stopSaying();
+    stopPinging();
     // The link gone, each plays by itself (§7.4).
     endBoth();
     track.remove();
@@ -364,9 +370,9 @@ async function doAsked(open: NonNullable<typeof linked>, frame: Record<string, u
 /** Waits for the computer's answer of [what]; null where it says no, does not answer, or the link goes. */
 function answer(what: 'given' | 'now', sid?: string): Promise<Record<string, unknown> | null> {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => finish(null), ANSWER_MS);
+    const callOff = after(ANSWER_MS, () => finish(null));
     const finish = (frame: Record<string, unknown> | null) => {
-      clearTimeout(timer);
+      callOff();
       if (waiting?.done === finish) waiting = null;
       resolve(frame);
     };
@@ -566,8 +572,8 @@ let startedAt = 0;
 /** Counts the `linked` frames said (§7.4 `rev`). */
 let rev = 0;
 
-/** A start held here and set for a moment: its place, and whether it waits for the computer to fetch its song. */
-let held: { pos: number; at: number; fetching: boolean; timer: ReturnType<typeof setTimeout> | null } | null = null;
+/** A start held here and set for a moment: its place, whether it waits for the computer to fetch its song, and how to call off the wait it is in. */
+let held: { pos: number; at: number; fetching: boolean; callOff: (() => void) | null } | null = null;
 
 /**
  * How far this phone is heard ahead of the computer, in milliseconds, by the
@@ -579,7 +585,7 @@ let held: { pos: number; at: number; fetching: boolean; timer: ReturnType<typeof
 async function aheadOf(there: { pos: number; at: number }): Promise<number | null> {
   const readings: number[] = [];
   for (let n = 0; n < 5; n++) {
-    if (n > 0) await new Promise((done) => setTimeout(done, 30));
+    if (n > 0) await sleep(30);
     const heard = await syncNative?.heardAsync().catch(() => null);
     if (!heard?.playing) return null;
     const theirs = there.pos + (heard.atMs + clockOffset() - there.at) - thereLatency;
@@ -676,8 +682,8 @@ async function sayLinked(start?: { pos: number; lead: number }): Promise<number 
  */
 async function startHeld(pos: number): Promise<void> {
   if (!bothNow.get()) return;
-  if (held?.timer) clearTimeout(held.timer);
-  const mine = { pos, at: 0, fetching: false, timer: null };
+  held?.callOff?.();
+  const mine = { pos, at: 0, fetching: false, callOff: null };
   held = mine;
   const at = await sayLinked({ pos, lead: LEAD_MS });
   // A tape, which plays here alone: played now, the two let go.
@@ -694,10 +700,10 @@ async function startHeld(pos: number): Promise<void> {
 /** The start [start] let go at its moment, early by what this phone is late, and put right by itself a second after. */
 function releaseThen(start: NonNullable<typeof held>): void {
   syncNative?.releaseAt(start.at - startLag);
-  start.timer = setTimeout(() => {
+  start.callOff = after(Math.max(0, start.at - Date.now()), () => {
     if (held === start) held = null;
     void startedRight(start);
-  }, Math.max(0, start.at - Date.now()));
+  });
 }
 
 /**
@@ -708,7 +714,7 @@ function releaseThen(start: NonNullable<typeof held>): void {
  * puts right what is left (`eager`).
  */
 async function startedRight(start: { pos: number; at: number }): Promise<void> {
-  await new Promise((done) => setTimeout(done, 1_000));
+  await sleep(1_000);
   if (!bothNow.get() || held) return;
   const [heard, status] = await Promise.all([syncNative?.heardAsync().catch(() => null), JukeboxAudio.getStatusAsync().catch(() => null)]);
   if (!heard?.playing || !status) return;
@@ -727,10 +733,10 @@ async function startedRight(start: { pos: number; at: number }): Promise<void> {
 function startWaits(): void {
   if (!held) return;
   syncNative?.cancelRelease();
-  if (held.timer) clearTimeout(held.timer);
+  held.callOff?.();
   held.fetching = true;
   const pos = held.pos;
-  held.timer = setTimeout(() => void startHeld(pos), READY_MS);
+  held.callOff = after(READY_MS, () => void startHeld(pos));
 }
 
 /**
@@ -799,7 +805,7 @@ async function joinThere(open: NonNullable<typeof linked>, there: { sid: string;
     return true;
   }
   // Said to start at the moment its place was worked out for, the time it took to load here already gone by.
-  const mine = { pos, at: 0, fetching: false, timer: null };
+  const mine = { pos, at: 0, fetching: false, callOff: null };
   held = mine;
   const sent = await sayLinked({ pos, lead: Math.max(0, at - Date.now()) });
   if (typeof sent !== 'number' || held !== mine) return sent != null;
@@ -825,7 +831,7 @@ export async function letGo(): Promise<void> {
 }
 
 function endBoth(): void {
-  if (held?.timer) clearTimeout(held.timer);
+  held?.callOff?.();
   held = null;
   bothNow.set(null);
   syncNative?.setLinked(false);
